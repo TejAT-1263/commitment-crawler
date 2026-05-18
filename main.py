@@ -1,0 +1,91 @@
+"""
+main.py — Commitment Crawler FastAPI entry point
+
+Run locally:
+  uvicorn main:app --reload --port 8000
+
+Channels wired:
+  Slack   → POST /webhooks/slack/events + /interact + /commands
+  WhatsApp → POST /webhooks/whatsapp/events
+  Gmail   → polled every 15 min by scheduler (no inbound webhook needed)
+
+Multi-tenant:
+  Each Slack workspace installs via GET /oauth/callback
+  Employees connect Google Calendar via GET /connect-calendar
+  Admin dashboard at GET /dashboard/{team_id}
+"""
+import logfire
+from fastapi import FastAPI
+from fastapi.staticfiles import StaticFiles
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+from contextlib import asynccontextmanager
+import os
+
+from config import settings
+from routers.health import router as health_router
+from routers.slack import router as slack_router
+from routers.whatsapp import router as whatsapp_router
+from routers.gmail import router as gmail_router
+from routers.oauth import router as oauth_router
+from services.scheduler import start_scheduler, stop_scheduler
+
+
+# ── Observability ──────────────────────────────────────────────────────────────
+if settings.logfire_token:
+    logfire.configure(token=settings.logfire_token)
+
+
+# ── Lifespan ───────────────────────────────────────────────────────────────────
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    print("\n🚀 Commitment Crawler starting")
+    print(f"   Env           : {settings.app_env}")
+    print(f"   Groq model    : {settings.groq_model}")
+    print(f"   Groq key OK   : {bool(settings.groq_api_key)} ({settings.groq_api_key[:8]!r}...)")
+    print(f"   Slack secret  : {'✓' if settings.slack_signing_secret else '✗ MISSING'}")
+    print(f"   Slack token   : {'✓' if settings.slack_bot_token else '✗ MISSING'}")
+    print(f"   Supabase URL  : {settings.supabase_url or '✗ MISSING'}")
+    print(f"   BaseURL       : {settings.app_base_url}\n")
+
+    start_scheduler()
+
+    yield
+
+    stop_scheduler()
+    print("👋 Commitment Crawler shut down cleanly")
+
+
+# ── App ────────────────────────────────────────────────────────────────────────
+app = FastAPI(
+    title="Commitment Crawler AI",
+    description=(
+        "Headless middleware that extracts commitments from Slack, WhatsApp, and Gmail "
+        "and secures them on your calendar."
+    ),
+    version="0.2.0",
+    lifespan=lifespan,
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+# ── Routers ────────────────────────────────────────────────────────────────────
+app.include_router(health_router)
+app.include_router(oauth_router)                              # /oauth/callback, /connect-*, /dashboard
+app.include_router(slack_router,     prefix="/webhooks/slack")    # /events, /interact, /commands
+app.include_router(whatsapp_router,  prefix="/webhooks/whatsapp") # /events
+app.include_router(gmail_router)                              # /connect-gmail, /connect-gmail/callback
+
+# ── Landing page at root ───────────────────────────────────────────────────────
+static_dir = os.path.join(os.path.dirname(__file__), "static")
+if os.path.isdir(static_dir):
+    app.mount("/static", StaticFiles(directory=static_dir), name="static")
+
+    @app.get("/", include_in_schema=False)
+    async def landing_page():
+        return FileResponse(os.path.join(static_dir, "index.html"))

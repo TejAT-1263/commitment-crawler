@@ -1,0 +1,495 @@
+"""
+routers/slack.py — Slack Events API + Interactivity + Slash Commands.
+
+Multi-tenant: every event carries team_id. We look up the org's bot token
+from the database so each workspace uses its own credentials.
+
+Endpoints:
+  POST /webhooks/slack/events      — Slack Events API (messages)
+  POST /webhooks/slack/interact    — Button click payloads
+  POST /webhooks/slack/commands    — Slash commands (/cc status, /cc week)
+"""
+import asyncio
+import hashlib
+import hmac
+import json
+import time
+import logfire
+import aiohttp
+from fastapi import APIRouter, Request, Response, HTTPException, BackgroundTasks
+from slack_sdk.web.async_client import AsyncWebClient
+
+from config import settings
+from services.extractor import extract_commitment
+from services.notifier import send_confirmation_dm
+from services.onboarder import (
+    send_employee_intro_dm,
+    should_resend_calendar_prompt,
+)
+from db.client import (
+    get_org_by_team_id,
+    get_user,
+    upsert_user,
+    update_last_reminded,
+    update_commitment_status,
+    get_commitment,
+    get_weekly_stats,
+    get_open_commitments_for_user,
+    insert_commitment,
+)
+from schemas.commitment import CommitmentRecord
+
+router = APIRouter(tags=["slack"])
+
+
+# ── Signature verification ─────────────────────────────────────────────────────
+
+def _verify_slack_signature(body: bytes, timestamp: str, signature: str) -> bool:
+    if abs(time.time() - float(timestamp)) > 300:
+        return False
+    sig_basestring = f"v0:{timestamp}:{body.decode('utf-8')}"
+    expected = "v0=" + hmac.new(
+        settings.slack_signing_secret.encode(),
+        sig_basestring.encode(),
+        hashlib.sha256,
+    ).hexdigest()
+    return hmac.compare_digest(expected, signature)
+
+
+def _require_valid_signature(request: Request, body: bytes) -> None:
+    timestamp = request.headers.get("X-Slack-Request-Timestamp", "")
+    signature = request.headers.get("X-Slack-Signature", "")
+    if not _verify_slack_signature(body, timestamp, signature):
+        raise HTTPException(status_code=403, detail="Invalid Slack signature")
+
+
+# ── Display name resolution ────────────────────────────────────────────────────
+
+async def _resolve_display_name(user_id: str, bot_token: str) -> str:
+    """Call Slack users.info to get the real display name. Falls back to user_id."""
+    try:
+        client = AsyncWebClient(token=bot_token)
+        resp = await client.users_info(user=user_id)
+        profile = resp["user"]["profile"]
+        return profile.get("display_name") or profile.get("real_name") or user_id
+    except Exception:  # noqa: BLE001
+        return user_id
+
+
+# ── Channel name resolution ────────────────────────────────────────────────────
+
+async def _resolve_channel_name(channel_id: str, bot_token: str) -> str:
+    try:
+        client = AsyncWebClient(token=bot_token)
+        resp = await client.conversations_info(channel=channel_id)
+        return resp["channel"].get("name", channel_id)
+    except Exception:  # noqa: BLE001
+        return channel_id
+
+
+# ── Core message pipeline ──────────────────────────────────────────────────────
+
+async def _process_slack_message(
+    team_id: str,
+    user_id: str,
+    channel_id: str,
+    message_ts: str,
+    text: str,
+) -> None:
+    """
+    Full async pipeline — runs in background after 200 OK is returned to Slack.
+
+    1. Look up org (get bot_token, org_id, confidence_threshold)
+    2. Look up or create user record
+    3. If first-time user → send intro DM (even before extraction)
+    4. Extract commitment via LLM
+    5. If valid → insert DB record → send confirmation DM
+    """
+    print(f"[pipeline] START team={team_id} user={user_id} text={text[:60]!r}")
+    try:
+        await _run_pipeline(team_id, user_id, channel_id, message_ts, text)
+    except Exception as exc:
+        import traceback
+        print(f"[pipeline] UNCAUGHT ERROR: {exc}")
+        traceback.print_exc()
+
+
+async def _run_pipeline(
+    team_id: str,
+    user_id: str,
+    channel_id: str,
+    message_ts: str,
+    text: str,
+) -> None:
+    with logfire.span("process_slack_message", team=team_id, user=user_id):
+
+        # ① Org lookup
+        print(f"[pipeline] looking up org for team_id={team_id}")
+        org = await get_org_by_team_id(team_id)
+        if not org:
+            print(f"[pipeline] ORG NOT FOUND for team_id={team_id}")
+            logfire.warn("Message from unregistered org", team_id=team_id)
+            return
+
+        bot_token = org["bot_token"]
+        org_id = org["id"]
+        threshold = org.get("confidence_threshold", 0.50)
+        print(f"[pipeline] org found org_id={org_id} threshold={threshold}")
+
+        # ② Resolve real name + channel name in parallel (saves ~200ms)
+        display_name, channel_name = await asyncio.gather(
+            _resolve_display_name(user_id, bot_token),
+            _resolve_channel_name(channel_id, bot_token),
+        )
+        print(f"[pipeline] resolved name={display_name!r}")
+
+        # ③ User record — create if first time
+        user = await get_user(user_id, org_id)
+        is_new_user = user is None
+
+        if is_new_user:
+            await upsert_user(slack_user_id=user_id, org_id=org_id, display_name=display_name)
+            user = await get_user(user_id, org_id)
+
+        # ④ Extract commitment
+        print(f"[pipeline] extracting commitment from: {text[:60]!r}")
+        extraction = await extract_commitment(text, sender_name=display_name)
+        print(f"[pipeline] extraction result: is_commitment={extraction.is_commitment} confidence={extraction.confidence_score:.2f}")
+
+        if not extraction.is_commitment or extraction.confidence_score < threshold:
+            logfire.info(
+                "No commitment",
+                user=user_id,
+                confidence=extraction.confidence_score,
+            )
+            # Still onboard new users even if this message wasn't a commitment
+            if is_new_user:
+                await send_employee_intro_dm(
+                    user_id=user_id,
+                    team_id=team_id,
+                    channel_name=channel_name,
+                    commitment_snippet=text,
+                    bot_token=bot_token,
+                )
+            return
+
+        # ⑤ First-time user with a real commitment → intro DM
+        if is_new_user:
+            await send_employee_intro_dm(
+                user_id=user_id,
+                team_id=team_id,
+                channel_name=channel_name,
+                commitment_snippet=extraction.raw_context_snippet or text,
+                bot_token=bot_token,
+            )
+        elif user and not user.get("calendar_connected"):
+            # Returning user but hasn't connected calendar — gently re-prompt weekly
+            if await should_resend_calendar_prompt(user.get("last_reminded_at")):
+                await send_employee_intro_dm(
+                    user_id=user_id,
+                    team_id=team_id,
+                    channel_name=channel_name,
+                    commitment_snippet=extraction.raw_context_snippet or text,
+                    bot_token=bot_token,
+                )
+                await update_last_reminded(user_id, org_id)
+
+        # ⑥ Insert commitment + send confirmation DM
+        record = CommitmentRecord(
+            **extraction.model_dump(),
+            user_id=user_id,
+            channel_id=channel_id,
+            message_ts=message_ts,
+            org_id=org_id,
+        )
+        print(f"[pipeline] inserting commitment to DB...")
+        record_id = await insert_commitment(record)
+        print(f"[pipeline] insert result: record_id={record_id}")
+        if record_id:
+            print(f"[pipeline] sending ephemeral notification to user={user_id} in channel={channel_id}")
+            client = AsyncWebClient(token=bot_token)
+            dm_result = await send_confirmation_dm(
+                user_id, extraction, record_id,
+                channel_id=channel_id,
+                slack_client=client,
+            )
+            print(f"[pipeline] notification sent: {dm_result}")
+            logfire.info("Commitment queued", record_id=record_id, user=display_name)
+        else:
+            print(f"[pipeline] insert returned None — possible duplicate message_ts")
+
+
+# ── Events endpoint ────────────────────────────────────────────────────────────
+
+@router.post("/events")
+async def slack_events(request: Request, background_tasks: BackgroundTasks):
+    body = await request.body()
+    _require_valid_signature(request, body)
+    payload = json.loads(body)
+
+    # URL verification challenge (one-time Slack setup)
+    if payload.get("type") == "url_verification":
+        return {"challenge": payload["challenge"]}
+
+    # Slack retries the same event if we don't respond in 3s.
+    # Returning 200 immediately prevents double-processing.
+    if request.headers.get("X-Slack-Retry-Num"):
+        return Response(status_code=200)
+
+    event = payload.get("event", {})
+    team_id = payload.get("team_id", "")
+
+    if event.get("type") == "message" and not event.get("bot_id"):
+        subtype = event.get("subtype")
+
+        if not subtype:
+            # Fresh new message — run full pipeline
+            user_id    = event.get("user", "")
+            channel_id = event.get("channel", "")
+            message_ts = event.get("ts", "")
+            text       = event.get("text", "")
+            if user_id and text and team_id:
+                background_tasks.add_task(
+                    _process_slack_message,
+                    team_id=team_id, user_id=user_id,
+                    channel_id=channel_id, message_ts=message_ts, text=text,
+                )
+
+        elif subtype == "message_changed":
+            # User edited a message — re-run pipeline on the updated text
+            # Deduplication: same message_ts means same record will be upserted
+            msg = event.get("message", {})
+            user_id    = msg.get("user", "")
+            channel_id = event.get("channel", "")
+            message_ts = msg.get("ts", "")
+            text       = msg.get("text", "")
+            if user_id and text and team_id:
+                print(f"[events] message_changed ts={message_ts} — re-running pipeline")
+                background_tasks.add_task(
+                    _process_slack_message,
+                    team_id=team_id, user_id=user_id,
+                    channel_id=channel_id, message_ts=message_ts, text=text,
+                )
+
+    return Response(status_code=200)
+
+
+# ── Interactivity endpoint ─────────────────────────────────────────────────────
+
+@router.post("/interact")
+async def slack_interact(request: Request, background_tasks: BackgroundTasks):
+    body = await request.body()
+    _require_valid_signature(request, body)
+
+    form = await request.form()
+    payload = json.loads(form.get("payload", "{}"))
+
+    actions = payload.get("actions", [])
+    if not actions:
+        return Response(status_code=200)
+
+    action       = actions[0]
+    action_id    = action.get("action_id")
+    record_id    = action.get("value")
+    user_id      = payload.get("user", {}).get("id", "")
+    team_id      = payload.get("team", {}).get("id", "")
+    channel_id   = payload.get("channel", {}).get("id", "")
+    response_url = payload.get("response_url", "")
+
+    logfire.info("Button tapped", action=action_id, record=record_id, user=user_id)
+
+    # Map action → response text and DB update to run in background
+    ACTION_MAP = {
+        "confirm_commitment": "✅ Got it — your commitment is confirmed. I'll remind you if it's not done.",
+        "dismiss_commitment": "🗑️ Dismissed. I won't track this one.",
+        "mark_completed":     "🏆 Marked complete — great follow-through!",
+        "delay_commitment":   "⏩ Pushed to tomorrow morning. You've got this.",
+    }
+
+    if action_id not in ACTION_MAP or not record_id:
+        return Response(status_code=200)
+
+    # Fire the DB update in the background
+    if action_id == "confirm_commitment":
+        background_tasks.add_task(_handle_confirm, record_id=record_id, user_id=user_id, team_id=team_id, channel_id=channel_id)
+    elif action_id == "dismiss_commitment":
+        background_tasks.add_task(update_commitment_status, record_id=record_id, confirmed=False, completed=True)
+    elif action_id == "mark_completed":
+        background_tasks.add_task(update_commitment_status, record_id=record_id, confirmed=True, completed=True)
+    elif action_id == "delay_commitment":
+        background_tasks.add_task(_handle_delay, record_id=record_id, user_id=user_id, team_id=team_id)
+
+    # Replace the ephemeral popup with a clean one-line confirmation.
+    # Using response_url replaces the original message in-place — no new message.
+    if response_url:
+        background_tasks.add_task(
+            _replace_ephemeral,
+            response_url=response_url,
+            text=ACTION_MAP[action_id],
+        )
+        return Response(status_code=200)
+
+    # Fallback: return JSON for non-ephemeral messages
+    return {"text": ACTION_MAP[action_id], "replace_original": True}
+
+
+# ── Slash commands endpoint ────────────────────────────────────────────────────
+
+@router.post("/commands")
+async def slack_commands(request: Request):
+    """
+    Handles Slack slash commands.
+
+    /cc status  — shows open commitments for the user
+    /cc week    — shows weekly integrity score
+    /cc help    — shows available commands
+    """
+    body = await request.body()
+    _require_valid_signature(request, body)
+
+    form = await request.form()
+    command = form.get("command", "")
+    text    = (form.get("text") or "").strip().lower()
+    user_id = form.get("user_id", "")
+    team_id = form.get("team_id", "")
+
+    if command != "/cc":
+        return {"text": "Unknown command."}
+
+    org = await get_org_by_team_id(team_id)
+    if not org:
+        return {"text": "❌ Your workspace isn't registered with Commitment Crawler yet."}
+
+    org_id = org["id"]
+
+    if text in ("status", "open", ""):
+        commitments = await get_open_commitments_for_user(user_id, org_id)
+        if not commitments:
+            return {"text": "✅ You have no open commitments right now. Clean slate!"}
+
+        lines = "\n".join(
+            f"• *{c.task_summary}* — {c.urgency_classification.value} urgency"
+            + (f", due {c.deadline.strftime('%b %d')}" if c.deadline else "")
+            for c in commitments[:10]
+        )
+        return {
+            "response_type": "ephemeral",
+            "text": f"📋 *Your open commitments ({len(commitments)}):*\n{lines}",
+        }
+
+    elif text in ("week", "score", "stats"):
+        stats = await get_weekly_stats(user_id, org_id)
+        total     = stats["total"]
+        completed = stats["completed"]
+        score     = round((completed / total * 100) if total else 100)
+        open_list = stats.get("open_loops", [])
+
+        emoji = "🏆" if score >= 90 else "🟡" if score >= 70 else "⚠️"
+        msg = (
+            f"{emoji} *Your weekly integrity score: {score}%*\n"
+            f"You completed {completed} of {total} commitments this week.\n"
+        )
+        if open_list:
+            msg += "\n*Still open:*\n" + "\n".join(f"• {t}" for t in open_list[:5])
+        return {"response_type": "ephemeral", "text": msg}
+
+    elif text == "connect":
+        user_record = await get_user(user_id, org_id)
+        if user_record and user_record.get("calendar_connected"):
+            return {
+                "response_type": "ephemeral",
+                "text": "✅ Your Google Calendar is already connected! Every commitment you confirm automatically gets a calendar block.",
+            }
+        calendar_link = f"{settings.app_base_url}/connect-calendar?user={user_id}&org={team_id}"
+        return {
+            "response_type": "ephemeral",
+            "text": (
+                f"📅 *Connect your Google Calendar*\n"
+                f"Tap the link below to connect in 30 seconds — after that, every commitment you confirm will automatically block time on your calendar.\n\n"
+                f"<{calendar_link}|Connect Google Calendar →>"
+            ),
+        }
+
+    elif text == "help":
+        return {
+            "response_type": "ephemeral",
+            "text": (
+                "*Commitment Crawler commands:*\n"
+                "• `/cc status` — view your open commitments\n"
+                "• `/cc week` — see your weekly integrity score\n"
+                "• `/cc connect` — connect your Google Calendar\n"
+                "• `/cc help` — show this message\n\n"
+                "Everything else happens automatically in the channel."
+            ),
+        }
+
+    return {"text": "Unknown subcommand. Try `/cc help`."}
+
+
+# ── Background helpers ─────────────────────────────────────────────────────────
+
+async def _handle_confirm(record_id: str, user_id: str, team_id: str, channel_id: str = "") -> None:
+    from services.calendar import schedule_commitment_block
+    await update_commitment_status(record_id=record_id, confirmed=True)
+    org = await get_org_by_team_id(team_id)
+    if not org:
+        return
+    user = await get_user(user_id, org["id"])
+    calendar_connected = user.get("calendar_connected") if user else False
+    entity_id = user.get("composio_entity_id", "default") if user else "default"
+
+    # If calendar not connected yet, pop up a nudge right in the channel
+    if not calendar_connected and channel_id and org.get("bot_token"):
+        try:
+            calendar_link = f"{settings.app_base_url}/connect-calendar?user={user_id}&org={team_id}"
+            client = AsyncWebClient(token=org["bot_token"])
+            await client.chat_postEphemeral(
+                channel=channel_id,
+                user=user_id,
+                text=(
+                    f"📅 *One more thing — connect your Google Calendar!*\n"
+                    f"Your commitment is confirmed, but to automatically block time on your calendar, "
+                    f"you need to connect it first. Takes 30 seconds:\n\n"
+                    f"<{calendar_link}|👉 Connect Google Calendar>"
+                ),
+            )
+            print(f"[confirm] Sent calendar connect nudge to {user_id} in {channel_id}")
+        except Exception as exc:
+            print(f"[confirm] Calendar nudge failed: {exc}")
+
+    await schedule_commitment_block(
+        record_id=record_id,
+        user_id=user_id,
+        entity_id=entity_id,
+        bot_token=org.get("bot_token", ""),
+    )
+
+
+async def _handle_delay(record_id: str, user_id: str, team_id: str) -> None:
+    from services.calendar import reschedule_to_tomorrow
+    record = await get_commitment(record_id)
+    if record:
+        org = await get_org_by_team_id(team_id)
+        user = await get_user(user_id, org["id"]) if org else None
+        entity_id = user.get("composio_entity_id", "default") if user else "default"
+        await reschedule_to_tomorrow(record, user_id, entity_id=entity_id)
+
+
+async def _replace_ephemeral(response_url: str, text: str) -> None:
+    """
+    POST to Slack's response_url to replace the original ephemeral message
+    with a single confirmation line. This makes the popup disappear cleanly
+    after the user clicks a button rather than leaving stale buttons behind.
+    """
+    try:
+        async with aiohttp.ClientSession() as session:
+            await session.post(
+                response_url,
+                json={
+                    "replace_original": True,
+                    "response_type": "ephemeral",
+                    "text": text,
+                },
+            )
+    except Exception as exc:  # noqa: BLE001
+        print(f"[interact] _replace_ephemeral failed: {exc}")

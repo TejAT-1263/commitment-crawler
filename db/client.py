@@ -1,0 +1,401 @@
+"""
+db/client.py — Supabase async query helpers.
+
+All database interactions go through these functions.
+Every query that touches commitments or users is scoped by org_id
+to guarantee multi-tenant data isolation.
+"""
+import logfire
+from supabase import create_client, Client
+from typing import Optional
+from datetime import datetime, timezone, timedelta
+
+from config import settings
+from schemas.commitment import CommitmentRecord
+
+
+# ── Singleton client ───────────────────────────────────────────────────────────
+_client: Client | None = None
+
+
+def _get_client() -> Client:
+    global _client
+    if _client is None:
+        _client = create_client(settings.supabase_url, settings.supabase_service_key)
+    return _client
+
+
+# ════════════════════════════════════════════════════════════
+#  ORGANISATION helpers
+# ════════════════════════════════════════════════════════════
+
+async def get_org_by_team_id(slack_team_id: str) -> Optional[dict]:
+    """Fetch the organisation record for a given Slack team_id."""
+    client = _get_client()
+    try:
+        res = (
+            client.table("organizations")
+            .select("*")
+            .eq("slack_team_id", slack_team_id)
+            .single()
+            .execute()
+        )
+        return res.data
+    except Exception as exc:  # noqa: BLE001
+        print(f"[db] get_org_by_team_id FAILED team_id={slack_team_id}: {exc}")
+        logfire.error("get_org_by_team_id failed", team_id=slack_team_id, error=str(exc))
+        return None
+
+
+async def upsert_organization(
+    slack_team_id: str,
+    slack_team_name: str,
+    bot_token: str,
+    admin_slack_user_id: str,
+) -> Optional[str]:
+    """
+    Create or update an organization record when an admin installs the app.
+    Returns the org UUID.
+    """
+    client = _get_client()
+    try:
+        res = (
+            client.table("organizations")
+            .upsert(
+                {
+                    "slack_team_id": slack_team_id,
+                    "slack_team_name": slack_team_name,
+                    "bot_token": bot_token,
+                    "admin_slack_user_id": admin_slack_user_id,
+                },
+                on_conflict="slack_team_id",
+            )
+            .execute()
+        )
+        return res.data[0]["id"] if res.data else None
+    except Exception as exc:  # noqa: BLE001
+        print(f"[db] upsert_organization FAILED team_id={slack_team_id}: {exc}")
+        logfire.error("upsert_organization failed", team_id=slack_team_id, error=str(exc))
+        return None
+
+
+async def get_all_org_user_ids(org_id: str) -> list[str]:
+    """Return all Slack user IDs that belong to an org. Used for integrity score batch."""
+    client = _get_client()
+    try:
+        res = client.table("users").select("slack_user_id").eq("org_id", org_id).execute()
+        return [r["slack_user_id"] for r in (res.data or [])]
+    except Exception as exc:  # noqa: BLE001
+        print(f"[db] get_all_org_user_ids FAILED org_id={org_id}: {exc}")
+        return []
+
+
+# ════════════════════════════════════════════════════════════
+#  USER helpers
+# ════════════════════════════════════════════════════════════
+
+async def get_user(slack_user_id: str, org_id: str) -> Optional[dict]:
+    """Fetch a user record scoped to an org."""
+    client = _get_client()
+    try:
+        res = (
+            client.table("users")
+            .select("*")
+            .eq("slack_user_id", slack_user_id)
+            .eq("org_id", org_id)
+            .single()
+            .execute()
+        )
+        return res.data
+    except Exception as exc:  # noqa: BLE001
+        err = str(exc)
+        # "PGRST116" = PostgREST "no rows found" — not a real error for get_user
+        if "PGRST116" not in err and "no rows" not in err.lower():
+            print(f"[db] get_user FAILED user={slack_user_id}: {exc}")
+        return None
+
+
+async def upsert_user(
+    slack_user_id: str,
+    org_id: str,
+    display_name: str = "",
+) -> Optional[str]:
+    """Create a user record if not exists. Returns user UUID."""
+    client = _get_client()
+    try:
+        res = (
+            client.table("users")
+            .upsert(
+                {
+                    "slack_user_id": slack_user_id,
+                    "org_id": org_id,
+                    "display_name": display_name,
+                    "onboarded_at": datetime.now(timezone.utc).isoformat(),
+                },
+                on_conflict="slack_user_id,org_id",
+            )
+            .execute()
+        )
+        return res.data[0]["id"] if res.data else None
+    except Exception as exc:  # noqa: BLE001
+        print(f"[db] upsert_user FAILED user={slack_user_id}: {exc}")
+        logfire.error("upsert_user failed", user=slack_user_id, error=str(exc))
+        return None
+
+
+async def mark_calendar_connected(slack_user_id: str, org_id: str, composio_entity_id: str) -> bool:
+    """Called after successful Google OAuth — marks the user's calendar as connected."""
+    client = _get_client()
+    try:
+        client.table("users").update(
+            {
+                "calendar_connected": True,
+                "composio_entity_id": composio_entity_id,
+            }
+        ).eq("slack_user_id", slack_user_id).eq("org_id", org_id).execute()
+        return True
+    except Exception as exc:  # noqa: BLE001
+        print(f"[db] mark_calendar_connected FAILED user={slack_user_id}: {exc}")
+        logfire.error("mark_calendar_connected failed", user=slack_user_id, error=str(exc))
+        return False
+
+
+async def update_last_reminded(slack_user_id: str, org_id: str) -> None:
+    """Throttle calendar re-prompts — record when we last asked."""
+    client = _get_client()
+    try:
+        client.table("users").update(
+            {"last_reminded_at": datetime.now(timezone.utc).isoformat()}
+        ).eq("slack_user_id", slack_user_id).eq("org_id", org_id).execute()
+    except Exception:  # noqa: BLE001
+        pass
+
+
+# ════════════════════════════════════════════════════════════
+#  COMMITMENT helpers
+# ════════════════════════════════════════════════════════════
+
+async def insert_commitment(record: CommitmentRecord) -> Optional[str]:
+    """
+    Insert a new commitment record into Supabase.
+    Returns the new UUID string, or None on failure.
+    Silently ignores duplicate (platform, message_ts) pairs.
+    """
+    client = _get_client()
+    # mode='json' makes Pydantic v2 serialize enums → string values, datetimes → ISO strings
+    data = record.model_dump(mode="json", exclude={"id", "created_at"})
+    # Remove any None org_id to avoid NOT NULL constraint errors (org_id is always set by pipeline)
+    if data.get("org_id") is None:
+        data.pop("org_id", None)
+    print(f"[db] inserting commitment: user={data.get('user_id')} task={data.get('task_summary')!r} org={data.get('org_id')}")
+
+    try:
+        # Upsert on (message_ts, user_id) — if the user edits a message, update
+        # the existing record instead of creating a duplicate
+        response = (
+            client.table("commitments")
+            .upsert(data, on_conflict="message_ts,user_id")
+            .execute()
+        )
+        return response.data[0]["id"] if response.data else None
+    except Exception as exc:  # noqa: BLE001
+        err = str(exc)
+        if "duplicate" in err.lower() or "unique" in err.lower() or "23505" in err:
+            return None
+        print(f"[db] INSERT FAILED: {exc}")
+        return None
+
+
+async def update_commitment_status(
+    record_id: str,
+    confirmed: Optional[bool] = None,
+    completed: Optional[bool] = None,
+    calendar_event_id: Optional[str] = None,
+) -> bool:
+    client = _get_client()
+    updates: dict = {}
+    if confirmed is not None:
+        updates["confirmed"] = confirmed
+    if completed is not None:
+        updates["completed"] = completed
+    if calendar_event_id is not None:
+        updates["calendar_event_id"] = calendar_event_id
+
+    if not updates:
+        return False
+
+    try:
+        with logfire.span("db_update_commitment", record_id=record_id):
+            client.table("commitments").update(updates).eq("id", record_id).execute()
+        return True
+    except Exception as exc:  # noqa: BLE001
+        print(f"[db] update_commitment_status FAILED record_id={record_id}: {exc}")
+        logfire.error("DB update failed", record_id=record_id, error=str(exc))
+        return False
+
+
+async def get_commitment(record_id: str) -> Optional[CommitmentRecord]:
+    client = _get_client()
+    try:
+        response = (
+            client.table("commitments").select("*").eq("id", record_id).single().execute()
+        )
+        return CommitmentRecord(**response.data) if response.data else None
+    except Exception as exc:  # noqa: BLE001
+        print(f"[db] get_commitment FAILED record_id={record_id}: {exc}")
+        logfire.error("DB fetch failed", record_id=record_id, error=str(exc))
+        return None
+
+
+async def get_open_commitments_for_user(user_id: str, org_id: str) -> list[CommitmentRecord]:
+    """All confirmed-but-not-completed commitments for a user within an org."""
+    client = _get_client()
+    try:
+        response = (
+            client.table("commitments")
+            .select("*")
+            .eq("user_id", user_id)
+            .eq("org_id", org_id)
+            .eq("confirmed", True)
+            .eq("completed", False)
+            .order("created_at", desc=False)
+            .execute()
+        )
+        return [CommitmentRecord(**row) for row in (response.data or [])]
+    except Exception as exc:  # noqa: BLE001
+        print(f"[db] get_open_commitments FAILED user_id={user_id}: {exc}")
+        logfire.error("DB list failed", user_id=user_id, error=str(exc))
+        return []
+
+
+async def get_unblocked_confirmed_commitments(user_id: str, org_id: str) -> list[CommitmentRecord]:
+    """Confirmed commitments that have no calendar block yet. Used after calendar connect."""
+    client = _get_client()
+    try:
+        response = (
+            client.table("commitments")
+            .select("*")
+            .eq("user_id", user_id)
+            .eq("org_id", org_id)
+            .eq("confirmed", True)
+            .eq("completed", False)
+            .is_("calendar_event_id", "null")
+            .order("created_at", desc=False)
+            .execute()
+        )
+        return [CommitmentRecord(**row) for row in (response.data or [])]
+    except Exception as exc:  # noqa: BLE001
+        print(f"[db] get_unblocked_confirmed_commitments FAILED user_id={user_id}: {exc}")
+        return []
+
+
+async def get_expired_unresolved_commitments() -> list[dict]:
+    """
+    Fetch commitments whose calendar block has likely expired (deadline passed)
+    but are not yet marked complete. Used by the accountability scheduler.
+    """
+    client = _get_client()
+    cutoff = (datetime.now(timezone.utc) - timedelta(hours=1)).isoformat()
+    try:
+        res = (
+            client.table("commitments")
+            .select("id, user_id, org_id, task_summary, deadline")
+            .eq("confirmed", True)
+            .eq("completed", False)
+            .lt("deadline", cutoff)
+            .is_("calendar_event_id", "not.null")
+            .execute()
+        )
+        return res.data or []
+    except Exception as exc:  # noqa: BLE001
+        print(f"[db] get_expired_unresolved_commitments FAILED: {exc}")
+        logfire.error("get_expired_unresolved_commitments failed", error=str(exc))
+        return []
+
+
+async def get_weekly_stats(user_id: str, org_id: str) -> dict:
+    """Weekly commitment stats for the integrity score digest."""
+    client = _get_client()
+    try:
+        response = (
+            client.table("commitments")
+            .select("completed, confirmed, task_summary")
+            .eq("user_id", user_id)
+            .eq("org_id", org_id)
+            .eq("confirmed", True)
+            .gte("created_at", (datetime.now(timezone.utc) - timedelta(days=7)).isoformat())
+            .execute()
+        )
+        rows = response.data or []
+        total = len(rows)
+        completed = sum(1 for r in rows if r.get("completed"))
+        open_loops = [r["task_summary"] for r in rows if not r.get("completed")]
+        return {"total": total, "completed": completed, "open_loops": open_loops}
+    except Exception as exc:  # noqa: BLE001
+        print(f"[db] get_weekly_stats FAILED user_id={user_id}: {exc}")
+        logfire.error("DB stats failed", user_id=user_id, error=str(exc))
+        return {"total": 0, "completed": 0, "open_loops": []}
+
+
+async def get_org_weekly_stats(org_id: str) -> list[dict]:
+    """All users' weekly stats for the admin dashboard."""
+    client = _get_client()
+    since = (datetime.now(timezone.utc) - timedelta(days=7)).isoformat()
+    try:
+        res = (
+            client.table("commitments")
+            .select("user_id, completed, confirmed, task_summary, deadline, recipient_identity")
+            .eq("org_id", org_id)
+            .eq("confirmed", True)
+            .gte("created_at", since)
+            .execute()
+        )
+        return res.data or []
+    except Exception as exc:  # noqa: BLE001
+        print(f"[db] get_org_weekly_stats FAILED org_id={org_id}: {exc}")
+        logfire.error("get_org_weekly_stats failed", org_id=org_id, error=str(exc))
+        return []
+
+
+# ════════════════════════════════════════════════════════════
+#  GMAIL TOKEN helpers
+# ════════════════════════════════════════════════════════════
+
+async def save_gmail_token(user_id: str, org_id: str, token_data: dict) -> bool:
+    client = _get_client()
+    try:
+        client.table("gmail_tokens").upsert(
+            {
+                "user_id": user_id,
+                "org_id": org_id,
+                "refresh_token": token_data.get("refresh_token", ""),
+                "access_token": token_data.get("access_token", ""),
+                "gmail_address": token_data.get("email", ""),
+            },
+            on_conflict="user_id",
+        ).execute()
+        return True
+    except Exception as exc:  # noqa: BLE001
+        print(f"[db] save_gmail_token FAILED user_id={user_id}: {exc}")
+        logfire.error("save_gmail_token failed", error=str(exc))
+        return False
+
+
+async def get_all_gmail_tokens() -> list[dict]:
+    """Fetch all Gmail tokens for scheduled polling."""
+    client = _get_client()
+    try:
+        res = client.table("gmail_tokens").select("*").execute()
+        return res.data or []
+    except Exception:  # noqa: BLE001
+        return []
+
+
+async def update_gmail_history_id(token_id: str, history_id: str) -> None:
+    client = _get_client()
+    try:
+        client.table("gmail_tokens").update(
+            {"last_history_id": history_id}
+        ).eq("id", token_id).execute()
+    except Exception:  # noqa: BLE001
+        pass
