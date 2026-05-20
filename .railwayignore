@@ -1,0 +1,14 @@
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+pytest-cache-files-*/
+tests/
+debug_llm.py
+.env
+.env.example
+.vscode/
+*.egg-info/
+dist/
+.DS_Store
