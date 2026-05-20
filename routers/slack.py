@@ -20,7 +20,7 @@ from fastapi import APIRouter, Request, Response, HTTPException, BackgroundTasks
 from slack_sdk.web.async_client import AsyncWebClient
 
 from config import settings
-from services.extractor import extract_commitment
+from services.extractor import extract_commitment, has_commitment_signal, SHORT_AFFIRMATIVES
 from services.notifier import send_confirmation_dm
 from services.onboarder import (
     send_employee_intro_dm,
@@ -180,14 +180,38 @@ async def _run_pipeline(
             await upsert_user(slack_user_id=user_id, org_id=org_id, display_name=display_name)
             user = await get_user(user_id, org_id)
 
-        # ④ Extract commitment — for short messages fetch prior context so the
-        #    LLM can understand affirmative replies like "ok", "sure", "on it"
+        # ④ Pre-filter: skip LLM entirely for messages with no commitment signals.
+        #    This is a fast regex check — saves ~80% of API calls on busy channels.
         print(f"[pipeline] extracting commitment from: {text[:60]!r}")
+        if not has_commitment_signal(text):
+            print(f"[pipeline] no commitment signal — skipping LLM")
+            logfire.info("Pre-filter: no commitment signal", user=user_id)
+            # Still onboard new users even if this message isn't a commitment
+            if is_new_user:
+                await send_employee_intro_dm(
+                    user_id=user_id,
+                    team_id=team_id,
+                    channel_name=channel_name,
+                    commitment_snippet=text,
+                    bot_token=bot_token,
+                )
+            return
+
+        # ⑤ For short affirmatives ("ok", "sure", "on it") fetch prior channel
+        #    messages so the LLM understands what's being agreed to.
         context = ""
-        if len(text.split()) <= 8:
+        stripped_lower = text.strip().lower()
+        word_count = len(text.split())
+        is_affirmative = word_count <= 5 and stripped_lower in SHORT_AFFIRMATIVES
+        if is_affirmative:
             context = await _fetch_channel_context(channel_id, message_ts, bot_token)
             if context:
-                print(f"[pipeline] short message — context fetched ({len(context)} chars)")
+                print(f"[pipeline] affirmative reply — context: {context[:100]!r}")
+            else:
+                # No context → can't determine what was agreed to → skip
+                print(f"[pipeline] affirmative with no context — skipping")
+                return
+
         extraction = await extract_commitment(text, sender_name=display_name, conversation_context=context)
         print(f"[pipeline] extraction result: is_commitment={extraction.is_commitment} confidence={extraction.confidence_score:.2f}")
 

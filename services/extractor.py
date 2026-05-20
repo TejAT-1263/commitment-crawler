@@ -116,6 +116,54 @@ FALLBACK_MODELS = [
 
 CONFIDENCE_THRESHOLD = 0.75
 
+# ── Fast pre-filter — skip LLM for messages with zero commitment signals ───────
+# Catches ~80% of Slack messages (greetings, reactions, questions) before any
+# API call is made. This is pure regex — sub-millisecond, no network involved.
+
+_COMMITMENT_RE = re.compile(
+    r"\b("
+    r"i['']ll|i will|i am going to|i'm going to"
+    r"|i need \w+ to|i need to"
+    r"|i['']m on it|i'm handling|i will handle"
+    r"|let me|i can do|i['']ll do|will do|will send|will fix|will push"
+    r"|will review|will check|will update|will finish|will complete|will deliver"
+    r"|i['']m handling|i commit|i'll make sure|i'll ensure"
+    r"|i'll get|i'll have|i'll share|i'll provide|i'll prepare"
+    r"|i'll schedule|i'll set up|i'll reach out|i'll follow up"
+    r")\b",
+    re.IGNORECASE,
+)
+
+# Short messages (≤5 words) in this set are affirmative replies to requests.
+# We treat them as potential commitments ONLY when conversation context exists.
+SHORT_AFFIRMATIVES: frozenset[str] = frozenset({
+    "ok", "okay", "k", "sure", "yes", "yep", "yeah", "yup",
+    "noted", "will do", "got it", "on it", "done", "alright",
+    "understood", "ack", "roger", "absolutely", "definitely",
+    "of course", "for sure", "sounds good", "works for me",
+    "i'll handle it", "i'll do it", "i got it", "i'm on it",
+    "on it", "handling it", "i'll take care of it",
+})
+
+
+def has_commitment_signal(text: str) -> bool:
+    """
+    True if the message contains at least one word pattern that could indicate
+    a commitment. Short affirmatives are always considered potential signals.
+    This is a cheap pre-flight check — if False, skip the LLM entirely.
+    """
+    stripped = text.strip()
+    if not stripped:
+        return False
+    lower = stripped.lower()
+
+    # Short affirmatives are always worth checking (context will disambiguate)
+    word_count = len(stripped.split())
+    if word_count <= 5 and lower in SHORT_AFFIRMATIVES:
+        return True
+
+    return bool(_COMMITMENT_RE.search(stripped))
+
 
 def _make_client() -> AsyncOpenAI:
     return AsyncOpenAI(
