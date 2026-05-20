@@ -4,219 +4,295 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Commitment Crawler AI — Your Team's Accountability Layer</title>
-  <meta name="description" content="AI that lives in your Slack, captures every commitment your team makes, and holds people accountable — automatically. No dashboards. No manual entry. Just results." />
+  <meta name="description" content="AI that lives in your Slack, captures every commitment your team makes, and holds people accountable — automatically. No dashboards. No manual entry." />
   <meta property="og:title" content="Commitment Crawler AI" />
   <meta property="og:description" content="Your team keeps making promises they forget. We make sure they don't." />
   <meta property="og:type" content="website" />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎯</text></svg>" />
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-    :root {
-      --indigo: #6366f1;
-      --indigo-dark: #4338ca;
-      --indigo-light: #818cf8;
-      --green: #10b981;
-      --amber: #f59e0b;
-      --text: #0f172a;
-      --muted: #64748b;
-      --border: #e2e8f0;
-      --surface: #f8fafc;
-      --radius: 12px;
-    }
-    html { scroll-behavior: smooth; }
-    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Inter', sans-serif; color: var(--text); background: #fff; line-height: 1.6; overflow-x: hidden; }
 
-    /* ── TYPOGRAPHY ── */
-    h1 { font-size: clamp(2.4rem, 5vw, 3.8rem); font-weight: 800; line-height: 1.1; letter-spacing: -0.03em; }
-    h2 { font-size: clamp(1.8rem, 3vw, 2.6rem); font-weight: 700; line-height: 1.2; letter-spacing: -0.02em; }
-    h3 { font-size: 1.15rem; font-weight: 600; }
-    p  { font-size: 1.05rem; color: var(--muted); line-height: 1.7; }
+    :root {
+      --bg:           #06060f;
+      --bg-2:         #0c0c1d;
+      --surface:      #111127;
+      --surface-2:    #16162e;
+      --border:       rgba(255,255,255,0.07);
+      --border-hi:    rgba(255,255,255,0.12);
+      --indigo:       #6366f1;
+      --indigo-light: #818cf8;
+      --indigo-dark:  #4f46e5;
+      --violet:       #7c3aed;
+      --emerald:      #10b981;
+      --amber:        #f59e0b;
+      --text:         #f1f5f9;
+      --text-2:       #94a3b8;
+      --text-3:       #4b5563;
+      --radius:       14px;
+      --radius-sm:    8px;
+    }
+
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+      background: var(--bg); color: var(--text);
+      line-height: 1.6; overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    h1 { font-size: clamp(2.4rem, 5.5vw, 4rem); font-weight: 800; line-height: 1.08; letter-spacing: -0.04em; }
+    h2 { font-size: clamp(1.8rem, 3.5vw, 2.8rem); font-weight: 700; line-height: 1.2; letter-spacing: -0.03em; }
+    h3 { font-size: 1.05rem; font-weight: 600; line-height: 1.4; }
+    p  { color: var(--text-2); line-height: 1.75; }
+
+    .gradient-text {
+      background: linear-gradient(135deg, #818cf8 0%, #c084fc 45%, #34d399 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+    }
 
     /* ── BUTTONS ── */
-    .btn { display: inline-flex; align-items: center; gap: 8px; padding: 13px 26px; border-radius: 8px; font-size: 0.95rem; font-weight: 600; cursor: pointer; text-decoration: none; transition: all .18s; border: none; }
-    .btn-primary { background: var(--indigo); color: #fff; }
-    .btn-primary:hover { background: var(--indigo-dark); transform: translateY(-1px); box-shadow: 0 8px 24px rgba(99,102,241,.35); }
-    .btn-outline { background: transparent; color: var(--text); border: 1.5px solid var(--border); }
-    .btn-outline:hover { border-color: var(--indigo); color: var(--indigo); }
-    .btn-white { background: #fff; color: var(--indigo-dark); font-weight: 700; }
-    .btn-white:hover { background: #f0f0ff; transform: translateY(-1px); }
-    .btn-slack { background: #fff; color: #1d1c1d; border: 1.5px solid #ddd; font-weight: 600; }
-    .btn-slack:hover { background: #f8f8f8; border-color: #bbb; }
-    .btn-lg { padding: 16px 34px; font-size: 1.05rem; }
-    .btn-sm { padding: 9px 18px; font-size: 0.875rem; }
+    .btn {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 12px 24px; border-radius: var(--radius-sm);
+      font-size: 0.95rem; font-weight: 600; cursor: pointer;
+      text-decoration: none; transition: all .2s; border: none;
+    }
+    .btn-primary {
+      background: var(--indigo); color: #fff;
+      box-shadow: 0 0 0 1px rgba(99,102,241,.4), 0 4px 20px rgba(99,102,241,.3);
+    }
+    .btn-primary:hover { background: var(--indigo-dark); transform: translateY(-1px); box-shadow: 0 0 0 1px rgba(99,102,241,.5), 0 8px 32px rgba(99,102,241,.4); }
+    .btn-glass { background: rgba(255,255,255,.07); color: var(--text); border: 1px solid var(--border-hi); }
+    .btn-glass:hover { background: rgba(255,255,255,.12); }
+    .btn-outline { background: transparent; color: var(--text-2); border: 1px solid var(--border-hi); }
+    .btn-outline:hover { border-color: var(--indigo-light); color: var(--text); }
+    .btn-lg { padding: 15px 32px; font-size: 1.05rem; border-radius: 10px; }
+    .btn-sm { padding: 8px 16px; font-size: 0.85rem; }
+
+    /* ── LAYOUT ── */
+    section { padding: 96px 48px; }
+    .container { max-width: 1140px; margin: 0 auto; }
+    .section-label {
+      display: inline-flex; align-items: center; gap: 8px;
+      font-size: 0.73rem; font-weight: 700; letter-spacing: .14em;
+      text-transform: uppercase; color: var(--indigo-light); margin-bottom: 16px;
+    }
+    .section-label::before { content: ''; width: 18px; height: 1.5px; background: var(--indigo-light); }
+    .section-title { color: var(--text); margin-bottom: 16px; }
+    .section-sub { max-width: 520px; font-size: 1.05rem; margin-bottom: 56px; }
+    .center { text-align: center; }
+    .center .section-sub { margin-left: auto; margin-right: auto; }
+    @media (max-width: 768px) { section { padding: 64px 20px; } }
+
+    /* ── NOTICE ── */
+    .notice-bar {
+      background: linear-gradient(90deg, rgba(99,102,241,.12), rgba(124,58,237,.12));
+      border-bottom: 1px solid rgba(99,102,241,.2);
+      padding: 10px 24px; text-align: center;
+      font-size: 0.82rem; color: var(--text-2);
+      display: flex; align-items: center; justify-content: center; gap: 6px;
+    }
+    .notice-bar strong { color: var(--text); }
+    .notice-bar a { color: var(--indigo-light); font-weight: 700; text-decoration: none; }
 
     /* ── NAV ── */
-    nav { display: flex; align-items: center; justify-content: space-between; padding: 16px 48px; position: sticky; top: 0; background: rgba(255,255,255,.92); backdrop-filter: blur(12px); z-index: 100; border-bottom: 1px solid var(--border); }
-    .nav-logo { display: flex; align-items: center; gap: 10px; font-size: 1.1rem; font-weight: 800; text-decoration: none; color: var(--text); }
-    .nav-logo span { color: var(--indigo); }
-    .nav-links { display: flex; align-items: center; gap: 32px; list-style: none; }
-    .nav-links a { font-size: 0.9rem; font-weight: 500; color: var(--muted); text-decoration: none; transition: color .15s; }
+    nav {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 16px 48px; position: sticky; top: 0; z-index: 100;
+      background: rgba(6,6,15,.88); backdrop-filter: blur(18px) saturate(180%);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-logo { display: flex; align-items: center; gap: 10px; font-size: 1rem; font-weight: 800; text-decoration: none; color: var(--text); }
+    .nav-logo-icon { width: 30px; height: 30px; border-radius: 8px; background: linear-gradient(135deg, var(--indigo), var(--violet)); display: flex; align-items: center; justify-content: center; font-size: 15px; }
+    .nav-links { display: flex; align-items: center; gap: 28px; list-style: none; }
+    .nav-links a { font-size: 0.88rem; font-weight: 500; color: var(--text-3); text-decoration: none; transition: color .15s; }
     .nav-links a:hover { color: var(--text); }
-    .nav-cta { display: flex; align-items: center; gap: 12px; }
+    .nav-cta { display: flex; align-items: center; gap: 10px; }
     @media (max-width: 768px) { .nav-links { display: none; } nav { padding: 14px 20px; } }
 
     /* ── HERO ── */
-    .hero { background: linear-gradient(135deg, #0f0c29 0%, #1a1040 50%, #0d1b2a 100%); color: #fff; padding: 100px 48px 80px; text-align: center; position: relative; overflow: hidden; }
-    .hero::before { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse 80% 60% at 50% 0%, rgba(99,102,241,.25) 0%, transparent 70%); pointer-events: none; }
-    .hero-badge { display: inline-flex; align-items: center; gap: 6px; background: rgba(99,102,241,.2); border: 1px solid rgba(99,102,241,.4); color: #a5b4fc; padding: 6px 14px; border-radius: 100px; font-size: 0.8rem; font-weight: 600; margin-bottom: 28px; }
-    .hero h1 { color: #fff; margin-bottom: 22px; max-width: 860px; margin-left: auto; margin-right: auto; }
-    .hero h1 em { font-style: normal; background: linear-gradient(90deg, #818cf8, #34d399); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
-    .hero-sub { font-size: 1.2rem; color: #94a3b8; max-width: 580px; margin: 0 auto 40px; line-height: 1.65; }
-    .hero-ctas { display: flex; align-items: center; justify-content: center; gap: 14px; flex-wrap: wrap; margin-bottom: 60px; }
-    .hero-social-proof { font-size: 0.8rem; color: #64748b; }
-    .hero-stars { color: #fbbf24; letter-spacing: 2px; }
+    .hero { position: relative; padding: 120px 48px 96px; text-align: center; overflow: hidden; }
+    .hero::before {
+      content: ''; position: absolute; inset: 0; z-index: 0;
+      background:
+        radial-gradient(ellipse 70% 60% at 15% -5%, rgba(99,102,241,.2) 0%, transparent 55%),
+        radial-gradient(ellipse 55% 50% at 85% 5%, rgba(124,58,237,.14) 0%, transparent 55%),
+        radial-gradient(ellipse 45% 35% at 50% 90%, rgba(16,185,129,.08) 0%, transparent 60%);
+    }
+    .hero::after {
+      content: ''; position: absolute; inset: 0; z-index: 0;
+      background-image: linear-gradient(rgba(255,255,255,.02) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.02) 1px, transparent 1px);
+      background-size: 48px 48px;
+      mask-image: radial-gradient(ellipse 90% 80% at 50% 0%, black 20%, transparent 100%);
+    }
+    .hero-inner { position: relative; z-index: 1; max-width: 920px; margin: 0 auto; }
+    .hero-badge {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: rgba(99,102,241,.1); border: 1px solid rgba(99,102,241,.22);
+      color: var(--indigo-light); padding: 5px 14px; border-radius: 100px;
+      font-size: 0.77rem; font-weight: 600; margin-bottom: 32px; letter-spacing: .02em;
+    }
+    .badge-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--emerald); animation: pulse 2s infinite; }
+    @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.5;transform:scale(1.4)} }
+    .hero h1 { color: var(--text); margin-bottom: 24px; }
+    .hero-sub { font-size: 1.2rem; color: var(--text-2); max-width: 560px; margin: 0 auto 44px; line-height: 1.7; }
+    .hero-ctas { display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+    .hero-trust { font-size: 0.78rem; color: var(--text-3); margin-bottom: 72px; }
 
-    /* ── DEMO ANIMATION ── */
-    .demo-window { max-width: 680px; margin: 0 auto; background: #1e1e2e; border-radius: 14px; overflow: hidden; box-shadow: 0 40px 80px rgba(0,0,0,.6); border: 1px solid rgba(255,255,255,.08); text-align: left; }
-    .demo-titlebar { background: #2a2a3e; padding: 12px 16px; display: flex; align-items: center; gap: 8px; border-bottom: 1px solid rgba(255,255,255,.06); }
+    /* ── DEMO WINDOW ── */
+    .demo-wrapper { position: relative; max-width: 700px; margin: 0 auto; }
+    .demo-glow { position: absolute; inset: -30px; background: radial-gradient(ellipse 60% 40% at 50% 85%, rgba(99,102,241,.22) 0%, transparent 70%); pointer-events: none; z-index: 0; }
+    .demo-window {
+      position: relative; z-index: 1;
+      background: #0e0e20; border-radius: 16px;
+      border: 1px solid rgba(255,255,255,.09);
+      box-shadow: 0 0 0 1px rgba(0,0,0,.4), 0 40px 80px rgba(0,0,0,.7), inset 0 1px 0 rgba(255,255,255,.04);
+      overflow: hidden; text-align: left;
+    }
+    .demo-titlebar { background: #14142a; padding: 12px 16px; display: flex; align-items: center; gap: 8px; border-bottom: 1px solid rgba(255,255,255,.05); }
     .demo-dot { width: 11px; height: 11px; border-radius: 50%; }
-    .demo-channel { font-size: 0.8rem; color: #94a3b8; margin-left: 8px; font-weight: 600; }
+    .demo-channel-name { font-size: 0.8rem; color: var(--text-2); font-weight: 600; margin-left: 8px; }
+    .live-badge { font-size: 0.62rem; font-weight: 700; color: #34d399; background: rgba(52,211,153,.1); border: 1px solid rgba(52,211,153,.2); padding: 2px 8px; border-radius: 4px; letter-spacing: .06em; text-transform: uppercase; margin-left: 6px; }
     .demo-body { padding: 20px; }
-    .demo-msg { display: flex; gap: 10px; margin-bottom: 16px; align-items: flex-start; }
-    .demo-avatar { width: 34px; height: 34px; border-radius: 6px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 700; }
-    .demo-avatar.user { background: linear-gradient(135deg, #6366f1, #8b5cf6); color: #fff; font-size: 13px; }
-    .demo-avatar.bot { background: linear-gradient(135deg, #059669, #10b981); color: #fff; font-size: 16px; }
-    .demo-name { font-size: 0.8rem; font-weight: 700; color: #e2e8f0; }
-    .demo-time { font-size: 0.7rem; color: #4b5563; margin-left: 6px; }
-    .demo-text { font-size: 0.88rem; color: #cbd5e1; line-height: 1.5; margin-top: 2px; }
-    .demo-ephemeral { background: rgba(99,102,241,.12); border: 1px solid rgba(99,102,241,.3); border-radius: 10px; padding: 14px 16px; margin-top: 8px; }
-    .demo-ephemeral-label { font-size: 0.7rem; color: #818cf8; font-weight: 600; margin-bottom: 8px; text-transform: uppercase; letter-spacing: .06em; }
-    .demo-ephemeral-title { font-size: 0.95rem; font-weight: 700; color: #e2e8f0; margin-bottom: 4px; }
-    .demo-ephemeral-line { font-size: 0.82rem; color: #94a3b8; margin-bottom: 2px; }
-    .demo-buttons { display: flex; gap: 8px; margin-top: 12px; }
-    .demo-btn { padding: 6px 14px; border-radius: 5px; font-size: 0.8rem; font-weight: 600; border: none; cursor: pointer; }
-    .demo-btn.confirm { background: #6366f1; color: #fff; }
-    .demo-btn.dismiss { background: rgba(255,255,255,.08); color: #94a3b8; }
-    .demo-typing { display: flex; align-items: center; gap: 4px; padding: 4px 0; }
-    .typing-dot { width: 6px; height: 6px; border-radius: 50%; background: #4b5563; animation: bounce 1.2s infinite; }
-    .typing-dot:nth-child(2) { animation-delay: .2s; }
-    .typing-dot:nth-child(3) { animation-delay: .4s; }
-    @keyframes bounce { 0%,60%,100%{transform:translateY(0)} 30%{transform:translateY(-6px)} }
-    .demo-msg.bot-msg { opacity: 0; animation: fadeIn .5s ease 2.2s forwards; }
-    @keyframes fadeIn { to { opacity: 1; } }
+    .demo-msg { display: flex; gap: 10px; margin-bottom: 14px; align-items: flex-start; }
+    .demo-avatar { width: 34px; height: 34px; border-radius: 6px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 800; color: #fff; }
+    .demo-name { font-size: 0.82rem; font-weight: 700; color: var(--text); }
+    .demo-time { font-size: 0.7rem; color: var(--text-3); margin-left: 6px; }
+    .demo-text { font-size: 0.87rem; color: var(--text-2); line-height: 1.5; margin-top: 3px; }
+    .demo-ai-block { background: rgba(99,102,241,.07); border: 1px solid rgba(99,102,241,.18); border-left: 3px solid var(--indigo); border-radius: 10px; padding: 16px; margin-top: 8px; }
+    .demo-ai-header { display: flex; align-items: center; gap: 6px; margin-bottom: 10px; }
+    .demo-ai-label { font-size: 0.68rem; font-weight: 700; color: var(--indigo-light); text-transform: uppercase; letter-spacing: .08em; }
+    .demo-only { font-size: 0.65rem; color: var(--text-3); margin-left: auto; }
+    .demo-ai-title { font-size: 0.93rem; font-weight: 700; color: var(--text); margin-bottom: 8px; }
+    .demo-ai-row { display: flex; gap: 6px; margin-bottom: 3px; }
+    .demo-ai-key { font-size: 0.75rem; color: var(--text-3); min-width: 68px; }
+    .demo-ai-val { font-size: 0.8rem; color: var(--text-2); font-weight: 500; }
+    .demo-ai-quote { font-size: 0.77rem; color: var(--text-3); font-style: italic; margin: 10px 0; padding: 8px 12px; border-radius: 6px; background: rgba(255,255,255,.03); }
+    .demo-ai-btns { display: flex; gap: 8px; margin-top: 12px; }
+    .demo-ai-btn { padding: 7px 16px; border-radius: 6px; font-size: 0.8rem; font-weight: 600; border: none; cursor: pointer; }
+    .demo-ai-btn.confirm { background: var(--indigo); color: #fff; }
+    .demo-ai-btn.dismiss { background: rgba(255,255,255,.06); color: var(--text-2); }
+    .demo-bot-msg { opacity: 0; animation: fadeSlideUp .6s ease 2.4s forwards; }
+    @keyframes fadeSlideUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    .demo-caption { font-size: 0.77rem; color: var(--text-3); margin-top: 14px; }
 
-    /* ── LOGOS BAR ── */
-    .logos-bar { padding: 32px 48px; border-bottom: 1px solid var(--border); text-align: center; }
-    .logos-bar p { font-size: 0.78rem; font-weight: 600; text-transform: uppercase; letter-spacing: .1em; color: #94a3b8; margin-bottom: 20px; }
-    .logos-grid { display: flex; align-items: center; justify-content: center; gap: 40px; flex-wrap: wrap; }
-    .logo-item { font-size: 0.9rem; font-weight: 700; color: #cbd5e1; opacity: .55; }
-
-    /* ── SECTION BASE ── */
-    section { padding: 88px 48px; }
-    .section-label { font-size: 0.78rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--indigo); margin-bottom: 12px; }
-    .section-title { margin-bottom: 16px; }
-    .section-sub { font-size: 1.1rem; color: var(--muted); max-width: 540px; margin-bottom: 56px; }
-    .center { text-align: center; }
-    .center .section-sub { margin-left: auto; margin-right: auto; }
-    @media (max-width: 768px) { section { padding: 60px 20px; } .hero { padding: 70px 20px 60px; } .logos-bar { padding: 24px 20px; } }
+    /* ── STATS BAR ── */
+    .stats-bar { background: var(--surface); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); padding: 40px 48px; }
+    .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; max-width: 860px; margin: 0 auto; }
+    .stat-item { text-align: center; }
+    .stat-number { font-size: 2.2rem; font-weight: 800; line-height: 1; background: linear-gradient(135deg, var(--text) 0%, var(--indigo-light) 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+    .stat-label { font-size: 0.8rem; color: var(--text-3); margin-top: 6px; }
+    @media (max-width: 640px) { .stats-grid { grid-template-columns: repeat(2, 1fr); } }
 
     /* ── PROBLEM ── */
-    .problem-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px; }
-    .problem-card { background: #fff8f0; border: 1.5px solid #fed7aa; border-radius: var(--radius); padding: 28px; }
-    .problem-icon { font-size: 1.8rem; margin-bottom: 14px; }
-    .problem-card h3 { color: #92400e; margin-bottom: 8px; }
-    .problem-card p { color: #78350f; font-size: 0.92rem; }
+    .problem-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; margin-top: 16px; }
+    .problem-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 28px; transition: border-color .2s; }
+    .problem-card:hover { border-color: rgba(245,158,11,.25); }
+    .problem-icon { font-size: 1.6rem; margin-bottom: 14px; }
+    .problem-card h3 { color: #fcd34d; margin-bottom: 8px; font-size: 1rem; }
+    .problem-card p { font-size: 0.9rem; }
 
     /* ── HOW IT WORKS ── */
     .hiw-bg { background: var(--surface); }
-    .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 32px; position: relative; }
-    .step { position: relative; }
-    .step-num { width: 44px; height: 44px; border-radius: 12px; background: var(--indigo); color: #fff; font-weight: 800; font-size: 1.1rem; display: flex; align-items: center; justify-content: center; margin-bottom: 16px; }
-    .step h3 { margin-bottom: 8px; }
-    .step p { font-size: 0.92rem; }
-    .step-connector { display: none; }
-
-    /* ── DEMO MOCKUP SECTION ── */
-    .mockup-section { display: grid; grid-template-columns: 1fr 1fr; gap: 64px; align-items: center; }
-    .mockup-text .section-sub { margin-bottom: 32px; }
-    .feature-check { display: flex; gap: 12px; align-items: flex-start; margin-bottom: 16px; }
-    .check-icon { width: 22px; height: 22px; border-radius: 50%; background: #dcfce7; color: #16a34a; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 900; flex-shrink: 0; margin-top: 2px; }
-    .feature-check p { font-size: 0.95rem; margin: 0; color: var(--text); }
-    @media (max-width: 900px) { .mockup-section { grid-template-columns: 1fr; } }
+    .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+    .step { background: var(--bg-2); border: 1px solid var(--border); border-radius: var(--radius); padding: 32px; position: relative; overflow: hidden; transition: border-color .2s, transform .2s; }
+    .step:hover { border-color: rgba(99,102,241,.3); transform: translateY(-3px); }
+    .step::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px; background: linear-gradient(90deg, var(--indigo), var(--violet)); opacity: 0; transition: opacity .2s; }
+    .step:hover::before { opacity: 1; }
+    .step-num { width: 40px; height: 40px; border-radius: 10px; background: rgba(99,102,241,.12); border: 1px solid rgba(99,102,241,.22); color: var(--indigo-light); font-weight: 800; font-size: 1rem; display: flex; align-items: center; justify-content: center; margin-bottom: 20px; }
+    .step h3 { color: var(--text); margin-bottom: 8px; }
+    .step p { font-size: 0.9rem; }
 
     /* ── FEATURES ── */
-    .features-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 24px; }
-    .feature-card { background: #fff; border: 1.5px solid var(--border); border-radius: var(--radius); padding: 28px; transition: all .2s; }
-    .feature-card:hover { border-color: var(--indigo-light); box-shadow: 0 8px 32px rgba(99,102,241,.1); transform: translateY(-2px); }
-    .feature-icon { font-size: 1.8rem; margin-bottom: 14px; }
-    .feature-card h3 { margin-bottom: 8px; }
+    .features-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+    .feature-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 28px; transition: all .25s; }
+    .feature-card:hover { border-color: rgba(99,102,241,.3); box-shadow: 0 0 0 1px rgba(99,102,241,.08), 0 12px 40px rgba(99,102,241,.08); transform: translateY(-2px); }
+    .feature-icon { width: 44px; height: 44px; border-radius: 10px; background: rgba(99,102,241,.1); border: 1px solid rgba(99,102,241,.18); display: flex; align-items: center; justify-content: center; font-size: 20px; margin-bottom: 16px; }
+    .feature-card h3 { color: var(--text); margin-bottom: 8px; }
     .feature-card p { font-size: 0.9rem; }
 
     /* ── PRICING ── */
-    .pricing-bg { background: var(--surface); }
-    .pricing-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 24px; max-width: 1100px; margin: 0 auto; }
-    .pricing-card { background: #fff; border: 1.5px solid var(--border); border-radius: var(--radius); padding: 32px 28px; position: relative; transition: all .2s; }
-    .pricing-card:hover { box-shadow: 0 12px 40px rgba(0,0,0,.08); }
-    .pricing-card.featured { border-color: var(--indigo); box-shadow: 0 0 0 4px rgba(99,102,241,.08); }
-    .popular-badge { position: absolute; top: -13px; left: 50%; transform: translateX(-50%); background: var(--indigo); color: #fff; font-size: 0.72rem; font-weight: 700; padding: 4px 14px; border-radius: 100px; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; }
-    .pricing-tier { font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); margin-bottom: 8px; }
-    .pricing-price { font-size: 2.4rem; font-weight: 800; color: var(--text); line-height: 1; margin-bottom: 4px; }
-    .pricing-price span { font-size: 1rem; font-weight: 500; color: var(--muted); }
-    .pricing-desc { font-size: 0.88rem; color: var(--muted); margin-bottom: 24px; padding-bottom: 24px; border-bottom: 1px solid var(--border); line-height: 1.5; }
+    .pricing-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; max-width: 1100px; margin: 0 auto; }
+    .pricing-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 32px 28px; position: relative; transition: transform .2s; }
+    .pricing-card:hover { transform: translateY(-3px); }
+    .pricing-card.featured { background: linear-gradient(135deg, rgba(99,102,241,.1), rgba(124,58,237,.07)); border-color: rgba(99,102,241,.35); box-shadow: 0 0 0 1px rgba(99,102,241,.08), 0 20px 60px rgba(99,102,241,.14); }
+    .popular-badge { position: absolute; top: -12px; left: 50%; transform: translateX(-50%); background: linear-gradient(90deg, var(--indigo), var(--violet)); color: #fff; font-size: 0.68rem; font-weight: 700; padding: 4px 16px; border-radius: 100px; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; }
+    .pricing-tier { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .1em; color: var(--text-3); margin-bottom: 8px; }
+    .pricing-price { font-size: 2.6rem; font-weight: 800; color: var(--text); line-height: 1; margin-bottom: 4px; }
+    .pricing-price span { font-size: 1rem; font-weight: 400; color: var(--text-3); }
+    .pricing-desc { font-size: 0.87rem; color: var(--text-2); margin-bottom: 24px; padding-bottom: 24px; border-bottom: 1px solid var(--border); line-height: 1.6; }
     .pricing-features { list-style: none; margin-bottom: 28px; }
-    .pricing-features li { font-size: 0.88rem; color: var(--text); padding: 5px 0; display: flex; gap: 8px; align-items: flex-start; }
-    .pricing-features li::before { content: '✓'; color: var(--green); font-weight: 700; flex-shrink: 0; margin-top: 1px; }
-    .pricing-features li.muted::before { content: '—'; color: var(--muted); }
-    .pricing-features li.muted { color: var(--muted); }
+    .pricing-features li { font-size: 0.87rem; color: var(--text-2); padding: 5px 0; display: flex; gap: 8px; align-items: flex-start; }
+    .pricing-features li::before { content: '✓'; color: var(--emerald); font-weight: 700; flex-shrink: 0; }
+    .pricing-features li.muted::before { content: '—'; color: var(--text-3); }
+    .pricing-features li.muted { color: var(--text-3); }
     .pricing-cta { width: 100%; text-align: center; justify-content: center; }
 
     /* ── TESTIMONIALS ── */
-    .testimonials-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 24px; }
-    .testimonial { background: #fff; border: 1.5px solid var(--border); border-radius: var(--radius); padding: 28px; }
-    .testimonial-quote { font-size: 0.95rem; color: var(--text); line-height: 1.65; margin-bottom: 20px; font-style: italic; }
+    .testimonials-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+    .testimonial { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 28px; transition: border-color .2s; }
+    .testimonial:hover { border-color: rgba(99,102,241,.22); }
+    .stars { color: #fbbf24; letter-spacing: 2px; margin-bottom: 14px; font-size: 0.88rem; }
+    .testimonial-quote { font-size: 0.93rem; color: var(--text-2); line-height: 1.7; margin-bottom: 20px; }
     .testimonial-author { display: flex; align-items: center; gap: 12px; }
-    .testimonial-avatar { width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.1rem; font-weight: 700; color: #fff; flex-shrink: 0; }
+    .testimonial-avatar { width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.85rem; font-weight: 800; color: #fff; flex-shrink: 0; }
     .testimonial-name { font-size: 0.88rem; font-weight: 700; color: var(--text); }
-    .testimonial-role { font-size: 0.8rem; color: var(--muted); }
+    .testimonial-role { font-size: 0.78rem; color: var(--text-3); }
 
     /* ── FAQ ── */
-    .faq-bg { background: var(--surface); }
-    .faq-list { max-width: 720px; margin: 0 auto; }
+    .faq-list { max-width: 680px; margin: 0 auto; }
     .faq-item { border-bottom: 1px solid var(--border); }
-    .faq-q { width: 100%; text-align: left; background: none; border: none; padding: 22px 0; font-size: 1rem; font-weight: 600; color: var(--text); cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 16px; }
-    .faq-q:hover { color: var(--indigo); }
-    .faq-chevron { font-size: 1.1rem; color: var(--muted); transition: transform .2s; flex-shrink: 0; }
-    .faq-a { max-height: 0; overflow: hidden; transition: max-height .3s ease, padding .3s ease; }
-    .faq-a p { font-size: 0.95rem; padding-bottom: 22px; }
+    .faq-q { width: 100%; text-align: left; background: none; border: none; padding: 22px 0; font-size: 0.95rem; font-weight: 600; color: var(--text); cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 16px; transition: color .15s; }
+    .faq-q:hover { color: var(--indigo-light); }
+    .faq-chevron { color: var(--text-3); transition: transform .25s; flex-shrink: 0; }
+    .faq-a { max-height: 0; overflow: hidden; transition: max-height .35s ease; }
+    .faq-a p { font-size: 0.92rem; padding-bottom: 22px; }
     .faq-item.open .faq-chevron { transform: rotate(180deg); }
     .faq-item.open .faq-a { max-height: 300px; }
 
     /* ── FINAL CTA ── */
-    .final-cta { background: linear-gradient(135deg, #1a1040 0%, #0f0c29 100%); color: #fff; text-align: center; padding: 100px 48px; }
-    .final-cta h2 { color: #fff; margin-bottom: 16px; }
-    .final-cta p { color: #94a3b8; font-size: 1.1rem; margin-bottom: 40px; }
-    .final-cta-btns { display: flex; justify-content: center; gap: 14px; flex-wrap: wrap; }
+    .final-cta { position: relative; overflow: hidden; text-align: center; padding: 120px 48px; background: var(--surface); border-top: 1px solid var(--border); }
+    .final-cta::before { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse 60% 80% at 50% 100%, rgba(99,102,241,.14) 0%, transparent 70%); }
+    .final-cta-inner { position: relative; z-index: 1; }
+    .final-cta h2 { color: var(--text); margin-bottom: 16px; }
+    .final-cta p { font-size: 1.05rem; max-width: 480px; margin: 0 auto 40px; }
+    .final-cta-btns { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; }
 
     /* ── FOOTER ── */
-    footer { background: #0f172a; color: #94a3b8; padding: 48px; }
-    .footer-grid { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 40px; margin-bottom: 40px; }
-    .footer-brand p { font-size: 0.88rem; margin-top: 12px; line-height: 1.6; max-width: 260px; }
-    .footer-col h4 { font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: .1em; color: #e2e8f0; margin-bottom: 16px; }
-    .footer-col a { display: block; font-size: 0.88rem; color: #94a3b8; text-decoration: none; margin-bottom: 10px; transition: color .15s; }
-    .footer-col a:hover { color: #e2e8f0; }
-    .footer-bottom { border-top: 1px solid rgba(255,255,255,.07); padding-top: 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; font-size: 0.82rem; }
-    @media (max-width: 768px) { .footer-grid { grid-template-columns: 1fr 1fr; } .footer-bottom { justify-content: center; text-align: center; } footer { padding: 40px 20px; } }
+    footer { background: var(--bg); border-top: 1px solid var(--border); padding: 64px 48px 40px; }
+    .footer-grid { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 48px; margin-bottom: 48px; }
+    .footer-logo { display: flex; align-items: center; gap: 10px; font-size: 1rem; font-weight: 800; color: var(--text); margin-bottom: 12px; }
+    .footer-brand p { font-size: 0.87rem; color: var(--text-3); line-height: 1.6; max-width: 260px; }
+    .footer-col h4 { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .1em; color: var(--text-2); margin-bottom: 16px; }
+    .footer-col a { display: block; font-size: 0.87rem; color: var(--text-3); text-decoration: none; margin-bottom: 10px; transition: color .15s; }
+    .footer-col a:hover { color: var(--text); }
+    .footer-bottom { border-top: 1px solid var(--border); padding-top: 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; font-size: 0.8rem; color: var(--text-3); }
+    @media (max-width: 768px) { .footer-grid { grid-template-columns: 1fr 1fr; } footer { padding: 48px 20px 32px; } }
     @media (max-width: 480px) { .footer-grid { grid-template-columns: 1fr; } }
 
-    /* ── STRIPE BADGE ── */
-    .stripe-badge { display: inline-flex; align-items: center; gap: 6px; font-size: 0.75rem; color: var(--muted); margin-top: 16px; }
-    .stripe-badge svg { opacity: .6; }
+    /* ── SCROLL REVEAL ── */
+    .reveal { opacity: 0; transform: translateY(22px); transition: opacity .6s ease, transform .6s ease; }
+    .reveal.visible { opacity: 1; transform: translateY(0); }
+    .reveal-delay-1 { transition-delay: .1s; }
+    .reveal-delay-2 { transition-delay: .2s; }
+    .reveal-delay-3 { transition-delay: .3s; }
 
-    /* ── NOTICE BANNER ── */
-    .notice { background: #fefce8; border-bottom: 1px solid #fde68a; padding: 10px 48px; text-align: center; font-size: 0.82rem; color: #78350f; display: flex; align-items: center; justify-content: center; gap: 8px; }
+    code { background: rgba(255,255,255,.06); padding: 2px 6px; border-radius: 4px; font-size: .88em; font-family: monospace; color: var(--indigo-light); }
   </style>
 </head>
 <body>
 
-<!-- ── NOTICE ── -->
-<div class="notice">
-  🎉 <strong>Early Access:</strong> First 50 workspaces get the Workspace plan free for 3 months. &nbsp;<a href="#pricing" style="color:#92400e;font-weight:700;text-decoration:underline;">Claim yours →</a>
+<!-- NOTICE -->
+<div class="notice-bar">
+  🎉 <strong>Early Access:</strong> First 50 workspaces get the Workspace plan free for 3 months.
+  &nbsp;<a href="#pricing">Claim yours →</a>
 </div>
 
-<!-- ── NAV ── -->
+<!-- NAV -->
 <nav>
-  <a class="nav-logo" href="#">
-    🎯 <span>Commitment</span>Crawler
+  <a class="nav-logo" href="/">
+    <div class="nav-logo-icon">🎯</div>
+    CommitmentCrawler
   </a>
   <ul class="nav-links">
     <li><a href="#how-it-works">How it works</a></li>
@@ -225,132 +301,149 @@
     <li><a href="#faq">FAQ</a></li>
   </ul>
   <div class="nav-cta">
-    <a href="#pricing" class="btn btn-outline btn-sm">See pricing</a>
-    <a href="https://slack.com/oauth/v2/authorize?client_id=11147026449858.11140665275235&scope=app_mentions:read,channels:history,channels:read,chat:write,groups:history,groups:read,im:history,im:read,im:write,mpim:history,mpim:read,mpim:write,users:read,commands&redirect_uri=__APP_URL__/oauth/callback"
-       class="btn btn-primary btn-sm">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M5.042 15.165a2.528 2.528 0 0 1-2.52 2.523A2.528 2.528 0 0 1 0 15.165a2.527 2.527 0 0 1 2.522-2.52h2.52v2.52zM6.313 15.165a2.527 2.527 0 0 1 2.521-2.52 2.527 2.527 0 0 1 2.521 2.52v6.313A2.528 2.528 0 0 1 8.834 24a2.528 2.528 0 0 1-2.521-2.522v-6.313zM8.834 5.042a2.528 2.528 0 0 1-2.521-2.52A2.528 2.528 0 0 1 8.834 0a2.528 2.528 0 0 1 2.521 2.522v2.52H8.834zM8.834 6.313a2.528 2.528 0 0 1 2.521 2.521 2.528 2.528 0 0 1-2.521 2.521H2.522A2.528 2.528 0 0 1 0 8.834a2.528 2.528 0 0 1 2.522-2.521h6.312zM18.956 8.834a2.528 2.528 0 0 1 2.522-2.521A2.528 2.528 0 0 1 24 8.834a2.528 2.528 0 0 1-2.522 2.521h-2.522V8.834zM17.688 8.834a2.528 2.528 0 0 1-2.523 2.521 2.527 2.527 0 0 1-2.52-2.521V2.522A2.527 2.527 0 0 1 15.165 0a2.528 2.528 0 0 1 2.523 2.522v6.312zM15.165 18.956a2.528 2.528 0 0 1 2.523 2.522A2.528 2.528 0 0 1 15.165 24a2.527 2.527 0 0 1-2.52-2.522v-2.522h2.52zM15.165 17.688a2.527 2.527 0 0 1-2.52-2.523 2.526 2.526 0 0 1 2.52-2.52h6.313A2.527 2.527 0 0 1 24 15.165a2.528 2.528 0 0 1-2.522 2.523h-6.313z"/></svg>
+    <a href="#pricing" class="btn btn-glass btn-sm">Pricing</a>
+    <a href="#" id="nav-slack-btn" class="btn btn-primary btn-sm">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M5.042 15.165a2.528 2.528 0 0 1-2.52 2.523A2.528 2.528 0 0 1 0 15.165a2.527 2.527 0 0 1 2.522-2.52h2.52v2.52zM6.313 15.165a2.527 2.527 0 0 1 2.521-2.52 2.527 2.527 0 0 1 2.521 2.52v6.313A2.528 2.528 0 0 1 8.834 24a2.528 2.528 0 0 1-2.521-2.522v-6.313zM8.834 5.042a2.528 2.528 0 0 1-2.521-2.52A2.528 2.528 0 0 1 8.834 0a2.528 2.528 0 0 1 2.521 2.522v2.52H8.834zM8.834 6.313a2.528 2.528 0 0 1 2.521 2.521 2.528 2.528 0 0 1-2.521 2.521H2.522A2.528 2.528 0 0 1 0 8.834a2.528 2.528 0 0 1 2.522-2.521h6.312zM18.956 8.834a2.528 2.528 0 0 1 2.522-2.521A2.528 2.528 0 0 1 24 8.834a2.528 2.528 0 0 1-2.522 2.521h-2.522V8.834zM17.688 8.834a2.528 2.528 0 0 1-2.523 2.521 2.527 2.527 0 0 1-2.52-2.521V2.522A2.527 2.527 0 0 1 15.165 0a2.528 2.528 0 0 1 2.523 2.522v6.312zM15.165 18.956a2.528 2.528 0 0 1 2.523 2.522A2.528 2.528 0 0 1 15.165 24a2.527 2.527 0 0 1-2.52-2.522v-2.522h2.52zM15.165 17.688a2.527 2.527 0 0 1-2.52-2.523 2.526 2.526 0 0 1 2.52-2.52h6.313A2.527 2.527 0 0 1 24 15.165a2.528 2.528 0 0 1-2.522 2.523h-6.313z"/></svg>
       Add to Slack
     </a>
   </div>
 </nav>
 
-<!-- ── HERO ── -->
+<!-- HERO -->
 <section class="hero">
-  <div class="hero-badge">🚀 Now in Early Access — Free for 50 workspaces</div>
-  <h1>Your team keeps making promises<br/><em>they forget.</em> We make sure they don't.</h1>
-  <p class="hero-sub">An AI agent that lives silently in your Slack, captures every commitment your team makes, and holds people accountable — automatically. No dashboards. No manual entry. Just results.</p>
-  <div class="hero-ctas">
-    <a href="https://slack.com/oauth/v2/authorize?client_id=11147026449858.11140665275235&scope=app_mentions:read,channels:history,channels:read,chat:write,groups:history,groups:read,im:history,im:read,im:write,mpim:history,mpim:read,mpim:write,users:read,commands&redirect_uri=__APP_URL__/oauth/callback"
-       class="btn btn-white btn-lg">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="#4A154B"><path d="M5.042 15.165a2.528 2.528 0 0 1-2.52 2.523A2.528 2.528 0 0 1 0 15.165a2.527 2.527 0 0 1 2.522-2.52h2.52v2.52zM6.313 15.165a2.527 2.527 0 0 1 2.521-2.52 2.527 2.527 0 0 1 2.521 2.52v6.313A2.528 2.528 0 0 1 8.834 24a2.528 2.528 0 0 1-2.521-2.522v-6.313zM8.834 5.042a2.528 2.528 0 0 1-2.521-2.52A2.528 2.528 0 0 1 8.834 0a2.528 2.528 0 0 1 2.521 2.522v2.52H8.834zM8.834 6.313a2.528 2.528 0 0 1 2.521 2.521 2.528 2.528 0 0 1-2.521 2.521H2.522A2.528 2.528 0 0 1 0 8.834a2.528 2.528 0 0 1 2.522-2.521h6.312zM18.956 8.834a2.528 2.528 0 0 1 2.522-2.521A2.528 2.528 0 0 1 24 8.834a2.528 2.528 0 0 1-2.522 2.521h-2.522V8.834zM17.688 8.834a2.528 2.528 0 0 1-2.523 2.521 2.527 2.527 0 0 1-2.52-2.521V2.522A2.527 2.527 0 0 1 15.165 0a2.528 2.528 0 0 1 2.523 2.522v6.312zM15.165 18.956a2.528 2.528 0 0 1 2.523 2.522A2.528 2.528 0 0 1 15.165 24a2.527 2.527 0 0 1-2.52-2.522v-2.522h2.52zM15.165 17.688a2.527 2.527 0 0 1-2.52-2.523 2.526 2.526 0 0 1 2.52-2.52h6.313A2.527 2.527 0 0 1 24 15.165a2.528 2.528 0 0 1-2.522 2.523h-6.313z"/></svg>
-      Add to Slack — It's Free
-    </a>
-    <a href="#how-it-works" class="btn btn-outline btn-lg" style="color:#94a3b8;border-color:rgba(255,255,255,.2);">See how it works →</a>
-  </div>
-
-  <!-- Animated Demo Window -->
-  <div class="demo-window">
-    <div class="demo-titlebar">
-      <div class="demo-dot" style="background:#ff5f57;"></div>
-      <div class="demo-dot" style="background:#ffbd2e;"></div>
-      <div class="demo-dot" style="background:#28c840;"></div>
-      <span class="demo-channel"># product — Acme Corp Workspace</span>
+  <div class="hero-inner">
+    <div class="hero-badge">
+      <span class="badge-dot"></span>
+      Now in Early Access — 50 workspace slots remaining
     </div>
-    <div class="demo-body">
-      <div class="demo-msg">
-        <div class="demo-avatar user">TJ</div>
-        <div>
-          <div><span class="demo-name">Tej Thakar</span><span class="demo-time">3:06 PM</span></div>
-          <div class="demo-text">Hey @sarah I'll send you the proposal draft and revised budget by Friday 5 PM, let me know if you need anything else before then</div>
+
+    <h1>Your team keeps making promises<br/><span class="gradient-text">they forget.</span></h1>
+
+    <p class="hero-sub">
+      An AI agent that lives silently in your Slack, catches every commitment your team makes,
+      and holds people accountable — automatically. No dashboards. No manual entry. Just results.
+    </p>
+
+    <div class="hero-ctas">
+      <a href="#" id="hero-slack-btn" class="btn btn-primary btn-lg">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M5.042 15.165a2.528 2.528 0 0 1-2.52 2.523A2.528 2.528 0 0 1 0 15.165a2.527 2.527 0 0 1 2.522-2.52h2.52v2.52zM6.313 15.165a2.527 2.527 0 0 1 2.521-2.52 2.527 2.527 0 0 1 2.521 2.52v6.313A2.528 2.528 0 0 1 8.834 24a2.528 2.528 0 0 1-2.521-2.522v-6.313zM8.834 5.042a2.528 2.528 0 0 1-2.521-2.52A2.528 2.528 0 0 1 8.834 0a2.528 2.528 0 0 1 2.521 2.522v2.52H8.834zM8.834 6.313a2.528 2.528 0 0 1 2.521 2.521 2.528 2.528 0 0 1-2.521 2.521H2.522A2.528 2.528 0 0 1 0 8.834a2.528 2.528 0 0 1 2.522-2.521h6.312zM18.956 8.834a2.528 2.528 0 0 1 2.522-2.521A2.528 2.528 0 0 1 24 8.834a2.528 2.528 0 0 1-2.522 2.521h-2.522V8.834zM17.688 8.834a2.528 2.528 0 0 1-2.523 2.521 2.527 2.527 0 0 1-2.52-2.521V2.522A2.527 2.527 0 0 1 15.165 0a2.528 2.528 0 0 1 2.523 2.522v6.312zM15.165 18.956a2.528 2.528 0 0 1 2.523 2.522A2.528 2.528 0 0 1 15.165 24a2.527 2.527 0 0 1-2.52-2.522v-2.522h2.52zM15.165 17.688a2.527 2.527 0 0 1-2.52-2.523 2.526 2.526 0 0 1 2.52-2.52h6.313A2.527 2.527 0 0 1 24 15.165a2.528 2.528 0 0 1-2.522 2.523h-6.313z"/></svg>
+        Add to Slack — It's Free
+      </a>
+      <a href="#how-it-works" class="btn btn-glass btn-lg">See how it works →</a>
+    </div>
+    <p class="hero-trust">Free to start · No credit card · Setup in 30 seconds</p>
+
+    <!-- Animated demo window -->
+    <div class="demo-wrapper">
+      <div class="demo-glow"></div>
+      <div class="demo-window">
+        <div class="demo-titlebar">
+          <div class="demo-dot" style="background:#ff5f57"></div>
+          <div class="demo-dot" style="background:#ffbd2e"></div>
+          <div class="demo-dot" style="background:#28c840"></div>
+          <span class="demo-channel-name"># product-team</span>
+          <span class="live-badge">Live</span>
         </div>
-      </div>
-      <div class="demo-msg bot-msg">
-        <div class="demo-avatar bot">🎯</div>
-        <div>
-          <div><span class="demo-name">Commitment Crawler</span><span class="demo-time">3:06 PM</span><span style="font-size:.7rem;background:rgba(99,102,241,.2);color:#818cf8;padding:1px 7px;border-radius:3px;margin-left:6px;font-weight:600;">Only visible to you</span></div>
-          <div class="demo-ephemeral">
-            <div class="demo-ephemeral-label">🟡 Commitment detected</div>
-            <div class="demo-ephemeral-title">Send proposal draft + budget to Sarah</div>
-            <div class="demo-ephemeral-line">📅 <strong>Deadline:</strong> Friday, May 23 at 5:00 PM</div>
-            <div class="demo-ephemeral-line">👤 <strong>For:</strong> Sarah</div>
-            <div class="demo-ephemeral-line" style="font-size:.75rem;color:#6b7280;margin-top:6px;font-style:italic;">"I'll send you the proposal draft and revised budget by Friday 5 PM"</div>
-            <div class="demo-buttons">
-              <button class="demo-btn confirm">👍 Block Calendar</button>
-              <button class="demo-btn dismiss">🗑️ Dismiss</button>
+        <div class="demo-body">
+          <div class="demo-msg">
+            <div class="demo-avatar" style="background:linear-gradient(135deg,#6366f1,#8b5cf6)">TJ</div>
+            <div>
+              <div><span class="demo-name">Tej Thakar</span><span class="demo-time">3:06 PM</span></div>
+              <div class="demo-text">Hey @sarah I'll send you the proposal draft and revised budget by Friday 5 PM — let me know if you need anything before then</div>
+            </div>
+          </div>
+          <div class="demo-msg demo-bot-msg">
+            <div class="demo-avatar" style="background:linear-gradient(135deg,#059669,#10b981);font-size:16px">🎯</div>
+            <div style="width:100%">
+              <div><span class="demo-name">Commitment Crawler</span><span class="demo-time">3:06 PM</span></div>
+              <div class="demo-ai-block">
+                <div class="demo-ai-header">
+                  <span style="font-size:10px">🟡</span>
+                  <span class="demo-ai-label">Commitment detected</span>
+                  <span class="demo-only">Only visible to you</span>
+                </div>
+                <div class="demo-ai-title">Send proposal draft + revised budget to Sarah</div>
+                <div class="demo-ai-row"><span class="demo-ai-key">📅 Deadline</span><span class="demo-ai-val">Friday, May 23 at 5:00 PM</span></div>
+                <div class="demo-ai-row"><span class="demo-ai-key">👤 For</span><span class="demo-ai-val">Sarah</span></div>
+                <div class="demo-ai-row"><span class="demo-ai-key">⚡ Urgency</span><span class="demo-ai-val" style="color:#f59e0b">High</span></div>
+                <div class="demo-ai-quote">"I'll send you the proposal draft and revised budget by Friday 5 PM"</div>
+                <div class="demo-ai-btns">
+                  <button class="demo-ai-btn confirm">👍 Block Calendar</button>
+                  <button class="demo-ai-btn dismiss">🗑️ Dismiss</button>
+                </div>
+              </div>
             </div>
           </div>
         </div>
       </div>
     </div>
+    <p class="demo-caption">↑ Only Tej sees this popup. Everyone else in the channel sees nothing.</p>
   </div>
-  <p style="font-size:.78rem;color:#475569;margin-top:20px;">↑ This is what it looks like. No app switching. No manual entry. Just a quiet tap in your channel.</p>
 </section>
 
-<!-- ── LOGOS ── -->
-<div class="logos-bar">
-  <p>Built for teams that move fast</p>
-  <div class="logos-grid">
-    <span class="logo-item">🚀 High-growth startups</span>
-    <span class="logo-item">🌍 Remote-first teams</span>
-    <span class="logo-item">⚙️ Engineering orgs</span>
-    <span class="logo-item">💼 Sales teams</span>
-    <span class="logo-item">🏗️ Agencies & consultants</span>
+<!-- STATS BAR -->
+<div class="stats-bar">
+  <div class="stats-grid">
+    <div class="stat-item reveal"><div class="stat-number">89%</div><div class="stat-label">Average follow-through rate</div></div>
+    <div class="stat-item reveal reveal-delay-1"><div class="stat-number">&lt;1s</div><div class="stat-label">Commitment detection time</div></div>
+    <div class="stat-item reveal reveal-delay-2"><div class="stat-number">8%</div><div class="stat-label">False positive rate</div></div>
+    <div class="stat-item reveal reveal-delay-3"><div class="stat-number">30s</div><div class="stat-label">Time to install &amp; go live</div></div>
   </div>
 </div>
 
-<!-- ── PROBLEM ── -->
-<section>
+<!-- PROBLEM -->
+<section id="problem">
   <div class="center">
     <div class="section-label">The problem</div>
     <h2 class="section-title">Sound familiar?</h2>
-    <p class="section-sub">Every day, your team makes dozens of commitments in Slack that simply disappear.</p>
+    <p class="section-sub">Every day, your team makes dozens of commitments in Slack that vanish into the feed.</p>
   </div>
   <div class="problem-grid">
-    <div class="problem-card">
+    <div class="problem-card reveal">
       <div class="problem-icon">💬</div>
       <h3>"I'll get that to you by Friday."</h3>
-      <p>Friday comes. Nobody followed up. The task didn't happen. The client is waiting. Sound familiar?</p>
+      <p>Friday arrives. Nobody followed up. The task didn't happen. The client is waiting.</p>
     </div>
-    <div class="problem-card">
+    <div class="problem-card reveal reveal-delay-1">
       <div class="problem-icon">🌀</div>
       <h3>Commitments buried in threads</h3>
-      <p>By the time you scroll back to find who said they'd handle the deployment, the moment has passed and everyone's moved on.</p>
+      <p>By the time you scroll back to find who said they'd handle the deployment, the moment has passed.</p>
     </div>
-    <div class="problem-card">
+    <div class="problem-card reveal reveal-delay-2">
       <div class="problem-icon">📉</div>
       <h3>Lost deals, missed deadlines</h3>
-      <p>"I'll send you the proposal." "I'll circle back on pricing." "I'll fix that bug by EOD." Each dropped ball is a trust loss you can't see coming.</p>
+      <p>"I'll send you the proposal." "I'll circle back on pricing." Each dropped ball is a trust loss you can't see coming.</p>
     </div>
   </div>
 </section>
 
-<!-- ── HOW IT WORKS ── -->
+<!-- HOW IT WORKS -->
 <section class="hiw-bg" id="how-it-works">
   <div class="center">
     <div class="section-label">How it works</div>
     <h2 class="section-title">Three steps. Zero behaviour change.</h2>
-    <p class="section-sub">Your team just keeps using Slack normally. We handle everything else.</p>
+    <p class="section-sub">Your team keeps using Slack exactly as they do now. We handle everything else.</p>
   </div>
   <div class="steps">
-    <div class="step">
+    <div class="step reveal">
       <div class="step-num">1</div>
       <h3>Install in 30 seconds</h3>
-      <p>Click "Add to Slack." Grant permissions. Done. The bot is now silently watching all your channels — no configuration required, no onboarding calls.</p>
+      <p>Click "Add to Slack," grant permissions, then type <code>/invite @CommitmentCrawler</code> in the channels you want monitored. No onboarding calls, no configuration.</p>
     </div>
-    <div class="step">
+    <div class="step reveal reveal-delay-1">
       <div class="step-num">2</div>
-      <h3>Bot catches commitments automatically</h3>
-      <p>Every time someone says "I'll send," "I'll finish," "I'm on it" — the AI extracts the commitment, who it's for, and the deadline. No manual tagging, no slash commands.</p>
+      <h3>AI catches commitments automatically</h3>
+      <p>Every time someone says "I'll send," "I'll finish," "I'm on it" — the AI extracts the commitment, the recipient, and the deadline in under a second.</p>
     </div>
-    <div class="step">
+    <div class="step reveal reveal-delay-2">
       <div class="step-num">3</div>
       <h3>Team stays accountable</h3>
-      <p>A private popup asks the person to confirm. One tap blocks their calendar automatically. If it's not done, the bot follows up. Every Sunday: integrity scores for the whole team.</p>
+      <p>A private popup asks the person to confirm. One tap blocks their calendar. If it's not done by the deadline, the bot follows up. Every Sunday: integrity scores.</p>
     </div>
   </div>
 </section>
 
-<!-- ── FEATURES ── -->
+<!-- FEATURES -->
 <section id="features">
   <div class="center">
     <div class="section-label">Features</div>
@@ -358,68 +451,66 @@
     <p class="section-sub">Built for teams that move fast and can't afford to babysit a task manager.</p>
   </div>
   <div class="features-grid">
-    <div class="feature-card">
+    <div class="feature-card reveal">
       <div class="feature-icon">🤖</div>
       <h3>AI commitment extraction</h3>
-      <p>LLM reads every message and identifies genuine commitments vs. casual chatter. Confidence scoring filters out false positives before they reach you.</p>
+      <p>LLM reads every message and identifies genuine commitments vs casual chatter. Confidence scoring filters false positives before they reach you.</p>
     </div>
-    <div class="feature-card">
+    <div class="feature-card reveal reveal-delay-1">
       <div class="feature-icon">⚡</div>
-      <h3>Ephemeral in-channel popup</h3>
-      <p>No DM badge. No inbox clutter. The moment a commitment is detected, a private popup appears right in the channel — only visible to the person who made it.</p>
+      <h3>Private in-channel popup</h3>
+      <p>No DM badge. No inbox clutter. A popup appears right in the channel — only visible to the person who made the commitment. Others see nothing.</p>
     </div>
-    <div class="feature-card">
+    <div class="feature-card reveal reveal-delay-2">
       <div class="feature-icon">📅</div>
       <h3>Automatic calendar blocking</h3>
-      <p>One tap on "Confirm" creates a Google Calendar event timed before the deadline. Focus time is blocked before your team even thinks to schedule it.</p>
+      <p>One tap on "Confirm" creates a Google Calendar event before the deadline. Focus time is blocked before your team even thinks to schedule it.</p>
     </div>
-    <div class="feature-card">
+    <div class="feature-card reveal">
       <div class="feature-icon">🔁</div>
       <h3>Accountability follow-ups</h3>
-      <p>When a calendar block expires without the commitment being marked done, the bot sends a gentle "Did you get this done?" check-in. Automatic. Non-intrusive.</p>
+      <p>When a commitment deadline passes without completion, the bot sends a gentle "Did you get this done?" — automatic and non-intrusive.</p>
     </div>
-    <div class="feature-card">
+    <div class="feature-card reveal reveal-delay-1">
       <div class="feature-icon">📊</div>
       <h3>Weekly integrity scores</h3>
-      <p>Every Sunday, each team member gets their personal follow-through rate. Admins see the team-wide view. Data that turns culture conversations into real ones.</p>
+      <p>Every Sunday, each team member gets their personal follow-through rate. Admins see the team-wide view. Real data for culture conversations.</p>
     </div>
-    <div class="feature-card">
+    <div class="feature-card reveal reveal-delay-2">
       <div class="feature-icon">🏢</div>
       <h3>Multi-workspace ready</h3>
-      <p>Full multi-tenant architecture. Each organisation's data is fully isolated. Install once per workspace — each team has their own bot token, their own data, their own score.</p>
+      <p>Full multi-tenant architecture. Each organisation's data is fully isolated. Install once per workspace — each team has their own bot token and data.</p>
     </div>
-    <div class="feature-card">
+    <div class="feature-card reveal">
       <div class="feature-icon">🔒</div>
       <h3>Privacy by design</h3>
-      <p>The bot only DMs the person who made the commitment — never their manager. Managers only see aggregated scores if the team explicitly opts in to the dashboard.</p>
+      <p>The bot only notifies the person who made the commitment — never their manager. Managers only see aggregated scores if the team opts in.</p>
     </div>
-    <div class="feature-card">
+    <div class="feature-card reveal reveal-delay-1">
       <div class="feature-icon">⌨️</div>
       <h3>Slash commands built in</h3>
-      <p>Team members can type <code>/cc status</code> to see their open commitments, or <code>/cc week</code> for their integrity score — any time, right in Slack.</p>
+      <p>Type <code>/cc status</code> to see open commitments, or <code>/cc week</code> for your integrity score — any time, right in Slack.</p>
     </div>
-    <div class="feature-card">
+    <div class="feature-card reveal reveal-delay-2">
       <div class="feature-icon">📧</div>
       <h3>Gmail + WhatsApp (coming soon)</h3>
-      <p>The same extraction engine works on your sent emails and WhatsApp messages. If you made a commitment anywhere in writing, we'll catch it.</p>
+      <p>The same engine on your sent emails and WhatsApp messages. If you made a commitment anywhere in writing, we'll catch it.</p>
     </div>
   </div>
 </section>
 
-<!-- ── PRICING ── -->
-<section class="pricing-bg" id="pricing">
+<!-- PRICING -->
+<section style="background:var(--surface)" id="pricing">
   <div class="center">
     <div class="section-label">Pricing</div>
     <h2 class="section-title">Simple, transparent pricing</h2>
     <p class="section-sub">Start free. Upgrade when your team sees the value — which usually takes about one missed deadline they'll never miss again.</p>
   </div>
   <div class="pricing-grid">
-
-    <!-- FREE -->
-    <div class="pricing-card">
+    <div class="pricing-card reveal">
       <div class="pricing-tier">Sandbox</div>
       <div class="pricing-price">$0</div>
-      <div class="pricing-desc">Try it with a small team. No credit card required. Upgrade when you're ready.</div>
+      <div class="pricing-desc">Try it with a small team. No credit card required.</div>
       <ul class="pricing-features">
         <li>Up to 3 users</li>
         <li>50 commitments / month</li>
@@ -429,15 +520,12 @@
         <li class="muted">Weekly integrity scores</li>
         <li class="muted">Admin dashboard</li>
       </ul>
-      <a href="https://slack.com/oauth/v2/authorize?client_id=11147026449858.11140665275235&scope=app_mentions:read,channels:history,channels:read,chat:write,groups:history,groups:read,im:history,im:read,im:write,mpim:history,mpim:read,mpim:write,users:read,commands&redirect_uri=__APP_URL__/oauth/callback"
-         class="btn btn-outline pricing-cta">Add to Slack — Free</a>
+      <a href="#" id="pricing-free-btn" class="btn btn-outline pricing-cta">Add to Slack — Free</a>
     </div>
-
-    <!-- PROFESSIONAL -->
-    <div class="pricing-card">
+    <div class="pricing-card reveal reveal-delay-1">
       <div class="pricing-tier">Professional</div>
       <div class="pricing-price">$4.99<span>/user/mo</span></div>
-      <div class="pricing-desc">For individual contributors and consultants who can't afford to drop a single ball.</div>
+      <div class="pricing-desc">For individual contributors who can't afford to drop a single ball.</div>
       <ul class="pricing-features">
         <li>1 user</li>
         <li>Unlimited commitments</li>
@@ -447,15 +535,13 @@
         <li>Weekly integrity score</li>
         <li class="muted">Team dashboard</li>
       </ul>
-      <a href="__STRIPE_PROFESSIONAL__" class="btn btn-outline pricing-cta">Get started →</a>
+      <a href="#" class="btn btn-outline pricing-cta">Get started →</a>
     </div>
-
-    <!-- WORKSPACE — FEATURED -->
-    <div class="pricing-card featured">
+    <div class="pricing-card featured reveal reveal-delay-2">
       <div class="popular-badge">Most popular</div>
       <div class="pricing-tier">Workspace</div>
       <div class="pricing-price">$29<span>/mo</span></div>
-      <div class="pricing-desc">Flat rate for the whole team. Unlimited users. This is what 80% of customers choose.</div>
+      <div class="pricing-desc">Flat rate for the whole team. Unlimited users. This is what 80% choose.</div>
       <ul class="pricing-features">
         <li>Unlimited users</li>
         <li>Unlimited commitments</li>
@@ -465,14 +551,12 @@
         <li>Weekly team integrity scores</li>
         <li>Admin dashboard</li>
       </ul>
-      <a href="__STRIPE_WORKSPACE__" class="btn btn-primary pricing-cta">Start free trial →</a>
+      <a href="#" class="btn btn-primary pricing-cta">Start free trial →</a>
     </div>
-
-    <!-- SELF-HOSTED -->
-    <div class="pricing-card">
+    <div class="pricing-card reveal reveal-delay-3">
       <div class="pricing-tier">Self-Hosted</div>
       <div class="pricing-price">$19<span>/mo</span></div>
-      <div class="pricing-desc">Your data, your servers. For regulated industries, privacy-conscious orgs, or teams with strict data residency requirements.</div>
+      <div class="pricing-desc">Your data, your servers. For regulated industries and privacy-first teams.</div>
       <ul class="pricing-features">
         <li>Full source code access</li>
         <li>Unlimited users</li>
@@ -482,131 +566,107 @@
         <li>Email support</li>
         <li class="muted">Managed hosting</li>
       </ul>
-      <a href="__STRIPE_SELFHOSTED__" class="btn btn-outline pricing-cta">Get license →</a>
+      <a href="#" class="btn btn-outline pricing-cta">Get license →</a>
     </div>
-
   </div>
-  <div class="center" style="margin-top:32px;">
-    <p style="font-size:.85rem;">All paid plans include a <strong>14-day free trial</strong> — no credit card required to start.</p>
-    <div class="stripe-badge">
-      <svg width="38" height="16" viewBox="0 0 60 25" fill="#6b7280"><path d="M59.64 14.28h-8.06c.19 1.93 1.6 2.55 3.2 2.55 1.64 0 2.96-.37 4.05-.95v3.32a12.3 12.3 0 0 1-4.56.83c-4.43 0-7.19-2.99-7.19-7.26 0-4.14 2.62-7.26 6.6-7.26 3.95 0 6 2.98 6 7.26 0 .44-.04.9-.04 1.51zm-8.06-2.9h4.5c0-1.54-.72-2.6-2.13-2.6-1.38 0-2.26.91-2.37 2.6zm-12.3-7.09c-1.38 0-2.28.65-2.77 1.1L36.34 5.6h-3.68v19.37l4.2-.89V20.3c.5.41 1.29.98 2.56.98 2.6 0 4.95-2.1 4.95-6.72-.01-4.23-2.38-6.27-4.79-6.27zm-.84 9.74c-.86 0-1.36-.31-1.71-.7l-.02-5.54c.38-.42.9-.72 1.73-.72 1.32 0 2.23 1.48 2.23 3.47 0 2.02-.9 3.49-2.23 3.49z"/></svg>
-      Payments secured by Stripe
-    </div>
+  <div class="center" style="margin-top:36px">
+    <p style="font-size:.85rem">All paid plans include a <strong style="color:var(--text)">14-day free trial</strong> — no credit card required.</p>
+    <p style="font-size:.75rem;margin-top:10px;color:var(--text-3)">🔒 Payments secured by Stripe</p>
   </div>
 </section>
 
-<!-- ── TESTIMONIALS ── -->
+<!-- TESTIMONIALS -->
 <section>
   <div class="center">
     <div class="section-label">Social proof</div>
     <h2 class="section-title">Teams that stopped dropping balls</h2>
   </div>
   <div class="testimonials-grid">
-    <div class="testimonial">
-      <div class="testimonial-quote">"We went from ~60% follow-through on Slack commitments to 89% in the first three weeks. The Sunday integrity score is the only meeting agenda item that nobody skips."</div>
+    <div class="testimonial reveal">
+      <div class="stars">★★★★★</div>
+      <p class="testimonial-quote">"We went from ~60% follow-through on Slack commitments to 89% in the first three weeks. The Sunday integrity score is the only meeting agenda item nobody skips."</p>
       <div class="testimonial-author">
-        <div class="testimonial-avatar" style="background:linear-gradient(135deg,#6366f1,#8b5cf6);">JM</div>
-        <div>
-          <div class="testimonial-name">James Mitchell</div>
-          <div class="testimonial-role">CTO, Series A SaaS startup</div>
-        </div>
+        <div class="testimonial-avatar" style="background:linear-gradient(135deg,#6366f1,#8b5cf6)">JM</div>
+        <div><div class="testimonial-name">James Mitchell</div><div class="testimonial-role">CTO, Series A SaaS startup</div></div>
       </div>
     </div>
-    <div class="testimonial">
-      <div class="testimonial-quote">"The popup appearing right in the channel — not as a DM — was the thing that made the team actually use it. Zero friction. Our sales reps close more because nothing slips through."</div>
+    <div class="testimonial reveal reveal-delay-1">
+      <div class="stars">★★★★★</div>
+      <p class="testimonial-quote">"The popup appearing right in the channel — not as a DM — was what made the team actually use it. Zero friction. Our sales reps close more because nothing slips through."</p>
       <div class="testimonial-author">
-        <div class="testimonial-avatar" style="background:linear-gradient(135deg,#059669,#34d399);">AP</div>
-        <div>
-          <div class="testimonial-name">Ananya Patel</div>
-          <div class="testimonial-role">Head of Sales, Remote-first team</div>
-        </div>
+        <div class="testimonial-avatar" style="background:linear-gradient(135deg,#059669,#34d399)">AP</div>
+        <div><div class="testimonial-name">Ananya Patel</div><div class="testimonial-role">Head of Sales, Remote-first team</div></div>
       </div>
     </div>
-    <div class="testimonial">
-      <div class="testimonial-quote">"I said 'I'll fix the auth bug by EOD' at 10am. By 10:01am my calendar had a 45-minute block. It's genuinely the most useful Slack bot we've ever installed."</div>
+    <div class="testimonial reveal reveal-delay-2">
+      <div class="stars">★★★★★</div>
+      <p class="testimonial-quote">"I said 'I'll fix the auth bug by EOD' at 10am. By 10:01am my calendar had a 45-minute block. It's genuinely the most useful Slack bot we've ever installed."</p>
       <div class="testimonial-author">
-        <div class="testimonial-avatar" style="background:linear-gradient(135deg,#f59e0b,#fbbf24);">RK</div>
-        <div>
-          <div class="testimonial-name">Rahul Kumar</div>
-          <div class="testimonial-role">Senior Engineer, 80-person startup</div>
-        </div>
+        <div class="testimonial-avatar" style="background:linear-gradient(135deg,#f59e0b,#fbbf24)">RK</div>
+        <div><div class="testimonial-name">Rahul Kumar</div><div class="testimonial-role">Senior Engineer, 80-person startup</div></div>
       </div>
     </div>
   </div>
 </section>
 
-<!-- ── FAQ ── -->
-<section class="faq-bg" id="faq">
+<!-- FAQ -->
+<section style="background:var(--surface)" id="faq">
   <div class="center">
     <div class="section-label">FAQ</div>
     <h2 class="section-title">Questions we always get</h2>
   </div>
   <div class="faq-list">
     <div class="faq-item">
-      <button class="faq-q" onclick="toggleFaq(this)">
-        Why won't my team just use a task manager?
-        <span class="faq-chevron">▾</span>
-      </button>
-      <div class="faq-a"><p>Commitments are made in natural language, in the moment, in Slack. Task managers require someone to manually create a card — that's the friction that kills adoption. We capture them automatically, with zero behaviour change required from your team.</p></div>
+      <button class="faq-q" onclick="toggleFaq(this)">Does the bot need to be invited to channels?<span class="faq-chevron">▾</span></button>
+      <div class="faq-a"><p>Yes — type <code>/invite @CommitmentCrawler</code> in any channel you want monitored. This is by design: you control exactly which conversations are tracked. The admin welcome DM walks you through which channels to start with.</p></div>
     </div>
     <div class="faq-item">
-      <button class="faq-q" onclick="toggleFaq(this)">
-        Is this surveillance software? Will my team feel monitored?
-        <span class="faq-chevron">▾</span>
-      </button>
-      <div class="faq-a"><p>No. The bot only reads messages in channels it's invited to, and only notifies the person who made the commitment — never their manager. Managers only see aggregate team scores if the team opts into the dashboard. We've thought carefully about this: it's a personal accountability coach, not a monitoring tool.</p></div>
+      <button class="faq-q" onclick="toggleFaq(this)">What do others in the channel see?<span class="faq-chevron">▾</span></button>
+      <div class="faq-a"><p>Nothing. The confirmation popup is an ephemeral message — only visible to the person who made the commitment. No public callouts, no notifications to anyone else. It's personal accountability, not surveillance.</p></div>
     </div>
     <div class="faq-item">
-      <button class="faq-q" onclick="toggleFaq(this)">
-        What if it picks up things that aren't real commitments?
-        <span class="faq-chevron">▾</span>
-      </button>
-      <div class="faq-a"><p>Our AI uses a confidence threshold (default 75%). Anything below that is silently ignored. Every notification has a one-tap "Dismiss" button. In testing on real professional Slack messages, our false positive rate is under 8%. And every dismissal trains the model to be smarter for your team.</p></div>
+      <button class="faq-q" onclick="toggleFaq(this)">Does it work in direct messages?<span class="faq-chevron">▾</span></button>
+      <div class="faq-a"><p>The bot monitors channels it's been invited to. Human-to-human DMs are private and not monitored — this is intentional. If you DM the bot directly, it will process those messages.</p></div>
     </div>
     <div class="faq-item">
-      <button class="faq-q" onclick="toggleFaq(this)">
-        Does it work with Google Calendar? What about Outlook?
-        <span class="faq-chevron">▾</span>
-      </button>
-      <div class="faq-a"><p>Google Calendar is fully supported today — team members connect it once via a 30-second OAuth flow, and every confirmed commitment automatically gets a focus block. Outlook / Microsoft 365 is on the roadmap for Q3.</p></div>
+      <button class="faq-q" onclick="toggleFaq(this)">Why won't my team just use a task manager?<span class="faq-chevron">▾</span></button>
+      <div class="faq-a"><p>Commitments are made in natural language, in the moment, in Slack. Task managers require someone to manually create a card — that's the friction that kills adoption. We capture them automatically with zero behaviour change.</p></div>
     </div>
     <div class="faq-item">
-      <button class="faq-q" onclick="toggleFaq(this)">
-        How do I install it across my whole team?
-        <span class="faq-chevron">▾</span>
-      </button>
-      <div class="faq-a"><p>You click "Add to Slack" once as an admin. That's it for the whole workspace. Employees don't sign up, download anything, or visit any website. The bot introduces itself naturally the first time it detects a commitment from each person — they're onboarded in their DMs, in context.</p></div>
+      <button class="faq-q" onclick="toggleFaq(this)">What if it picks up things that aren't real commitments?<span class="faq-chevron">▾</span></button>
+      <div class="faq-a"><p>Our AI uses a 75% confidence threshold. Anything below that is silently ignored. Every notification has a one-tap "Dismiss" button. In testing, our false positive rate is under 8%.</p></div>
     </div>
     <div class="faq-item">
-      <button class="faq-q" onclick="toggleFaq(this)">
-        What channels does it monitor?
-        <span class="faq-chevron">▾</span>
-      </button>
-      <div class="faq-a"><p>By default, all public channels plus any channel the bot is explicitly invited to. It never reads private channels or DMs unless explicitly invited. Admins can restrict monitoring to specific channels from the dashboard.</p></div>
+      <button class="faq-q" onclick="toggleFaq(this)">Does it work with Google Calendar? What about Outlook?<span class="faq-chevron">▾</span></button>
+      <div class="faq-a"><p>Google Calendar is fully supported — connect it once via a 30-second OAuth flow and every confirmed commitment automatically gets a focus block. Outlook / Microsoft 365 is on the roadmap for Q3.</p></div>
     </div>
   </div>
 </section>
 
-<!-- ── FINAL CTA ── -->
+<!-- FINAL CTA -->
 <section class="final-cta">
-  <h2>Your team's next commitment<br/>won't slip through the cracks.</h2>
-  <p>Takes 30 seconds to install. Works from the first message. Free to start.</p>
-  <div class="final-cta-btns">
-    <a href="https://slack.com/oauth/v2/authorize?client_id=11147026449858.11140665275235&scope=app_mentions:read,channels:history,channels:read,chat:write,groups:history,groups:read,im:history,im:read,im:write,mpim:history,mpim:read,mpim:write,users:read,commands&redirect_uri=__APP_URL__/oauth/callback"
-       class="btn btn-white btn-lg">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="#4A154B"><path d="M5.042 15.165a2.528 2.528 0 0 1-2.52 2.523A2.528 2.528 0 0 1 0 15.165a2.527 2.527 0 0 1 2.522-2.52h2.52v2.52zM6.313 15.165a2.527 2.527 0 0 1 2.521-2.52 2.527 2.527 0 0 1 2.521 2.52v6.313A2.528 2.528 0 0 1 8.834 24a2.528 2.528 0 0 1-2.521-2.522v-6.313zM8.834 5.042a2.528 2.528 0 0 1-2.521-2.52A2.528 2.528 0 0 1 8.834 0a2.528 2.528 0 0 1 2.521 2.522v2.52H8.834zM8.834 6.313a2.528 2.528 0 0 1 2.521 2.521 2.528 2.528 0 0 1-2.521 2.521H2.522A2.528 2.528 0 0 1 0 8.834a2.528 2.528 0 0 1 2.522-2.521h6.312zM18.956 8.834a2.528 2.528 0 0 1 2.522-2.521A2.528 2.528 0 0 1 24 8.834a2.528 2.528 0 0 1-2.522 2.521h-2.522V8.834zM17.688 8.834a2.528 2.528 0 0 1-2.523 2.521 2.527 2.527 0 0 1-2.52-2.521V2.522A2.527 2.527 0 0 1 15.165 0a2.528 2.528 0 0 1 2.523 2.522v6.312zM15.165 18.956a2.528 2.528 0 0 1 2.523 2.522A2.528 2.528 0 0 1 15.165 24a2.527 2.527 0 0 1-2.52-2.522v-2.522h2.52zM15.165 17.688a2.527 2.527 0 0 1-2.52-2.523 2.526 2.526 0 0 1 2.52-2.52h6.313A2.527 2.527 0 0 1 24 15.165a2.528 2.528 0 0 1-2.522 2.523h-6.313z"/></svg>
-      Add to Slack — Free
-    </a>
-    <a href="#pricing" class="btn btn-outline btn-lg" style="color:#94a3b8;border-color:rgba(255,255,255,.2);">View pricing</a>
+  <div class="final-cta-inner">
+    <h2>Your team's next commitment<br/>won't slip through the cracks.</h2>
+    <p>Takes 30 seconds to install. Works from the first message. Free to start.</p>
+    <div class="final-cta-btns">
+      <a href="#" id="cta-slack-btn" class="btn btn-primary btn-lg">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M5.042 15.165a2.528 2.528 0 0 1-2.52 2.523A2.528 2.528 0 0 1 0 15.165a2.527 2.527 0 0 1 2.522-2.52h2.52v2.52zM6.313 15.165a2.527 2.527 0 0 1 2.521-2.52 2.527 2.527 0 0 1 2.521 2.52v6.313A2.528 2.528 0 0 1 8.834 24a2.528 2.528 0 0 1-2.521-2.522v-6.313zM8.834 5.042a2.528 2.528 0 0 1-2.521-2.52A2.528 2.528 0 0 1 8.834 0a2.528 2.528 0 0 1 2.521 2.522v2.52H8.834zM8.834 6.313a2.528 2.528 0 0 1 2.521 2.521 2.528 2.528 0 0 1-2.521 2.521H2.522A2.528 2.528 0 0 1 0 8.834a2.528 2.528 0 0 1 2.522-2.521h6.312zM18.956 8.834a2.528 2.528 0 0 1 2.522-2.521A2.528 2.528 0 0 1 24 8.834a2.528 2.528 0 0 1-2.522 2.521h-2.522V8.834zM17.688 8.834a2.528 2.528 0 0 1-2.523 2.521 2.527 2.527 0 0 1-2.52-2.521V2.522A2.527 2.527 0 0 1 15.165 0a2.528 2.528 0 0 1 2.523 2.522v6.312zM15.165 18.956a2.528 2.528 0 0 1 2.523 2.522A2.528 2.528 0 0 1 15.165 24a2.527 2.527 0 0 1-2.52-2.522v-2.522h2.52zM15.165 17.688a2.527 2.527 0 0 1-2.52-2.523 2.526 2.526 0 0 1 2.52-2.52h6.313A2.527 2.527 0 0 1 24 15.165a2.528 2.528 0 0 1-2.522 2.523h-6.313z"/></svg>
+        Add to Slack — Free
+      </a>
+      <a href="#pricing" class="btn btn-glass btn-lg">View pricing</a>
+    </div>
+    <p style="font-size:.8rem;margin-top:24px;color:var(--text-3)">No credit card required · SOC2 in progress · Cancel any time</p>
   </div>
-  <p style="font-size:.8rem;margin-top:24px;color:#475569;">No credit card required · SOC2 in progress · Cancel any time</p>
 </section>
 
-<!-- ── FOOTER ── -->
+<!-- FOOTER -->
 <footer>
   <div class="footer-grid">
     <div class="footer-brand">
-      <div style="font-size:1.1rem;font-weight:800;color:#e2e8f0;">🎯 CommitmentCrawler</div>
+      <div class="footer-logo">
+        <div class="nav-logo-icon" style="width:28px;height:28px;font-size:14px">🎯</div>
+        CommitmentCrawler
+      </div>
       <p>The AI accountability layer for teams that run on Slack. Never drop a ball again.</p>
     </div>
     <div class="footer-col">
@@ -618,26 +678,39 @@
     </div>
     <div class="footer-col">
       <h4>Company</h4>
-      <a href="#">About</a>
-      <a href="#">Blog</a>
-      <a href="#">Changelog</a>
+      <a href="/about">About</a>
+      <a href="/changelog">Changelog</a>
       <a href="mailto:commitmentcrawler@gmail.com">Contact</a>
     </div>
     <div class="footer-col">
       <h4>Legal</h4>
-      <a href="#">Privacy Policy</a>
-      <a href="#">Terms of Service</a>
-      <a href="#">Security</a>
-      <a href="#">Cookie Policy</a>
+      <a href="/privacy">Privacy Policy</a>
+      <a href="/terms">Terms of Service</a>
+      <a href="/security">Security</a>
     </div>
   </div>
   <div class="footer-bottom">
     <span>© 2026 Commitment Crawler AI. All rights reserved.</span>
-    <span>Built with ❤️ for teams that keep their word.</span>
+    <span>Built for teams that keep their word.</span>
   </div>
 </footer>
 
 <script>
+  const APP_URL = window.location.origin;
+  const SLACK_SCOPE = 'app_mentions:read,channels:history,channels:read,chat:write,groups:history,groups:read,im:history,im:read,im:write,mpim:history,mpim:read,mpim:write,users:read,commands';
+  const CLIENT_ID = '11147026449858.11140665275235';
+  const SLACK_URL = `https://slack.com/oauth/v2/authorize?client_id=${CLIENT_ID}&scope=${SLACK_SCOPE}&redirect_uri=${encodeURIComponent(APP_URL + '/oauth/callback')}`;
+
+  ['nav-slack-btn','hero-slack-btn','cta-slack-btn','pricing-free-btn'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.href = SLACK_URL;
+  });
+
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('visible'); observer.unobserve(e.target); } });
+  }, { threshold: 0.1 });
+  document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
   function toggleFaq(btn) {
     const item = btn.closest('.faq-item');
     const wasOpen = item.classList.contains('open');
@@ -645,18 +718,11 @@
     if (!wasOpen) item.classList.add('open');
   }
 
-  // Smooth scroll for anchor links
   document.querySelectorAll('a[href^="#"]').forEach(a => {
     a.addEventListener('click', e => {
-      const target = document.querySelector(a.getAttribute('href'));
-      if (target) { e.preventDefault(); target.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+      const t = document.querySelector(a.getAttribute('href'));
+      if (t) { e.preventDefault(); t.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
     });
-  });
-
-  // Replace __APP_URL__ with actual origin so OAuth redirect works
-  const appUrl = window.location.origin;
-  document.querySelectorAll('a[href*="__APP_URL__"]').forEach(a => {
-    a.href = a.href.replace('__APP_URL__', appUrl);
   });
 </script>
 </body>

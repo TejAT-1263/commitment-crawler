@@ -43,10 +43,13 @@ async def send_admin_welcome_dm(
             "text": {
                 "type": "mrkdwn",
                 "text": (
+                    "*Step 1 — Invite me to your channels:*\n"
+                    "I only monitor channels I've been invited to. In each channel you want tracked, type:\n"
+                    "`/invite @CommitmentCrawler`\n\n"
                     "*What happens next:*\n"
-                    "• Employees are onboarded automatically the first time I detect a commitment from them\n"
-                    "• Each employee connects their Google Calendar once — then it's fully automatic\n"
-                    "• Every Sunday I'll send your team their weekly integrity score\n\n"
+                    "• The moment someone makes a commitment in a monitored channel, they get a private popup — only they see it\n"
+                    "• Employees connect their Google Calendar once — then every confirmed commitment auto-blocks their calendar\n"
+                    "• Every Sunday I send your team their weekly integrity score\n\n"
                     f"*Your admin dashboard:*\n"
                     f"`{settings.app_base_url}/dashboard/YOUR_TEAM_ID?token={settings.dashboard_token}`"
                 ),

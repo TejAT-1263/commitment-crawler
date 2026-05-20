@@ -28,6 +28,7 @@ from routers.slack import router as slack_router
 from routers.whatsapp import router as whatsapp_router
 from routers.gmail import router as gmail_router
 from routers.oauth import router as oauth_router
+from routers.pages import router as pages_router
 from services.scheduler import start_scheduler, stop_scheduler
 
 
@@ -76,6 +77,7 @@ app.add_middleware(
 
 # ── Routers ────────────────────────────────────────────────────────────────────
 app.include_router(health_router)
+app.include_router(pages_router)                              # /privacy, /terms, /about, /security, /changelog
 app.include_router(oauth_router)                              # /oauth/callback, /connect-*, /dashboard
 app.include_router(slack_router,     prefix="/webhooks/slack")    # /events, /interact, /commands
 app.include_router(whatsapp_router,  prefix="/webhooks/whatsapp") # /events

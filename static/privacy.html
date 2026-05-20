@@ -1,0 +1,111 @@
+<!DOCTYPE html><html lang="en"><head>
+<meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Privacy Policy — Commitment Crawler AI</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎯</text></svg>"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#06060f;--surface:#111127;--border:rgba(255,255,255,.07);--indigo:#6366f1;--indigo-light:#818cf8;--text:#f1f5f9;--text-2:#94a3b8;--text-3:#4b5563}
+html{scroll-behavior:smooth}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--text);line-height:1.7;-webkit-font-smoothing:antialiased}
+nav{display:flex;align-items:center;justify-content:space-between;padding:16px 48px;background:rgba(6,6,15,.9);backdrop-filter:blur(18px);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:100}
+.nav-logo{display:flex;align-items:center;gap:10px;font-size:1rem;font-weight:800;text-decoration:none;color:var(--text)}
+.nav-logo-icon{width:30px;height:30px;border-radius:8px;background:linear-gradient(135deg,#6366f1,#7c3aed);display:flex;align-items:center;justify-content:center;font-size:15px}
+.nav-back{font-size:.88rem;color:var(--text-3);text-decoration:none;transition:color .15s}
+.nav-back:hover{color:var(--text)}
+.page{max-width:740px;margin:0 auto;padding:64px 24px 96px}
+.page-label{font-size:.72rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--indigo-light);margin-bottom:12px;display:flex;align-items:center;gap:8px}
+.page-label::before{content:'';width:18px;height:1.5px;background:var(--indigo-light)}
+h1{font-size:clamp(2rem,4vw,2.8rem);font-weight:800;letter-spacing:-.03em;margin-bottom:8px;line-height:1.1}
+.updated{font-size:.85rem;color:var(--text-3);margin-bottom:56px}
+h2{font-size:1.2rem;font-weight:700;color:var(--text);margin:40px 0 12px}
+p{color:var(--text-2);margin-bottom:16px;font-size:.95rem}
+ul{color:var(--text-2);margin:0 0 16px 20px;font-size:.95rem}
+ul li{margin-bottom:6px;line-height:1.6}
+a{color:var(--indigo-light);text-decoration:none}
+a:hover{text-decoration:underline}
+.highlight{background:rgba(99,102,241,.08);border:1px solid rgba(99,102,241,.15);border-radius:10px;padding:20px 24px;margin:24px 0}
+.highlight p{margin-bottom:0}
+footer{background:var(--bg);border-top:1px solid var(--border);padding:32px 48px;text-align:center;font-size:.82rem;color:var(--text-3)}
+footer a{color:var(--text-3);text-decoration:none;margin:0 12px}
+footer a:hover{color:var(--text)}
+@media(max-width:768px){nav{padding:14px 20px}.page{padding:48px 20px 80px}footer{padding:24px 20px}}
+</style>
+</head><body>
+<nav>
+  <a class="nav-logo" href="/"><div class="nav-logo-icon">🎯</div>CommitmentCrawler</a>
+  <a class="nav-back" href="/">← Back to home</a>
+</nav>
+<div class="page">
+  <div class="page-label">Legal</div>
+  <h1>Privacy Policy</h1>
+  <p class="updated">Last updated: May 20, 2026</p>
+
+  <div class="highlight">
+    <p>TL;DR: We read Slack messages only in channels the bot is invited to. We store commitments and user IDs — never message content. We never sell your data. You can request deletion any time.</p>
+  </div>
+
+  <h2>1. Who we are</h2>
+  <p>Commitment Crawler AI ("we", "our", "the Service") is operated by Tej Thakar. We build accountability tooling for Slack teams. Contact us at <a href="mailto:commitmentcrawler@gmail.com">commitmentcrawler@gmail.com</a> for any privacy-related requests.</p>
+
+  <h2>2. What data we collect</h2>
+  <p>When you install Commitment Crawler in your Slack workspace, we collect:</p>
+  <ul>
+    <li><strong>Slack workspace metadata</strong> — team ID, team name, bot access token</li>
+    <li><strong>User identifiers</strong> — Slack user IDs and display names of people who make commitments</li>
+    <li><strong>Extracted commitment data</strong> — the task summary, deadline, recipient, and urgency level that our AI extracts from messages. We do <em>not</em> store raw message content beyond what is needed to extract a commitment.</li>
+    <li><strong>Calendar connection status</strong> — whether a user has connected their Google Calendar (via Composio). We store a connection reference, not your calendar data.</li>
+    <li><strong>Commitment outcomes</strong> — whether commitments were confirmed, completed, or dismissed</li>
+  </ul>
+
+  <h2>3. What data we do NOT collect</h2>
+  <ul>
+    <li>Full message content or conversation history</li>
+    <li>Messages in channels the bot has not been invited to</li>
+    <li>Private DMs between humans (only DMs directly with the bot)</li>
+    <li>Payment information (handled entirely by Stripe)</li>
+    <li>Google Calendar event details or calendar content</li>
+  </ul>
+
+  <h2>4. How we use your data</h2>
+  <ul>
+    <li>To detect commitments and send private confirmation popups to the person who made them</li>
+    <li>To create Google Calendar blocks when a user confirms a commitment</li>
+    <li>To calculate and send weekly integrity scores</li>
+    <li>To power the admin monitoring dashboard (scoped strictly to your workspace)</li>
+    <li>To send accountability follow-ups when deadlines pass without completion</li>
+  </ul>
+  <p>We do not use your data for advertising, and we do not sell or share it with third parties except as described in Section 5.</p>
+
+  <h2>5. Third-party services</h2>
+  <ul>
+    <li><strong>Slack</strong> — our platform. Governed by <a href="https://slack.com/privacy-policy" target="_blank">Slack's Privacy Policy</a>.</li>
+    <li><strong>Supabase</strong> — our database host. Data is stored in a managed PostgreSQL instance. Supabase's privacy policy applies.</li>
+    <li><strong>Railway</strong> — our hosting infrastructure. Application runs on Railway's servers.</li>
+    <li><strong>Composio</strong> — used to initiate Google Calendar OAuth connections. We do not store your Google credentials.</li>
+    <li><strong>OpenRouter / Groq</strong> — used to run the AI extraction model. Message text is sent to the LLM provider to extract commitment data. These providers do not retain data for training purposes under our agreements.</li>
+    <li><strong>Stripe</strong> — handles all payment processing. We never see your card details.</li>
+  </ul>
+
+  <h2>6. Data retention</h2>
+  <p>Commitment records are retained for 12 months from creation, after which they are automatically deleted. Workspace and user records are retained for the duration of your subscription plus 30 days. You may request earlier deletion at any time.</p>
+
+  <h2>7. Your rights</h2>
+  <p>Depending on your jurisdiction, you may have rights to access, correct, or delete your data. To exercise these rights, email <a href="mailto:commitmentcrawler@gmail.com">commitmentcrawler@gmail.com</a> with the subject "Privacy Request" and your Slack workspace ID. We will respond within 30 days.</p>
+
+  <h2>8. Security</h2>
+  <p>All data is encrypted in transit (TLS 1.3) and at rest. Bot tokens are stored encrypted in the database. We verify Slack request signatures on every webhook to prevent spoofing. See our <a href="/security">Security page</a> for more detail.</p>
+
+  <h2>9. Children's privacy</h2>
+  <p>The Service is intended for professional use by adults. We do not knowingly collect data from anyone under 16 years of age.</p>
+
+  <h2>10. Changes to this policy</h2>
+  <p>We may update this policy from time to time. We'll notify workspace admins via Slack DM for material changes. The "last updated" date at the top of this page will always reflect the current version.</p>
+
+  <h2>11. Contact</h2>
+  <p>Questions? Email <a href="mailto:commitmentcrawler@gmail.com">commitmentcrawler@gmail.com</a>. We aim to respond within 2 business days.</p>
+</div>
+<footer>
+  <a href="/">Home</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/security">Security</a><a href="/about">About</a>
+  <br/><br/>© 2026 Commitment Crawler AI. All rights reserved.
+</footer>
+</body></html>

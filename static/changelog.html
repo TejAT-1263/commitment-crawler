@@ -1,0 +1,120 @@
+<!DOCTYPE html><html lang="en"><head>
+<meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Changelog — Commitment Crawler AI</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎯</text></svg>"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#06060f;--surface:#111127;--border:rgba(255,255,255,.07);--indigo:#6366f1;--indigo-light:#818cf8;--text:#f1f5f9;--text-2:#94a3b8;--text-3:#4b5563;--emerald:#10b981}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--text);line-height:1.7;-webkit-font-smoothing:antialiased}
+nav{display:flex;align-items:center;justify-content:space-between;padding:16px 48px;background:rgba(6,6,15,.9);backdrop-filter:blur(18px);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:100}
+.nav-logo{display:flex;align-items:center;gap:10px;font-size:1rem;font-weight:800;text-decoration:none;color:var(--text)}
+.nav-logo-icon{width:30px;height:30px;border-radius:8px;background:linear-gradient(135deg,#6366f1,#7c3aed);display:flex;align-items:center;justify-content:center;font-size:15px}
+.nav-back{font-size:.88rem;color:var(--text-3);text-decoration:none;transition:color .15s}
+.nav-back:hover{color:var(--text)}
+.page{max-width:740px;margin:0 auto;padding:64px 24px 96px}
+.page-label{font-size:.72rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--indigo-light);margin-bottom:12px;display:flex;align-items:center;gap:8px}
+.page-label::before{content:'';width:18px;height:1.5px;background:var(--indigo-light)}
+h1{font-size:clamp(2rem,4vw,2.8rem);font-weight:800;letter-spacing:-.03em;margin-bottom:8px;line-height:1.1}
+.subtitle{font-size:.95rem;color:var(--text-3);margin-bottom:56px}
+.release{margin-bottom:48px;padding-bottom:48px;border-bottom:1px solid var(--border)}
+.release:last-child{border-bottom:none}
+.release-header{display:flex;align-items:center;gap:12px;margin-bottom:20px;flex-wrap:wrap}
+.version-badge{background:linear-gradient(135deg,rgba(99,102,241,.2),rgba(124,58,237,.15));border:1px solid rgba(99,102,241,.3);color:var(--indigo-light);font-size:.82rem;font-weight:700;padding:4px 12px;border-radius:6px;font-family:monospace}
+.release-date{font-size:.82rem;color:var(--text-3)}
+.latest-badge{background:rgba(16,185,129,.12);border:1px solid rgba(16,185,129,.25);color:var(--emerald);font-size:.7rem;font-weight:700;padding:3px 10px;border-radius:100px;text-transform:uppercase;letter-spacing:.06em}
+h2{font-size:1.15rem;font-weight:700;color:var(--text);margin-bottom:4px}
+.release-desc{font-size:.9rem;color:var(--text-2);margin-bottom:20px}
+.change-group{margin-bottom:18px}
+.change-group-label{font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--text-3);margin-bottom:8px}
+ul{list-style:none;margin:0;padding:0}
+ul li{display:flex;gap:10px;font-size:.9rem;color:var(--text-2);padding:5px 0;align-items:flex-start;line-height:1.5}
+.tag{display:inline-block;font-size:.67rem;font-weight:700;padding:2px 7px;border-radius:4px;text-transform:uppercase;letter-spacing:.05em;flex-shrink:0;margin-top:1px}
+.tag.new{background:rgba(99,102,241,.15);color:var(--indigo-light)}
+.tag.fix{background:rgba(16,185,129,.12);color:var(--emerald)}
+.tag.improved{background:rgba(245,158,11,.12);color:#fbbf24}
+a{color:var(--indigo-light);text-decoration:none}
+a:hover{text-decoration:underline}
+footer{background:var(--bg);border-top:1px solid var(--border);padding:32px 48px;text-align:center;font-size:.82rem;color:var(--text-3)}
+footer a{color:var(--text-3);text-decoration:none;margin:0 12px}
+footer a:hover{color:var(--text)}
+@media(max-width:768px){nav{padding:14px 20px}.page{padding:48px 20px 80px}footer{padding:24px 20px}}
+</style>
+</head><body>
+<nav>
+  <a class="nav-logo" href="/"><div class="nav-logo-icon">🎯</div>CommitmentCrawler</a>
+  <a class="nav-back" href="/">← Back to home</a>
+</nav>
+<div class="page">
+  <div class="page-label">What's new</div>
+  <h1>Changelog</h1>
+  <p class="subtitle">All notable changes to Commitment Crawler, newest first.</p>
+
+  <!-- v0.2.0 -->
+  <div class="release">
+    <div class="release-header">
+      <span class="version-badge">v0.2.0</span>
+      <span class="release-date">May 20, 2026</span>
+      <span class="latest-badge">Latest</span>
+    </div>
+    <h2>Multi-tenant launch &amp; calendar integration</h2>
+    <p class="release-desc">The big one. Full multi-workspace support, Google Calendar blocking, integrity scores, and a complete redesign of the onboarding flow.</p>
+
+    <div class="change-group">
+      <div class="change-group-label">New</div>
+      <ul>
+        <li><span class="tag new">New</span>Multi-tenant architecture — each Slack workspace installs independently with isolated data</li>
+        <li><span class="tag new">New</span>Google Calendar integration via Composio — one tap confirms a commitment and blocks focus time automatically</li>
+        <li><span class="tag new">New</span>Weekly integrity scores — every Sunday, team members receive their personal follow-through rate</li>
+        <li><span class="tag new">New</span>Admin dashboard at <code>/dashboard/{team_id}</code> — team-wide commitment stats and member breakdown</li>
+        <li><span class="tag new">New</span>Slash commands: <code>/cc status</code>, <code>/cc week</code>, <code>/cc connect</code>, <code>/cc help</code></li>
+        <li><span class="tag new">New</span>Accountability follow-ups — bot pings users when calendar blocks expire without completion</li>
+        <li><span class="tag new">New</span>Employee onboarding DM — first-time users get a contextual intro the moment their first commitment is detected</li>
+        <li><span class="tag new">New</span>Commitment editing support — re-runs pipeline when a user edits a message</li>
+        <li><span class="tag new">New</span>Marketing landing page with pricing, demo, FAQ, and full legal pages</li>
+      </ul>
+    </div>
+
+    <div class="change-group">
+      <div class="change-group-label">Improved</div>
+      <ul>
+        <li><span class="tag improved">Improved</span>LLM extraction with few-shot examples and confidence scoring — false positive rate under 8%</li>
+        <li><span class="tag improved">Improved</span>Model fallback chain (Llama 3.1 → Mistral 7B → Gemma 2) for resilience against rate limits</li>
+        <li><span class="tag improved">Improved</span>Ephemeral confirmation popup replaces itself cleanly after button click — no stale buttons</li>
+        <li><span class="tag improved">Improved</span>Calendar re-prompt throttled to once per week for users who haven't connected</li>
+      </ul>
+    </div>
+
+    <div class="change-group">
+      <div class="change-group-label">Fixed</div>
+      <ul>
+        <li><span class="tag fix">Fix</span>Duplicate processing prevented via message_ts deduplication</li>
+        <li><span class="tag fix">Fix</span>Slack retry headers handled — second delivery of same event is silently ignored</li>
+        <li><span class="tag fix">Fix</span>Retroactive calendar blocking for commitments confirmed before calendar was connected</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- v0.1.0 -->
+  <div class="release">
+    <div class="release-header">
+      <span class="version-badge">v0.1.0</span>
+      <span class="release-date">May 15, 2026</span>
+    </div>
+    <h2>Initial prototype</h2>
+    <p class="release-desc">First working version — single-workspace proof of concept.</p>
+    <div class="change-group">
+      <ul>
+        <li><span class="tag new">New</span>Slack Events API integration — listens to messages in invited channels</li>
+        <li><span class="tag new">New</span>Basic LLM commitment extraction using OpenRouter</li>
+        <li><span class="tag new">New</span>Ephemeral confirmation popup with Confirm / Dismiss buttons</li>
+        <li><span class="tag new">New</span>Supabase database schema for commitments and users</li>
+        <li><span class="tag new">New</span>FastAPI backend with health check endpoint</li>
+      </ul>
+    </div>
+  </div>
+</div>
+<footer>
+  <a href="/">Home</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/security">Security</a><a href="/about">About</a>
+  <br/><br/>© 2026 Commitment Crawler AI. All rights reserved.
+</footer>
+</body></html>
