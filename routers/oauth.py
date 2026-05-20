@@ -236,8 +236,26 @@ p{{color:#94a3b8;font-size:.97rem;line-height:1.7;margin-bottom:20px}}
   <div class="step"><span class="step-num">2</span><span>Ask your team to connect Google Calendar when they first see the bot's DM</span></div>
   <div class="step"><span class="step-num">3</span><span>Every Sunday your team receives a personal integrity score — and you get the org view</span></div>
 </div>
-<a href="slack://open" class="btn">Back to Slack</a>
-</div></body></html>"""
+<button onclick="openSlack()" class="btn">Open Slack</button>
+<p style="margin-top:14px;font-size:.82rem;color:#475569">
+  If Slack doesn't open, <a href="https://app.slack.com" style="color:#818cf8">open it in your browser →</a>
+</p>
+</div>
+<script>
+function openSlack(){{
+  window.location.href='slack://open';
+  setTimeout(function(){{window.location.href='https://app.slack.com'}},1500);
+}}
+// Auto-attempt on load after a short pause
+window.addEventListener('load',function(){{
+  setTimeout(function(){{window.location.href='slack://open'}},800);
+  setTimeout(function(){{
+    // If we're still here after 2.5s, the deep link didn't work
+    // Don't auto-redirect to app.slack.com — let user choose
+  }},2500);
+}});
+</script>
+</body></html>"""
 
 
 def _calendar_success_page() -> str:
@@ -265,8 +283,21 @@ p{color:#94a3b8;font-size:.97rem;line-height:1.7;margin-bottom:20px}
   Any commitments you've already confirmed have been retroactively scheduled too.<br/>
   Check your Slack DMs for a confirmation.
 </div>
-<a href="slack://open" class="btn">Back to Slack</a>
-</div></body></html>"""
+<button onclick="openSlack()" class="btn">Open Slack</button>
+<p style="margin-top:14px;font-size:.82rem;color:#475569">
+  If Slack doesn't open, <a href="https://app.slack.com" style="color:#6ee7b7">open it in your browser →</a>
+</p>
+</div>
+<script>
+function openSlack(){
+  window.location.href='slack://open';
+  setTimeout(function(){window.location.href='https://app.slack.com'},1500);
+}
+window.addEventListener('load',function(){
+  setTimeout(function(){window.location.href='slack://open'},800);
+});
+</script>
+</body></html>"""
 
 
 def _render_dashboard(org: dict, rows: list[dict]) -> str:
