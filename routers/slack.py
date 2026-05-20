@@ -20,7 +20,7 @@ from fastapi import APIRouter, Request, Response, HTTPException, BackgroundTasks
 from slack_sdk.web.async_client import AsyncWebClient
 
 from config import settings
-from services.extractor import extract_commitment, has_commitment_signal, SHORT_AFFIRMATIVES
+from services.extractor import extract_commitment, should_skip
 from services.notifier import send_confirmation_dm
 from services.onboarder import (
     send_employee_intro_dm,
@@ -180,37 +180,35 @@ async def _run_pipeline(
             await upsert_user(slack_user_id=user_id, org_id=org_id, display_name=display_name)
             user = await get_user(user_id, org_id)
 
-        # ④ Pre-filter: skip LLM entirely for messages with no commitment signals.
-        #    This is a fast regex check — saves ~80% of API calls on busy channels.
+        # ④ Skip only provably empty/emoji-only messages — everything with words → LLM.
+        #    Human language is too varied to pre-filter with regex without missing things.
         print(f"[pipeline] extracting commitment from: {text[:60]!r}")
-        if not has_commitment_signal(text):
-            print(f"[pipeline] no commitment signal — skipping LLM")
-            logfire.info("Pre-filter: no commitment signal", user=user_id)
-            # Still onboard new users even if this message isn't a commitment
+        if should_skip(text):
+            print(f"[pipeline] skip: no letter characters")
             if is_new_user:
                 await send_employee_intro_dm(
-                    user_id=user_id,
-                    team_id=team_id,
-                    channel_name=channel_name,
-                    commitment_snippet=text,
+                    user_id=user_id, team_id=team_id,
+                    channel_name=channel_name, commitment_snippet=text,
                     bot_token=bot_token,
                 )
             return
 
-        # ⑤ For short affirmatives ("ok", "sure", "on it") fetch prior channel
-        #    messages so the LLM understands what's being agreed to.
+        # ⑤ For short messages that aren't questions, fetch conversation context.
+        #    Covers any reply pattern ("ok", "sure", "sending now", "on it",
+        #    "absolutely", or anything the person uses to agree to a request).
+        #    We don't hardcode what an affirmative looks like — the LLM decides.
         context = ""
-        stripped_lower = text.strip().lower()
-        word_count = len(text.split())
-        is_affirmative = word_count <= 5 and stripped_lower in SHORT_AFFIRMATIVES
-        if is_affirmative:
+        words = text.split()
+        first_word = words[0].lower().strip("?!") if words else ""
+        _QUESTION_WORDS = {"what", "when", "where", "who", "why", "how",
+                           "is", "are", "was", "were", "did", "does", "do",
+                           "has", "have", "had", "shall", "could", "would", "should"}
+        is_question = text.strip().endswith("?") or first_word in _QUESTION_WORDS
+
+        if len(words) <= 6 and not is_question:
             context = await _fetch_channel_context(channel_id, message_ts, bot_token)
             if context:
-                print(f"[pipeline] affirmative reply — context: {context[:100]!r}")
-            else:
-                # No context → can't determine what was agreed to → skip
-                print(f"[pipeline] affirmative with no context — skipping")
-                return
+                print(f"[pipeline] short reply — context: {context[:80]!r}")
 
         extraction = await extract_commitment(text, sender_name=display_name, conversation_context=context)
         print(f"[pipeline] extraction result: is_commitment={extraction.is_commitment} confidence={extraction.confidence_score:.2f}")
