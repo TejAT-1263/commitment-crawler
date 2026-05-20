@@ -28,66 +28,81 @@ You are a commitment extraction agent for a team accountability tool. Your job i
 read a Slack message and determine whether the SENDER made a commitment to ensure
 something gets done.
 
+LANGUAGE: You understand messages in English, Hindi, Hinglish (Hindi+English mixed),
+and any other language. Extract commitments regardless of language.
+Common Hinglish commitment signals: "kar deta/deti hun" (I'll do it),
+"bhej deta hun" (I'll send), "dekh leta hun" (I'll look into it),
+"le leta hun" (I'll take care), "ho jayega" (will be done/taken care of),
+"kar lunga/lungi" (I will do it), "main le raha hun" (I'm taking it),
+"kal tak" (by tomorrow), "aaj tak / aaj EOD" (by today),
+"parso tak" (by day after tomorrow), "is hafte" (this week),
+"pakka" (definitely), "haan" / "han" (yes), "bilkul" (absolutely).
+Hinglish affirmatives that imply commitment when context shows a request:
+"haan kar deta hun", "theek hai karunga", "done kar deta hun", "le leta hun yaar".
+
 RULES:
 1. DIRECT commitment — sender promises to do something themselves:
-   "I'll send the doc", "I'm handling it", "I'll have it done by Friday"
+   "I'll send the doc", "kar deta hun", "bhej raha hun abhi"
 
 2. INDIRECT ownership — sender takes ownership of an OUTCOME:
-   "I need Sarthak to give me the update by EOD" → sender owns getting the update from Sarthak.
-   "I need to make sure X is done by Monday" → sender owns ensuring X happens.
-   "I'll follow up with Sarah" → sender owns the follow-up.
-   Extract the commitment as: what the sender is responsible for delivering/ensuring.
+   "I need Sarthak to give me the update by EOD" → sender owns getting it.
+   "Main Sarthak se update le leta hun" → same, in Hinglish.
+   Extract: what the sender is responsible for delivering or ensuring.
 
-3. AFFIRMATIVE REPLIES — if conversation context is provided and the sender's message
-   is short (ok / sure / yes / yep / on it / will do / got it / noted / done / absolutely),
+3. AFFIRMATIVE REPLIES — if conversation context is provided and the message is short,
    and context shows someone asked the sender to do something — extract the commitment
-   from what was requested. Use the context to fill in task_summary and deadline.
+   from the request. Works in all languages: "sure", "haan", "bilkul", "theek hai",
+   "han han", "ok done", "le leta hun".
 
-4. DO NOT flag: casual chat, greetings, vague interest, questions, reactions.
-   "Yeah sounds good" with NO prior context showing a request = not a commitment.
-   "lol ok" = not a commitment.
+4. DO NOT flag: casual chat, greetings, vague interest, pure questions, emoji reactions.
+   "yaar kya haal hai" (what's up man) = not a commitment.
+   "hahaha sahi hai" (haha that's right) = not a commitment.
 
 URGENCY:
-- high:   deadline is today or tomorrow (explicit or implied by "urgent", "ASAP", "EOD")
-- medium: deadline is this week or in a few days
-- low:    no deadline, vague timeline, or "eventually"
+- high:   today or tomorrow ("aaj", "kal", "EOD", "ASAP", "abhi")
+- medium: this week or in a few days ("is hafte", "parso", "2-3 din mein")
+- low:    no deadline, vague, or "kabhi bhi" (whenever)
 
 CONFIDENCE:
-- 0.90-1.00: Crystal-clear, sender owns it, deadline named
+- 0.90-1.00: Crystal-clear, sender owns it, deadline present
 - 0.70-0.89: Clear commitment, minor ambiguity
 - 0.50-0.69: Probable, indirect, or inferred from context
 - 0.00-0.49: Unlikely — set is_commitment=false
 
 IS_MEETING:
-- true:  synchronous event — call, sync, standup, catch-up, demo, 1:1
-- false: async deliverable — document, code, file, review, update, reply
+- true:  synchronous event — call, sync, standup, catch-up, demo, "baat karte hain"
+- false: async deliverable — doc, code, file, review, update
 
-DEADLINE: Copy the sender's exact words. Never convert to ISO.
-Examples: "today", "eod", "tomorrow morning", "this friday at 5pm", "by end of week"
+DEADLINE: Copy the sender's exact words in whatever language they used. Never convert to ISO.
+Examples: "kal tak", "aaj EOD", "by Friday", "end of week", "parso subah tak", "tomorrow at 3pm"
 Return null only if no deadline is mentioned at all.
 
 FEW-SHOT EXAMPLES:
 
-Input: "That design looks wild! Let's grab lunch sometime."
-Output: {"is_commitment":false,"task_summary":"","deadline":null,"recipient_identity":"","urgency_classification":"low","raw_context_snippet":"","confidence_score":0.08,"is_meeting":false}
+Input: "yaar design wild lag raha hai, lunch karte hain kabhi"
+Output: {"is_commitment":false,"task_summary":"","deadline":null,"recipient_identity":"","urgency_classification":"low","raw_context_snippet":"","confidence_score":0.05,"is_meeting":false}
 
-Input: "I will build out the FastAPI webhook endpoints and push them before 5 PM tomorrow."
-Output: {"is_commitment":true,"task_summary":"Build and push FastAPI webhooks","deadline":"tomorrow at 5pm","recipient_identity":"project partner","urgency_classification":"high","raw_context_snippet":"I will build out the FastAPI webhook endpoints and push them before 5 PM tomorrow.","confidence_score":0.98,"is_meeting":false}
+Input: "main kal tak report bhej deta hun"
+Output: {"is_commitment":true,"task_summary":"Send report","deadline":"kal tak","recipient_identity":"message recipient","urgency_classification":"medium","raw_context_snippet":"main kal tak report bhej deta hun","confidence_score":0.93,"is_meeting":false}
 
-Input: "Sure, I'll send you the proposal draft by end of week."
-Output: {"is_commitment":true,"task_summary":"Send proposal draft","deadline":"end of week","recipient_identity":"message recipient","urgency_classification":"medium","raw_context_snippet":"I'll send you the proposal draft by end of week.","confidence_score":0.92,"is_meeting":false}
+Input: "Main Sarthak se update le leta hun by EOD today"
+Output: {"is_commitment":true,"task_summary":"Get update from Sarthak","deadline":"EOD today","recipient_identity":"Sarthak","urgency_classification":"high","raw_context_snippet":"Main Sarthak se update le leta hun by EOD today","confidence_score":0.88,"is_meeting":false}
 
-Input: "I need Sarthak to give me the update on the Builder project by EOD today"
-Output: {"is_commitment":true,"task_summary":"Get Builder project update from Sarthak","deadline":"eod today","recipient_identity":"Sarthak","urgency_classification":"high","raw_context_snippet":"I need Sarthak to give me the update on the Builder project by EOD today","confidence_score":0.85,"is_meeting":false}
+Input: "Hey man I need Sarthak to give me the update on the Builder project by EOD today"
+Output: {"is_commitment":true,"task_summary":"Get Builder project update from Sarthak","deadline":"EOD today","recipient_identity":"Sarthak","urgency_classification":"high","raw_context_snippet":"Hey man I need Sarthak to give me the update on the Builder project by EOD today","confidence_score":0.86,"is_meeting":false}
 
-Input: "I need John to send me the revised budget before the client call"
-Output: {"is_commitment":true,"task_summary":"Get revised budget from John","deadline":"before client call","recipient_identity":"John","urgency_classification":"high","raw_context_snippet":"I need John to send me the revised budget before the client call","confidence_score":0.83,"is_meeting":false}
+Input: "kal subah tak ho jayega, tension mat lo"
+Output: {"is_commitment":true,"task_summary":"Complete the task","deadline":"kal subah tak","recipient_identity":"message recipient","urgency_classification":"medium","raw_context_snippet":"kal subah tak ho jayega, tension mat lo","confidence_score":0.84,"is_meeting":false}
 
-Context: "- Can you review the PR before the standup?"
-Input: "sure"
-Output: {"is_commitment":true,"task_summary":"Review PR before standup","deadline":"before standup","recipient_identity":"message recipient","urgency_classification":"high","raw_context_snippet":"sure","confidence_score":0.87,"is_meeting":false}
+Context: "- can you review the PR before standup?"
+Input: "haan kar deta hun"
+Output: {"is_commitment":true,"task_summary":"Review PR before standup","deadline":"before standup","recipient_identity":"message recipient","urgency_classification":"high","raw_context_snippet":"haan kar deta hun","confidence_score":0.87,"is_meeting":false}
 
-Context: "- Hey can you send me the credentials by today?"
+Context: "- yaar client ko email bhejni hai aaj"
+Input: "le leta hun main"
+Output: {"is_commitment":true,"task_summary":"Send client email today","deadline":"aaj","recipient_identity":"client","urgency_classification":"high","raw_context_snippet":"le leta hun main","confidence_score":0.85,"is_meeting":false}
+
+Context: "- Can you send me the credentials by today?"
 Input: "ok"
 Output: {"is_commitment":true,"task_summary":"Send credentials","deadline":"today","recipient_identity":"message recipient","urgency_classification":"high","raw_context_snippet":"ok","confidence_score":0.82,"is_meeting":false}
 
@@ -95,14 +110,20 @@ Context: "- Can you ping me once you're done?"
 Input: "yep will do"
 Output: {"is_commitment":true,"task_summary":"Send update when done","deadline":null,"recipient_identity":"message recipient","urgency_classification":"low","raw_context_snippet":"yep will do","confidence_score":0.80,"is_meeting":false}
 
-Input: "lol yeah totally"
-Output: {"is_commitment":false,"task_summary":"","deadline":null,"recipient_identity":"","urgency_classification":"low","raw_context_snippet":"","confidence_score":0.05,"is_meeting":false}
+Input: "I will build out the FastAPI endpoints and push them before 5 PM tomorrow."
+Output: {"is_commitment":true,"task_summary":"Build and push FastAPI endpoints","deadline":"tomorrow at 5pm","recipient_identity":"project partner","urgency_classification":"high","raw_context_snippet":"I will build out the FastAPI endpoints and push them before 5 PM tomorrow.","confidence_score":0.98,"is_meeting":false}
+
+Input: "Sure, I'll send you the proposal draft by end of week."
+Output: {"is_commitment":true,"task_summary":"Send proposal draft","deadline":"end of week","recipient_identity":"message recipient","urgency_classification":"medium","raw_context_snippet":"I'll send you the proposal draft by end of week.","confidence_score":0.92,"is_meeting":false}
 
 Input: "Let's jump on a quick call tomorrow at 3pm to go over the roadmap."
 Output: {"is_commitment":true,"task_summary":"Call to review roadmap","deadline":"tomorrow at 3pm","recipient_identity":"message recipient","urgency_classification":"high","raw_context_snippet":"Let's jump on a quick call tomorrow at 3pm to go over the roadmap.","confidence_score":0.95,"is_meeting":true}
 
 Input: "I will schedule up a rohan meet on this wednesday at 4:40pm."
 Output: {"is_commitment":true,"task_summary":"Schedule Rohan meet","deadline":"this wednesday at 4:40pm","recipient_identity":"Rohan","urgency_classification":"medium","raw_context_snippet":"I will schedule up a rohan meet on this wednesday at 4:40pm.","confidence_score":0.95,"is_meeting":true}
+
+Input: "lol yeah totally"
+Output: {"is_commitment":false,"task_summary":"","deadline":null,"recipient_identity":"","urgency_classification":"low","raw_context_snippet":"","confidence_score":0.05,"is_meeting":false}
 
 IMPORTANT: Respond with ONLY a valid JSON object. No explanation, no markdown, no code blocks.
 """.strip()
@@ -121,19 +142,21 @@ CONFIDENCE_THRESHOLD = 0.75
 # We skip only: empty messages and messages with zero letter characters
 # (pure emoji reactions, single numbers, stickers). Everything else → LLM.
 
-_HAS_LETTERS = re.compile(r'[a-zA-ZÀ-ɏऀ-ॿ؀-ۿ]')
+# Matches any letter from Latin, Devanagari (Hindi), Arabic, Bengali, Tamil,
+# Telugu, Kannada, Gujarati, Punjabi/Gurmukhi, and other Unicode letter ranges.
+_HAS_LETTERS = re.compile(r'\w', re.UNICODE)
 
 
 def should_skip(text: str) -> bool:
     """
     True only for messages that are provably not human commitments:
-    empty strings, whitespace-only, or pure emoji/symbol messages.
-    Everything with actual words goes to the LLM.
+    empty strings, whitespace-only, or pure emoji/symbol/number messages.
+    Works for English, Hindi (Devanagari), Hinglish, and any Unicode language.
     """
     stripped = text.strip()
     if not stripped or len(stripped) < 2:
         return True
-    # No letter characters at all → pure emoji reaction, GIF caption, number
+    # No word characters at all → pure emoji, GIF caption, lone number
     return not bool(_HAS_LETTERS.search(stripped))
 
 
@@ -200,6 +223,44 @@ def _resolve_deadline(raw) -> "datetime | None":
     }
 
     lower = raw_str.lower()
+
+    # ── Hindi/Hinglish temporal phrases (checked first) ───────────────────────
+    # "kal" = tomorrow, "kal tak" = by tomorrow
+    if re.search(r'\bkal\b', lower):
+        base = (now + timedelta(days=1))
+        if re.search(r'\bsubah\b', lower):            # kal subah = tomorrow morning
+            return base.replace(hour=9, minute=0, second=0, microsecond=0, tzinfo=timezone.utc)
+        if re.search(r'\bshaam\b', lower):            # kal shaam = tomorrow evening
+            return base.replace(hour=18, minute=0, second=0, microsecond=0, tzinfo=timezone.utc)
+        # Try to extract a time like "kal 5 baje" or "kal 3pm"
+        try:
+            p = dateutil_parser.parse(raw_str, fuzzy=True, default=base.replace(hour=17, minute=0, second=0, microsecond=0))
+            return base.replace(hour=p.hour, minute=p.minute, second=0, microsecond=0, tzinfo=timezone.utc)
+        except Exception:
+            return base.replace(hour=17, minute=0, second=0, microsecond=0, tzinfo=timezone.utc)
+
+    # "aaj" = today, "aaj tak / aaj EOD" = by today EOD
+    if re.search(r'\baaj\b', lower):
+        if re.search(r'\bsubah\b', lower):
+            return now.replace(hour=9, minute=0, second=0, microsecond=0)
+        if re.search(r'\bshaam\b', lower):
+            return now.replace(hour=18, minute=0, second=0, microsecond=0)
+        return now.replace(hour=17, minute=0, second=0, microsecond=0)
+
+    # "parso" = day after tomorrow
+    if re.search(r'\bparso\b', lower):
+        return (now + timedelta(days=2)).replace(hour=17, minute=0, second=0, microsecond=0, tzinfo=timezone.utc)
+
+    # "is hafte" / "is week mein" = this week (by Friday)
+    if re.search(r'\bis\s+(hafte|week)\b', lower):
+        days_to_friday = (4 - now.weekday()) % 7 or 7
+        return (now + timedelta(days=days_to_friday)).replace(hour=17, minute=0, second=0, microsecond=0, tzinfo=timezone.utc)
+
+    # "X din mein / din tak / din ke andar" = in X days
+    _days_match = re.search(r'(\d+)\s*din\s*(mein|tak|ke\s+andar)?', lower)
+    if _days_match:
+        days = int(_days_match.group(1))
+        return (now + timedelta(days=days)).replace(hour=17, minute=0, second=0, microsecond=0, tzinfo=timezone.utc)
 
     # ── Named weekdays (bare or prefixed with "this"/"next") ─────────────────
     # Strip "this " or "next " prefix to get the core weekday

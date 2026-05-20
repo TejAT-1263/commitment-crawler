@@ -200,12 +200,10 @@ async def _run_pipeline(
         context = ""
         words = text.split()
         first_word = words[0].lower().strip("?!") if words else ""
-        _QUESTION_WORDS = {"what", "when", "where", "who", "why", "how",
-                           "is", "are", "was", "were", "did", "does", "do",
-                           "has", "have", "had", "shall", "could", "would", "should"}
-        is_question = text.strip().endswith("?") or first_word in _QUESTION_WORDS
-
-        if len(words) <= 6 and not is_question:
+        # For any short message, fetch context and let the LLM decide.
+        # We don't try to classify questions vs affirmatives here —
+        # that's exactly what the LLM is for.
+        if len(words) <= 6:
             context = await _fetch_channel_context(channel_id, message_ts, bot_token)
             if context:
                 print(f"[pipeline] short reply — context: {context[:80]!r}")
