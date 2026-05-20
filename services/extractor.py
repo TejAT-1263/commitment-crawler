@@ -267,7 +267,9 @@ def _resolve_deadline(raw) -> "datetime | None":
             return target.replace(hour=17, minute=0, second=0, microsecond=0, tzinfo=timezone.utc)
 
     # ── Common relative phrases ───────────────────────────────────────────────
-    if lower in ("today", "eod", "end of day", "by eod", "by end of day"):
+    if lower in ("today", "eod", "end of day", "by eod", "by end of day",
+                  "eod today", "by eod today", "today eod", "end of day today",
+                  "by end of day today", "aaj eod", "aaj tak"):
         return now.replace(hour=17, minute=0, second=0, microsecond=0)
 
     if lower in ("tomorrow", "tmrw", "tmr") or lower.startswith(("tomorrow at", "tmrw at", "tmr at")):

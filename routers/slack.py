@@ -211,7 +211,7 @@ async def _run_pipeline(
         extraction = await extract_commitment(text, sender_name=display_name, conversation_context=context)
         print(f"[pipeline] extraction result: is_commitment={extraction.is_commitment} confidence={extraction.confidence_score:.2f}")
 
-        if not extraction.is_commitment or extraction.confidence_score < threshold:
+        if not extraction.is_commitment or extraction.confidence_score < threshold or not extraction.task_summary.strip():
             logfire.info(
                 "No commitment",
                 user=user_id,
