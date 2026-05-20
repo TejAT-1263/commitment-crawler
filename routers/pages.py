@@ -17,6 +17,13 @@ def _page(filename: str):
     return HTMLResponse("<h1>Page not found</h1>", status_code=404)
 
 
+@router.get("/static/logo.svg", include_in_schema=False)
+async def logo():
+    path = os.path.join(STATIC, "logo.svg")
+    if os.path.exists(path):
+        return FileResponse(path, media_type="image/svg+xml")
+    return HTMLResponse("", status_code=404)
+
 @router.get("/privacy",   include_in_schema=False)
 async def privacy():   return _page("privacy.html")
 
