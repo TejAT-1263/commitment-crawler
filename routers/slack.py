@@ -248,11 +248,12 @@ async def slack_events(request: Request, background_tasks: BackgroundTasks):
             channel_id = event.get("channel", "")
             message_ts = event.get("ts", "")
             text       = event.get("text", "")
-            if user_id and text and team_id:
+            if user_id and text.strip() and team_id:
                 background_tasks.add_task(
                     _process_slack_message,
                     team_id=team_id, user_id=user_id,
-                    channel_id=channel_id, message_ts=message_ts, text=text,
+                    channel_id=channel_id, message_ts=message_ts,
+                    text=text[:3000],  # guard against extremely long messages
                 )
 
         elif subtype == "message_changed":
@@ -263,12 +264,13 @@ async def slack_events(request: Request, background_tasks: BackgroundTasks):
             channel_id = event.get("channel", "")
             message_ts = msg.get("ts", "")
             text       = msg.get("text", "")
-            if user_id and text and team_id:
+            if user_id and text.strip() and team_id:
                 print(f"[events] message_changed ts={message_ts} — re-running pipeline")
                 background_tasks.add_task(
                     _process_slack_message,
                     team_id=team_id, user_id=user_id,
-                    channel_id=channel_id, message_ts=message_ts, text=text,
+                    channel_id=channel_id, message_ts=message_ts,
+                    text=text[:3000],
                 )
 
     return Response(status_code=200)
@@ -300,10 +302,10 @@ async def slack_interact(request: Request, background_tasks: BackgroundTasks):
 
     # Map action → response text and DB update to run in background
     ACTION_MAP = {
-        "confirm_commitment": "✅ Got it — your commitment is confirmed. I'll remind you if it's not done.",
-        "dismiss_commitment": "🗑️ Dismissed. I won't track this one.",
-        "mark_completed":     "🏆 Marked complete — great follow-through!",
-        "delay_commitment":   "⏩ Pushed to tomorrow morning. You've got this.",
+        "confirm_commitment": "Confirmed. I'll block time on your calendar and follow up if it's not done.",
+        "dismiss_commitment": "Dismissed. I won't track this one.",
+        "mark_completed":     "Marked complete. Well done.",
+        "delay_commitment":   "Pushed to tomorrow morning. I'll remind you then.",
     }
 
     if action_id not in ACTION_MAP or not record_id:
@@ -468,11 +470,20 @@ async def _handle_confirm(record_id: str, user_id: str, team_id: str, channel_id
 async def _handle_delay(record_id: str, user_id: str, team_id: str) -> None:
     from services.calendar import reschedule_to_tomorrow
     record = await get_commitment(record_id)
-    if record:
-        org = await get_org_by_team_id(team_id)
-        user = await get_user(user_id, org["id"]) if org else None
-        entity_id = user.get("composio_entity_id", "default") if user else "default"
-        await reschedule_to_tomorrow(record, user_id, entity_id=entity_id)
+    if not record:
+        return
+    org = await get_org_by_team_id(team_id)
+    if not org:
+        return
+    user = await get_user(user_id, org["id"])
+    calendar_connected = user.get("calendar_connected") if user else False
+    if not calendar_connected:
+        # Calendar not connected — nothing to reschedule; silently skip
+        print(f"[delay] user={user_id} has no calendar connected, skipping reschedule")
+        return
+    entity_id = user.get("composio_entity_id", "default") if user else "default"
+    bot_token = org.get("bot_token", "")
+    await reschedule_to_tomorrow(record, user_id, entity_id=entity_id, bot_token=bot_token)
 
 
 async def _replace_ephemeral(response_url: str, text: str) -> None:

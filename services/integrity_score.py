@@ -40,16 +40,16 @@ async def send_user_integrity_digest(
 
     if score >= 95:
         headline_emoji = "🏆"
-        headline = f"Outstanding week — {score}% integrity score!"
+        headline = f"Outstanding week — {score}% follow-through."
     elif score >= 80:
-        headline_emoji = "🟢"
-        headline = f"Solid week — {score}% integrity score."
+        headline_emoji = "✅"
+        headline = f"Solid week — {score}% follow-through."
     elif score >= 60:
-        headline_emoji = "🟡"
-        headline = f"Decent week — {score}% integrity score. A few open loops to close."
+        headline_emoji = "⚠️"
+        headline = f"Room to improve — {score}% follow-through this week."
     else:
         headline_emoji = "🔴"
-        headline = f"Rough week — {score}% integrity score. Let's reset."
+        headline = f"Tough week — {score}% follow-through. A fresh start next week."
 
     open_text = ""
     if open_loops:
@@ -83,7 +83,7 @@ async def send_user_integrity_digest(
             "elements": [
                 {
                     "type": "mrkdwn",
-                    "text": "Commitment Crawler AI · Resetting cache for next week. 🔄",
+                    "text": "Commitment Crawler · Delivered every Sunday · Type `/cc status` to see open loops anytime",
                 }
             ],
         },

@@ -1,24 +1,21 @@
 """
 services/notifier.py — Sends one-tap confirmation DMs to the user via Slack.
 
-The "One-Tap" Paradigm from the blueprint:
-  "You told Sarah you'd review the UI components by 6 PM.
-   Tap 👍 to block out 45 minutes on your calendar right now."
-
-We use Slack Block Kit interactive messages so the user can tap 👍 (confirm)
-or 🗑️ (dismiss) without ever leaving Slack.
+Uses Slack Block Kit interactive messages so the user can tap "Block Calendar"
+(confirm) or "Dismiss" without ever leaving Slack.
 """
 import logfire
+from datetime import datetime
+from typing import Optional
 from slack_sdk.web.async_client import AsyncWebClient
 
 from config import settings
 from schemas.commitment import CommitmentExtraction, UrgencyTier
 
-# Urgency → emoji prefix for the notification
-URGENCY_EMOJI = {
-    UrgencyTier.HIGH: "🔴",
-    UrgencyTier.MEDIUM: "🟡",
-    UrgencyTier.LOW: "🟢",
+URGENCY_LABEL = {
+    UrgencyTier.HIGH:   "High urgency",
+    UrgencyTier.MEDIUM: "Medium urgency",
+    UrgencyTier.LOW:    "Low urgency",
 }
 
 
@@ -26,31 +23,48 @@ def _get_slack_client() -> AsyncWebClient:
     return AsyncWebClient(token=settings.slack_bot_token)
 
 
+def _format_deadline(dt: Optional[datetime]) -> str:
+    """
+    Cross-platform deadline formatter — avoids Linux-only %-d / %-I codes.
+    Returns e.g. "Friday, 23 May at 5:00 PM"
+    """
+    if not dt:
+        return ""
+    weekday  = dt.strftime("%A")
+    day      = str(dt.day)               # no leading zero
+    month    = dt.strftime("%b %Y")
+    hour     = str(int(dt.strftime("%I")))  # strip leading zero
+    minute   = dt.strftime("%M")
+    ampm     = dt.strftime("%p")
+    return f"{weekday}, {day} {month} at {hour}:{minute} {ampm}"
+
+
 def _build_confirmation_blocks(
     extraction: CommitmentExtraction,
     record_id: str,
     deadline_str: str,
 ) -> list[dict]:
-    """
-    Build Slack Block Kit JSON for the one-tap confirmation message.
-    record_id is embedded in action values so the webhook knows which
-    commitment to confirm or dismiss.
-    """
-    urgency_emoji = URGENCY_EMOJI.get(extraction.urgency_classification, "⚪")
-    deadline_text = deadline_str if deadline_str else "no fixed deadline"
+    urgency_label = URGENCY_LABEL.get(extraction.urgency_classification, "")
+    deadline_text = deadline_str if deadline_str else "No fixed deadline"
+    recipient     = extraction.recipient_identity or "your contact"
+    snippet       = (extraction.raw_context_snippet or "")[:140]
+
+    # Build the main text — clear, human, useful
+    lines = [f"*{extraction.task_summary}*"]
+    if extraction.recipient_identity:
+        lines.append(f"For: {recipient}")
+    lines.append(f"Deadline: {deadline_text}")
+    if urgency_label:
+        lines.append(f"Priority: {urgency_label}")
+    if snippet:
+        lines.append(f'\n_"{snippet}"_')
 
     return [
         {
             "type": "section",
             "text": {
                 "type": "mrkdwn",
-                "text": (
-                    f"{urgency_emoji} *Commitment detected*\n"
-                    f"*Task:* {extraction.task_summary}\n"
-                    f"*For:* {extraction.recipient_identity or 'your contact'}\n"
-                    f"*Deadline:* {deadline_text}\n"
-                    f"_\"{extraction.raw_context_snippet[:120]}\"_"
-                ),
+                "text": "\n".join(lines),
             },
         },
         {
@@ -58,15 +72,14 @@ def _build_confirmation_blocks(
             "elements": [
                 {
                     "type": "button",
-                    "text": {"type": "plain_text", "text": "👍 Block Calendar"},
+                    "text": {"type": "plain_text", "text": "Block Calendar"},
                     "style": "primary",
                     "action_id": "confirm_commitment",
                     "value": record_id,
                 },
                 {
                     "type": "button",
-                    "text": {"type": "plain_text", "text": "🗑️ Dismiss"},
-                    "style": "danger",
+                    "text": {"type": "plain_text", "text": "Dismiss"},
                     "action_id": "dismiss_commitment",
                     "value": record_id,
                 },
@@ -77,7 +90,7 @@ def _build_confirmation_blocks(
             "elements": [
                 {
                     "type": "mrkdwn",
-                    "text": f"Confidence: {extraction.confidence_score:.0%} · Commitment Crawler AI",
+                    "text": f"Commitment Crawler detected this · Confidence {extraction.confidence_score:.0%}",
                 }
             ],
         },
@@ -89,68 +102,57 @@ async def send_confirmation_dm(
     extraction: CommitmentExtraction,
     record_id: str,
     channel_id: str = "",
-    slack_client: AsyncWebClient | None = None,
+    slack_client: Optional[AsyncWebClient] = None,
 ) -> bool:
     """
     Send a one-tap confirmation to the user.
 
-    When channel_id is provided (standard case), sends an ephemeral message
-    in the channel where the commitment was detected — it appears as an
-    inline popup visible only to this user, with no DM badge or inbox clutter.
+    When channel_id is provided, sends an ephemeral message in the channel
+    where the commitment was detected — visible only to this user, no DM
+    badge, no inbox clutter.
 
     Falls back to a DM if channel_id is not available.
-
-    Args:
-        user_id:      Slack user ID (e.g. "U012AB3CD")
-        extraction:   The structured CommitmentExtraction object
-        record_id:    The Supabase record ID embedded in button action values
-        channel_id:   Channel where commitment was detected (for ephemeral)
-        slack_client: Pre-built client with the org's bot token
-
-    Returns:
-        True if the message was sent successfully, False otherwise.
     """
     client = slack_client or _get_slack_client()
-
-    deadline_str = (
-        extraction.deadline.strftime("%-d %b %Y at %-I:%M %p")
-        if extraction.deadline
-        else ""
-    )
-
+    deadline_str = _format_deadline(extraction.deadline)
     blocks = _build_confirmation_blocks(extraction, record_id, deadline_str)
 
-    print(f"[notifier] sending ephemeral to user={user_id} channel={channel_id or 'DM'} task={extraction.task_summary!r}")
+    fallback_text = f"Commitment detected: {extraction.task_summary}"
+
+    print(f"[notifier] sending to user={user_id} channel={channel_id or 'DM'} task={extraction.task_summary!r}")
     try:
         with logfire.span("send_confirmation_notification", user_id=user_id):
             if channel_id:
-                # Ephemeral: appears inline in the channel, only visible to this user
-                # No DM badge, no inbox item — pops up right where the commitment was made
                 response = await client.chat_postEphemeral(
                     channel=channel_id,
                     user=user_id,
-                    text=f"Commitment detected: {extraction.task_summary}",
+                    text=fallback_text,
                     blocks=blocks,
                 )
             else:
-                # Fallback: DM
                 response = await client.chat_postMessage(
                     channel=user_id,
-                    text=f"Commitment detected: {extraction.task_summary}",
+                    text=fallback_text,
                     blocks=blocks,
                 )
-        print(f"[notifier] notification sent ok={response.get('ok')}")
-        return bool(response.get("ok"))
+        ok = bool(response.get("ok"))
+        print(f"[notifier] sent ok={ok}")
+        return ok
     except Exception as exc:  # noqa: BLE001
-        print(f"[notifier] FAILED to send notification to {user_id}: {type(exc).__name__}: {exc}")
+        print(f"[notifier] FAILED to notify {user_id}: {type(exc).__name__}: {exc}")
         logfire.error("Failed to send notification", user_id=user_id, error=str(exc))
         return False
 
 
-async def send_accountability_followup(user_id: str, record_id: str, task_summary: str, slack_client: AsyncWebClient | None = None) -> bool:
+async def send_accountability_followup(
+    user_id: str,
+    record_id: str,
+    task_summary: str,
+    slack_client: Optional[AsyncWebClient] = None,
+) -> bool:
     """
-    Proactive accountability loop — sent after a calendar block expires.
-    "Your block to send the invoice just ended. Did it get done?"
+    Proactive accountability check-in — sent when a calendar block expires.
+    "Your block just ended. Did you get this done?"
     """
     client = slack_client or _get_slack_client()
     blocks = [
@@ -159,8 +161,9 @@ async def send_accountability_followup(user_id: str, record_id: str, task_summar
             "text": {
                 "type": "mrkdwn",
                 "text": (
-                    f"⏰ *Check-in*\nYour scheduled block for *\"{task_summary}\"* just ended.\n"
-                    "Did you get it done?"
+                    f"*Did you get this done?*\n"
+                    f"Your focus block for *{task_summary}* just ended.\n"
+                    "Mark it complete or push it to tomorrow."
                 ),
             },
         },
@@ -169,26 +172,37 @@ async def send_accountability_followup(user_id: str, record_id: str, task_summar
             "elements": [
                 {
                     "type": "button",
-                    "text": {"type": "plain_text", "text": "✅ Done"},
+                    "text": {"type": "plain_text", "text": "Yes, done"},
                     "style": "primary",
                     "action_id": "mark_completed",
                     "value": record_id,
                 },
                 {
                     "type": "button",
-                    "text": {"type": "plain_text", "text": "⏩ Push to tomorrow"},
+                    "text": {"type": "plain_text", "text": "Push to tomorrow"},
                     "action_id": "delay_commitment",
                     "value": record_id,
                 },
+            ],
+        },
+        {
+            "type": "context",
+            "elements": [
+                {
+                    "type": "mrkdwn",
+                    "text": "Commitment Crawler · Keeping you accountable",
+                }
             ],
         },
     ]
 
     try:
         response = await client.chat_postMessage(
-            channel=user_id, text=f"Check-in: {task_summary}", blocks=blocks
+            channel=user_id,
+            text=f"Did you get this done? — {task_summary}",
+            blocks=blocks,
         )
-        return response["ok"]
+        return bool(response.get("ok"))
     except Exception as exc:  # noqa: BLE001
         logfire.error("Failed to send followup", user_id=user_id, error=str(exc))
         return False

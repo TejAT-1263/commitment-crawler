@@ -4,6 +4,7 @@ services/onboarder.py — All first-contact DM logic.
 Two flows:
   1. Admin welcome DM — sent when an org installs the Slack app
   2. Employee intro DM — sent the first time we detect a new user in a workspace
+  3. Calendar connected DM — sent when a user successfully links Google Calendar
 """
 import logfire
 from slack_sdk.web.async_client import AsyncWebClient
@@ -18,22 +19,29 @@ async def send_admin_welcome_dm(
     admin_user_id: str,
     team_name: str,
     bot_token: str,
+    team_id: str = "",
 ) -> None:
     """
     Sent to the workspace admin immediately after install.
-    Explains the product and links to the dashboard.
+    Explains the product, gives setup instructions, and links the dashboard.
     """
     client = AsyncWebClient(token=bot_token)
+
+    dashboard_url = (
+        f"{settings.app_base_url}/dashboard/{team_id}?token={settings.dashboard_token}"
+        if team_id else settings.app_base_url
+    )
+
     blocks = [
         {
             "type": "section",
             "text": {
                 "type": "mrkdwn",
                 "text": (
-                    f"👋 *Welcome to Commitment Crawler, {team_name}!*\n\n"
-                    "I'm now silently watching your workspace. Every time someone on "
-                    "your team makes a commitment in a message, I'll catch it and help "
-                    "them follow through — no dashboards, no manual entry."
+                    f"*Welcome to Commitment Crawler, {team_name}!*\n\n"
+                    "I'm now active in your workspace. Every time someone on your team "
+                    "makes a commitment in Slack, I'll catch it and send them a private "
+                    "one-tap confirmation — only visible to them, never to the channel."
                 ),
             },
         },
@@ -44,14 +52,15 @@ async def send_admin_welcome_dm(
                 "type": "mrkdwn",
                 "text": (
                     "*Step 1 — Invite me to your channels:*\n"
-                    "I only monitor channels I've been invited to. In each channel you want tracked, type:\n"
+                    "I only monitor channels I've been invited to. Go to each channel "
+                    "you want tracked and type:\n"
                     "`/invite @CommitmentCrawler`\n\n"
-                    "*What happens next:*\n"
-                    "• The moment someone makes a commitment in a monitored channel, they get a private popup — only they see it\n"
-                    "• Employees connect their Google Calendar once — then every confirmed commitment auto-blocks their calendar\n"
-                    "• Every Sunday I send your team their weekly integrity score\n\n"
-                    f"*Your admin dashboard:*\n"
-                    f"`{settings.app_base_url}/dashboard/YOUR_TEAM_ID?token={settings.dashboard_token}`"
+                    "*Step 2 — Your team connects their calendars:*\n"
+                    "Each person connects Google Calendar once (30 seconds). After that, "
+                    "every confirmed commitment auto-blocks focus time for them — no manual entry ever.\n\n"
+                    "*Step 3 — Watch the culture shift:*\n"
+                    "Every Sunday evening your team receives their personal integrity score. "
+                    "You'll see the org-wide view in your admin dashboard."
                 ),
             },
         },
@@ -60,17 +69,23 @@ async def send_admin_welcome_dm(
             "elements": [
                 {
                     "type": "button",
-                    "text": {"type": "plain_text", "text": "📊 Open Dashboard"},
+                    "text": {"type": "plain_text", "text": "Open Dashboard"},
                     "style": "primary",
                     "action_id": "open_dashboard",
-                    "url": f"{settings.app_base_url}/dashboard/{admin_user_id}?token={settings.dashboard_token}",
+                    "url": dashboard_url,
                 },
             ],
         },
         {
             "type": "context",
             "elements": [
-                {"type": "mrkdwn", "text": "Commitment Crawler AI · Personal Integrity Layer"}
+                {
+                    "type": "mrkdwn",
+                    "text": (
+                        "Commitment Crawler · You're the workspace admin. "
+                        "Your team will be onboarded automatically as their first commitment is detected."
+                    ),
+                }
             ],
         },
     ]
@@ -103,7 +118,7 @@ async def send_employee_intro_dm(
     calendar_link = (
         f"{settings.app_base_url}/connect-calendar?user={user_id}&org={team_id}"
     )
-    snippet = commitment_snippet[:100] + "…" if len(commitment_snippet) > 100 else commitment_snippet
+    snippet = commitment_snippet[:120] + "…" if len(commitment_snippet) > 120 else commitment_snippet
 
     blocks = [
         {
@@ -111,12 +126,11 @@ async def send_employee_intro_dm(
             "text": {
                 "type": "mrkdwn",
                 "text": (
-                    f"👋 *Hey! I'm Commitment Crawler.*\n\n"
-                    f"I just caught something you said in *#{channel_name}*:\n"
+                    f"*Hey — I just caught something you said in #{channel_name}:*\n"
                     f"_\"{snippet}\"_\n\n"
-                    "That sounds like a commitment. I help you carry your word — "
-                    "I track promises you make across Slack and automatically block "
-                    "time on your calendar so nothing slips."
+                    "That sounds like a commitment. I'm *Commitment Crawler* — I track "
+                    "promises your team makes in Slack and automatically block time on "
+                    "your calendar so nothing slips through."
                 ),
             },
         },
@@ -126,14 +140,14 @@ async def send_employee_intro_dm(
             "text": {
                 "type": "mrkdwn",
                 "text": (
-                    "*One-time setup (30 seconds):*\n"
-                    "Connect your Google Calendar so I can block focus time for you automatically. "
-                    "You'll never have to do this again."
+                    "*One-time setup — takes 30 seconds:*\n"
+                    "Connect your Google Calendar so I can automatically block focus time "
+                    "for every commitment you confirm. You'll only need to do this once."
                 ),
             },
             "accessory": {
                 "type": "button",
-                "text": {"type": "plain_text", "text": "📅 Connect Google Calendar"},
+                "text": {"type": "plain_text", "text": "Connect Google Calendar"},
                 "style": "primary",
                 "url": calendar_link,
                 "action_id": "connect_calendar",
@@ -145,8 +159,9 @@ async def send_employee_intro_dm(
                 {
                     "type": "mrkdwn",
                     "text": (
-                        "I'll still track this commitment even without calendar access. "
-                        "Connect anytime to unlock automatic scheduling."
+                        "I'll track this commitment even without calendar access. "
+                        "Connect any time to unlock automatic scheduling. "
+                        "Type `/cc help` to see all commands."
                     ),
                 }
             ],
@@ -156,12 +171,59 @@ async def send_employee_intro_dm(
     try:
         await client.chat_postMessage(
             channel=user_id,
-            text="Hey! I'm Commitment Crawler — I just caught a commitment you made.",
+            text="Hey — I caught a commitment you made in Slack.",
             blocks=blocks,
         )
         logfire.info("Employee intro DM sent", user=user_id)
     except Exception as exc:  # noqa: BLE001
         logfire.error("Employee intro DM failed", user=user_id, error=str(exc))
+
+
+# ── Calendar connected DM ─────────────────────────────────────────────────────
+
+async def send_calendar_connected_dm(
+    user_id: str,
+    bot_token: str,
+) -> None:
+    """
+    Sent immediately after a user successfully connects their Google Calendar.
+    Confirms the connection and sets expectations.
+    """
+    client = AsyncWebClient(token=bot_token)
+    blocks = [
+        {
+            "type": "section",
+            "text": {
+                "type": "mrkdwn",
+                "text": (
+                    "*Google Calendar connected!*\n\n"
+                    "From now on, every commitment you confirm in Slack will "
+                    "automatically get a focus block on your calendar — no extra steps.\n\n"
+                    "Any commitments you've already confirmed have been retroactively "
+                    "scheduled as well. You're all set."
+                ),
+            },
+        },
+        {
+            "type": "context",
+            "elements": [
+                {
+                    "type": "mrkdwn",
+                    "text": "Commitment Crawler · Type `/cc status` to see your open commitments.",
+                }
+            ],
+        },
+    ]
+
+    try:
+        await client.chat_postMessage(
+            channel=user_id,
+            text="Your Google Calendar is now connected to Commitment Crawler.",
+            blocks=blocks,
+        )
+        logfire.info("Calendar connected DM sent", user=user_id)
+    except Exception as exc:  # noqa: BLE001
+        logfire.error("Calendar connected DM failed", user=user_id, error=str(exc))
 
 
 async def should_resend_calendar_prompt(last_reminded_at: str | None) -> bool:

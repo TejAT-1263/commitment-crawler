@@ -259,7 +259,9 @@ async def extract_commitment(
     if not message_text or not message_text.strip():
         return CommitmentExtraction(is_commitment=False)
 
-    prompt = f"Sender: {sender_name}\nMessage: {message_text}"
+    # Truncate very long messages to prevent token overflow while keeping key content
+    text_for_llm = message_text[:2000] if len(message_text) > 2000 else message_text
+    prompt = f"Sender: {sender_name}\nMessage: {text_for_llm}"
 
     model_order = [settings.groq_model] + [
         m for m in FALLBACK_MODELS if m != settings.groq_model
@@ -279,7 +281,7 @@ async def extract_commitment(
                     {"role": "user", "content": prompt},
                 ],
                 temperature=0,
-                max_tokens=300,
+                max_tokens=450,
             )
 
             raw_text = response.choices[0].message.content or ""

@@ -22,7 +22,7 @@ from db.client import (
     get_all_org_user_ids,
     get_unblocked_confirmed_commitments,
 )
-from services.onboarder import send_admin_welcome_dm
+from services.onboarder import send_admin_welcome_dm, send_calendar_connected_dm
 
 router = APIRouter(tags=["oauth"])
 
@@ -76,6 +76,7 @@ async def slack_oauth_callback(request: Request):
             admin_user_id=admin_id,
             team_name=team_name,
             bot_token=bot_token,
+            team_id=team_id,
         )
         logfire.info("Org registered", team=team_name, org_id=org_id)
 
@@ -160,6 +161,11 @@ async def connect_calendar_callback(user: str, org: str):
     )
     logfire.info("Calendar connected", user=user, org=org)
 
+    # Notify the user in Slack that their calendar is now connected
+    bot_token = org_record.get("bot_token", "")
+    if bot_token:
+        await send_calendar_connected_dm(user_id=user, bot_token=bot_token)
+
     # Retroactively block any commitments confirmed before calendar was connected
     pending = await get_unblocked_confirmed_commitments(user, org_record["id"])
     if pending:
@@ -201,36 +207,65 @@ async def admin_dashboard(team_id: str, token: str = ""):
 # ── HTML helpers ──────────────────────────────────────────────────────────────
 
 def _success_page(team_name: str) -> str:
-    return f"""<!DOCTYPE html><html><head><title>Commitment Crawler</title>
-<style>body{{font-family:-apple-system,sans-serif;display:flex;align-items:center;
-justify-content:center;min-height:100vh;margin:0;background:#f8fafc;}}
-.card{{background:white;border-radius:16px;padding:48px;text-align:center;
-box-shadow:0 4px 24px rgba(0,0,0,0.08);max-width:440px;}}
-h1{{color:#111;font-size:24px;margin-bottom:12px;}}
-p{{color:#555;font-size:15px;line-height:1.6;}}
-.emoji{{font-size:48px;margin-bottom:16px;}}</style></head>
-<body><div class="card"><div class="emoji">🎉</div>
-<h1>You're all set, {team_name}!</h1>
-<p>Commitment Crawler is now active in your Slack workspace.<br><br>
-Check your DMs — I've sent you a quick setup message.<br>
-Your team will be onboarded automatically as commitments are detected.</p>
+    import html as html_lib
+    safe_name = html_lib.escape(team_name)
+    return f"""<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Commitment Crawler — Installation complete</title>
+<link rel="icon" href="/static/logo.svg" type="image/svg+xml"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet"/>
+<style>
+*{{box-sizing:border-box;margin:0;padding:0}}
+body{{font-family:'Inter',system-ui,sans-serif;background:#05050f;color:#f8fafc;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}}
+.card{{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.09);border-radius:20px;padding:52px 48px;text-align:center;max-width:480px;width:100%;box-shadow:0 40px 80px rgba(0,0,0,.5)}}
+.logo{{width:56px;height:56px;margin:0 auto 24px;display:block}}
+h1{{font-size:1.7rem;font-weight:800;letter-spacing:-.03em;margin-bottom:12px}}
+p{{color:#94a3b8;font-size:.97rem;line-height:1.7;margin-bottom:20px}}
+.steps{{text-align:left;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.07);border-radius:12px;padding:20px 24px;margin:24px 0}}
+.step{{display:flex;gap:12px;margin-bottom:14px;font-size:.9rem;color:#94a3b8}}
+.step:last-child{{margin-bottom:0}}
+.step-num{{width:22px;height:22px;border-radius:50%;background:rgba(99,102,241,.2);border:1px solid rgba(99,102,241,.3);color:#818cf8;font-size:.75rem;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px}}
+.btn{{display:inline-block;background:#6366f1;color:#fff;font-weight:700;font-size:.9rem;padding:11px 24px;border-radius:8px;text-decoration:none;margin-top:8px}}
+</style></head>
+<body><div class="card">
+<img src="/static/logo.svg" alt="" class="logo"/>
+<h1>You're all set, {safe_name}!</h1>
+<p>Commitment Crawler is now active in your workspace. Check your Slack DMs — I've sent you the setup guide.</p>
+<div class="steps">
+  <div class="step"><span class="step-num">1</span><span>Go to each channel you want monitored → type <strong style="color:#f8fafc">/invite @CommitmentCrawler</strong></span></div>
+  <div class="step"><span class="step-num">2</span><span>Ask your team to connect Google Calendar when they first see the bot's DM</span></div>
+  <div class="step"><span class="step-num">3</span><span>Every Sunday your team receives a personal integrity score — and you get the org view</span></div>
+</div>
+<a href="slack://open" class="btn">Back to Slack</a>
 </div></body></html>"""
 
 
 def _calendar_success_page() -> str:
-    return """<!DOCTYPE html><html><head><title>Calendar Connected</title>
-<style>body{font-family:-apple-system,sans-serif;display:flex;align-items:center;
-justify-content:center;min-height:100vh;margin:0;background:#f0fdf4;}
-.card{background:white;border-radius:16px;padding:48px;text-align:center;
-box-shadow:0 4px 24px rgba(0,0,0,0.08);max-width:440px;}
-h1{color:#111;font-size:24px;margin-bottom:12px;}
-p{color:#555;font-size:15px;line-height:1.6;}
-.emoji{font-size:48px;margin-bottom:16px;}</style></head>
-<body><div class="card"><div class="emoji">📅</div>
-<h1>Calendar connected!</h1>
-<p>From now on, every commitment you make in Slack will automatically
-get a calendar block — no effort needed on your part.<br><br>
-You can close this tab and go back to Slack.</p>
+    return """<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Calendar Connected — Commitment Crawler</title>
+<link rel="icon" href="/static/logo.svg" type="image/svg+xml"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Inter',system-ui,sans-serif;background:#05050f;color:#f8fafc;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
+.card{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.09);border-radius:20px;padding:52px 48px;text-align:center;max-width:440px;width:100%;box-shadow:0 40px 80px rgba(0,0,0,.5)}
+.logo{width:56px;height:56px;margin:0 auto 24px;display:block}
+.check{width:56px;height:56px;border-radius:50%;background:rgba(16,185,129,.15);border:1px solid rgba(16,185,129,.3);display:flex;align-items:center;justify-content:center;margin:0 auto 24px}
+h1{font-size:1.7rem;font-weight:800;letter-spacing:-.03em;margin-bottom:12px}
+p{color:#94a3b8;font-size:.97rem;line-height:1.7;margin-bottom:20px}
+.detail{background:rgba(16,185,129,.07);border:1px solid rgba(16,185,129,.18);border-radius:10px;padding:14px 18px;margin:20px 0;font-size:.87rem;color:#6ee7b7;text-align:left}
+.btn{display:inline-block;background:#6366f1;color:#fff;font-weight:700;font-size:.9rem;padding:11px 24px;border-radius:8px;text-decoration:none;margin-top:8px}
+</style></head>
+<body><div class="card">
+<div class="check"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></div>
+<h1>Google Calendar connected!</h1>
+<p>Every commitment you confirm in Slack will now automatically get a focus block on your calendar.</p>
+<div class="detail">
+  Any commitments you've already confirmed have been retroactively scheduled too.<br/>
+  Check your Slack DMs for a confirmation.
+</div>
+<a href="slack://open" class="btn">Back to Slack</a>
 </div></body></html>"""
 
 

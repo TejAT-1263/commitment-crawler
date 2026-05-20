@@ -303,7 +303,7 @@ async def get_expired_unresolved_commitments() -> list[dict]:
             .eq("confirmed", True)
             .eq("completed", False)
             .lt("deadline", cutoff)
-            .is_("calendar_event_id", "not.null")
+            .not_.is_("calendar_event_id", "null")
             .execute()
         )
         return res.data or []
