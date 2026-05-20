@@ -24,41 +24,52 @@ from schemas.commitment import CommitmentExtraction, UrgencyTier
 
 # ── System prompt ──────────────────────────────────────────────────────────────
 SYSTEM_PROMPT = """
-You are a forensic operational compliance agent. Your job is to read a message
-and extract whether the SENDER made a commitment to do something.
+You are a commitment extraction agent for a team accountability tool. Your job is to
+read a Slack message and determine whether the SENDER made a commitment to ensure
+something gets done.
 
 RULES:
-1. Only flag actions the SENDER has taken ownership of completing.
-   Do NOT flag requests or tasks assigned TO the sender by others.
-2. Discard casual, low-intent phrases: "Yeah, let's look into that eventually!"
-3. Flag explicit professional intent: "I'll ping you the link", "I'm on it",
-   "Let me check and update the thread".
-4. Return is_commitment=false for greetings, questions, reactions, vague interest.
+1. DIRECT commitment — sender promises to do something themselves:
+   "I'll send the doc", "I'm handling it", "I'll have it done by Friday"
+
+2. INDIRECT ownership — sender takes ownership of an OUTCOME:
+   "I need Sarthak to give me the update by EOD" → sender owns getting the update from Sarthak.
+   "I need to make sure X is done by Monday" → sender owns ensuring X happens.
+   "I'll follow up with Sarah" → sender owns the follow-up.
+   Extract the commitment as: what the sender is responsible for delivering/ensuring.
+
+3. AFFIRMATIVE REPLIES — if conversation context is provided and the sender's message
+   is short (ok / sure / yes / yep / on it / will do / got it / noted / done / absolutely),
+   and context shows someone asked the sender to do something — extract the commitment
+   from what was requested. Use the context to fill in task_summary and deadline.
+
+4. DO NOT flag: casual chat, greetings, vague interest, questions, reactions.
+   "Yeah sounds good" with NO prior context showing a request = not a commitment.
+   "lol ok" = not a commitment.
 
 URGENCY:
-- high:   deadline is today or tomorrow (explicit or implied)
-- medium: deadline is this week or within a few days
-- low:    no deadline, vague, or "eventually"
+- high:   deadline is today or tomorrow (explicit or implied by "urgent", "ASAP", "EOD")
+- medium: deadline is this week or in a few days
+- low:    no deadline, vague timeline, or "eventually"
 
 CONFIDENCE:
-- 0.90-1.00: Crystal-clear commitment with named recipient and deadline
+- 0.90-1.00: Crystal-clear, sender owns it, deadline named
 - 0.70-0.89: Clear commitment, minor ambiguity
-- 0.50-0.69: Probable but indirect phrasing
-- 0.00-0.49: Unlikely — return is_commitment=false
+- 0.50-0.69: Probable, indirect, or inferred from context
+- 0.00-0.49: Unlikely — set is_commitment=false
 
 IS_MEETING:
-- true:  synchronous real-time interaction — calls, syncs, standups, catch-ups, demos, 1:1s
-- false: async deliverable — sending files, reviewing docs, pushing code, completing tasks
+- true:  synchronous event — call, sync, standup, catch-up, demo, 1:1
+- false: async deliverable — document, code, file, review, update, reply
 
-DEADLINE RULES — very important:
-- Copy the deadline EXACTLY as the sender said it. Do NOT convert to ISO.
-- Examples: "this wednesday at 4:40pm", "tomorrow at 3pm", "friday", "end of week", "next monday morning"
-- Only return null if there is genuinely no deadline mentioned at all.
+DEADLINE: Copy the sender's exact words. Never convert to ISO.
+Examples: "today", "eod", "tomorrow morning", "this friday at 5pm", "by end of week"
+Return null only if no deadline is mentioned at all.
 
 FEW-SHOT EXAMPLES:
 
-Input: "That design looks wild! Let's grab lunch sometime next month."
-Output: {"is_commitment":false,"task_summary":"","deadline":null,"recipient_identity":"","urgency_classification":"low","raw_context_snippet":"","confidence_score":0.12,"is_meeting":false}
+Input: "That design looks wild! Let's grab lunch sometime."
+Output: {"is_commitment":false,"task_summary":"","deadline":null,"recipient_identity":"","urgency_classification":"low","raw_context_snippet":"","confidence_score":0.08,"is_meeting":false}
 
 Input: "I will build out the FastAPI webhook endpoints and push them before 5 PM tomorrow."
 Output: {"is_commitment":true,"task_summary":"Build and push FastAPI webhooks","deadline":"tomorrow at 5pm","recipient_identity":"project partner","urgency_classification":"high","raw_context_snippet":"I will build out the FastAPI webhook endpoints and push them before 5 PM tomorrow.","confidence_score":0.98,"is_meeting":false}
@@ -66,17 +77,32 @@ Output: {"is_commitment":true,"task_summary":"Build and push FastAPI webhooks","
 Input: "Sure, I'll send you the proposal draft by end of week."
 Output: {"is_commitment":true,"task_summary":"Send proposal draft","deadline":"end of week","recipient_identity":"message recipient","urgency_classification":"medium","raw_context_snippet":"I'll send you the proposal draft by end of week.","confidence_score":0.92,"is_meeting":false}
 
+Input: "I need Sarthak to give me the update on the Builder project by EOD today"
+Output: {"is_commitment":true,"task_summary":"Get Builder project update from Sarthak","deadline":"eod today","recipient_identity":"Sarthak","urgency_classification":"high","raw_context_snippet":"I need Sarthak to give me the update on the Builder project by EOD today","confidence_score":0.85,"is_meeting":false}
+
+Input: "I need John to send me the revised budget before the client call"
+Output: {"is_commitment":true,"task_summary":"Get revised budget from John","deadline":"before client call","recipient_identity":"John","urgency_classification":"high","raw_context_snippet":"I need John to send me the revised budget before the client call","confidence_score":0.83,"is_meeting":false}
+
+Context: "- Can you review the PR before the standup?"
+Input: "sure"
+Output: {"is_commitment":true,"task_summary":"Review PR before standup","deadline":"before standup","recipient_identity":"message recipient","urgency_classification":"high","raw_context_snippet":"sure","confidence_score":0.87,"is_meeting":false}
+
+Context: "- Hey can you send me the credentials by today?"
+Input: "ok"
+Output: {"is_commitment":true,"task_summary":"Send credentials","deadline":"today","recipient_identity":"message recipient","urgency_classification":"high","raw_context_snippet":"ok","confidence_score":0.82,"is_meeting":false}
+
+Context: "- Can you ping me once you're done?"
+Input: "yep will do"
+Output: {"is_commitment":true,"task_summary":"Send update when done","deadline":null,"recipient_identity":"message recipient","urgency_classification":"low","raw_context_snippet":"yep will do","confidence_score":0.80,"is_meeting":false}
+
+Input: "lol yeah totally"
+Output: {"is_commitment":false,"task_summary":"","deadline":null,"recipient_identity":"","urgency_classification":"low","raw_context_snippet":"","confidence_score":0.05,"is_meeting":false}
+
 Input: "Let's jump on a quick call tomorrow at 3pm to go over the roadmap."
 Output: {"is_commitment":true,"task_summary":"Call to review roadmap","deadline":"tomorrow at 3pm","recipient_identity":"message recipient","urgency_classification":"high","raw_context_snippet":"Let's jump on a quick call tomorrow at 3pm to go over the roadmap.","confidence_score":0.95,"is_meeting":true}
 
 Input: "I will schedule up a rohan meet on this wednesday at 4:40pm."
 Output: {"is_commitment":true,"task_summary":"Schedule Rohan meet","deadline":"this wednesday at 4:40pm","recipient_identity":"Rohan","urgency_classification":"medium","raw_context_snippet":"I will schedule up a rohan meet on this wednesday at 4:40pm.","confidence_score":0.95,"is_meeting":true}
-
-Input: "Can we sync on Friday? I'll set up the meeting invite."
-Output: {"is_commitment":true,"task_summary":"Set up meeting invite for Friday","deadline":null,"recipient_identity":"message recipient","urgency_classification":"medium","raw_context_snippet":"Can we sync on Friday? I'll set up the meeting invite.","confidence_score":0.93,"is_meeting":true}
-
-Input: "lol yeah totally"
-Output: {"is_commitment":false,"task_summary":"","deadline":null,"recipient_identity":"","urgency_classification":"low","raw_context_snippet":"","confidence_score":0.05,"is_meeting":false}
 
 IMPORTANT: Respond with ONLY a valid JSON object. No explanation, no markdown, no code blocks.
 """.strip()
@@ -249,9 +275,14 @@ def _build_extraction(data: dict) -> CommitmentExtraction:
 async def extract_commitment(
     message_text: str,
     sender_name: str = "the sender",
+    conversation_context: str = "",
 ) -> CommitmentExtraction:
     """
     Parse a raw message and return a structured CommitmentExtraction.
+
+    When conversation_context is provided (recent prior messages), it is
+    prepended so the LLM can understand short affirmative replies like
+    "ok", "sure", "on it".
 
     Tries each model in FALLBACK_MODELS in order. If all fail, returns a
     safe default (is_commitment=False) — never raises.
@@ -259,9 +290,16 @@ async def extract_commitment(
     if not message_text or not message_text.strip():
         return CommitmentExtraction(is_commitment=False)
 
-    # Truncate very long messages to prevent token overflow while keeping key content
     text_for_llm = message_text[:2000] if len(message_text) > 2000 else message_text
-    prompt = f"Sender: {sender_name}\nMessage: {text_for_llm}"
+
+    if conversation_context:
+        prompt = (
+            f"Context (recent messages before this one):\n{conversation_context}\n\n"
+            f"Sender: {sender_name}\n"
+            f"Message: {text_for_llm}"
+        )
+    else:
+        prompt = f"Sender: {sender_name}\nMessage: {text_for_llm}"
 
     model_order = [settings.groq_model] + [
         m for m in FALLBACK_MODELS if m != settings.groq_model

@@ -63,6 +63,35 @@ def _require_valid_signature(request: Request, body: bytes) -> None:
         raise HTTPException(status_code=403, detail="Invalid Slack signature")
 
 
+# ── Conversation context (for short affirmative replies) ──────────────────────
+
+async def _fetch_channel_context(channel_id: str, before_ts: str, bot_token: str, limit: int = 5) -> str:
+    """
+    Fetch the last N human messages before this one.
+    Used to give the LLM context for short replies like 'ok', 'sure', 'on it'.
+    Skips bot messages and empty messages.
+    """
+    if not channel_id or not bot_token:
+        return ""
+    try:
+        client = AsyncWebClient(token=bot_token)
+        resp = await client.conversations_history(
+            channel=channel_id,
+            latest=before_ts,
+            limit=limit,
+            inclusive=False,
+        )
+        lines = []
+        for msg in reversed(resp.get("messages", [])):
+            text = (msg.get("text") or "").strip()
+            if text and not msg.get("bot_id") and not msg.get("subtype"):
+                lines.append(f"- {text}")
+        return "\n".join(lines) if lines else ""
+    except Exception as exc:
+        print(f"[pipeline] context fetch failed: {exc}")
+        return ""
+
+
 # ── Display name resolution ────────────────────────────────────────────────────
 
 async def _resolve_display_name(user_id: str, bot_token: str) -> str:
@@ -151,9 +180,15 @@ async def _run_pipeline(
             await upsert_user(slack_user_id=user_id, org_id=org_id, display_name=display_name)
             user = await get_user(user_id, org_id)
 
-        # ④ Extract commitment
+        # ④ Extract commitment — for short messages fetch prior context so the
+        #    LLM can understand affirmative replies like "ok", "sure", "on it"
         print(f"[pipeline] extracting commitment from: {text[:60]!r}")
-        extraction = await extract_commitment(text, sender_name=display_name)
+        context = ""
+        if len(text.split()) <= 8:
+            context = await _fetch_channel_context(channel_id, message_ts, bot_token)
+            if context:
+                print(f"[pipeline] short message — context fetched ({len(context)} chars)")
+        extraction = await extract_commitment(text, sender_name=display_name, conversation_context=context)
         print(f"[pipeline] extraction result: is_commitment={extraction.is_commitment} confidence={extraction.confidence_score:.2f}")
 
         if not extraction.is_commitment or extraction.confidence_score < threshold:
