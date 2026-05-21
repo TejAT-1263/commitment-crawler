@@ -1,9 +1,12 @@
 """
-routers/pages.py — Serves static HTML pages for legal/info routes.
+routers/pages.py — Static HTML pages.
+
+Public:  /privacy  /terms  /security  /static/logo.svg
+Locked:  /about /changelog → redirect to /
 """
 import os
 from fastapi import APIRouter
-from fastapi.responses import FileResponse, HTMLResponse
+from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
 
 router = APIRouter(tags=["pages"])
 
@@ -24,17 +27,19 @@ async def logo():
         return FileResponse(path, media_type="image/svg+xml")
     return HTMLResponse("", status_code=404)
 
-@router.get("/privacy",   include_in_schema=False)
-async def privacy():   return _page("privacy.html")
+# ── Legal pages — always public ───────────────────────────────────────────────
+@router.get("/privacy",  include_in_schema=False)
+async def privacy():  return _page("privacy.html")
 
-@router.get("/terms",     include_in_schema=False)
-async def terms():     return _page("terms.html")
+@router.get("/terms",    include_in_schema=False)
+async def terms():    return _page("terms.html")
 
+@router.get("/security", include_in_schema=False)
+async def security(): return _page("security.html")
+
+# ── Non-essential — redirect home ─────────────────────────────────────────────
 @router.get("/about",     include_in_schema=False)
-async def about():     return _page("about.html")
-
-@router.get("/security",  include_in_schema=False)
-async def security():  return _page("security.html")
+async def about():     return RedirectResponse("/", status_code=301)
 
 @router.get("/changelog", include_in_schema=False)
-async def changelog(): return _page("changelog.html")
+async def changelog(): return RedirectResponse("/", status_code=301)

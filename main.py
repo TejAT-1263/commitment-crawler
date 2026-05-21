@@ -15,10 +15,11 @@ Multi-tenant:
   Admin dashboard at GET /dashboard/{team_id}
 """
 import logfire
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, RedirectResponse
+from starlette.middleware.base import BaseHTTPMiddleware
 from contextlib import asynccontextmanager
 import os
 
@@ -76,6 +77,18 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+class SecurityHeadersMiddleware(BaseHTTPMiddleware):
+    async def dispatch(self, request: Request, call_next):
+        response = await call_next(request)
+        response.headers["X-Content-Type-Options"]  = "nosniff"
+        response.headers["X-Frame-Options"]          = "DENY"
+        response.headers["X-XSS-Protection"]         = "1; mode=block"
+        response.headers["Referrer-Policy"]           = "strict-origin-when-cross-origin"
+        response.headers["Permissions-Policy"]        = "camera=(), microphone=(), geolocation=()"
+        return response
+
+app.add_middleware(SecurityHeadersMiddleware)
+
 # ── Routers ────────────────────────────────────────────────────────────────────
 app.include_router(health_router)
 app.include_router(pages_router)                              # /privacy, /terms, /about, /security, /changelog
@@ -85,11 +98,15 @@ app.include_router(slack_router,     prefix="/webhooks/slack")    # /events, /in
 app.include_router(whatsapp_router,  prefix="/webhooks/whatsapp") # /events
 app.include_router(gmail_router)                              # /connect-gmail, /connect-gmail/callback
 
-# ── Landing page at root ───────────────────────────────────────────────────────
+# ── Static files + page routing ───────────────────────────────────────────────
 static_dir = os.path.join(os.path.dirname(__file__), "static")
 if os.path.isdir(static_dir):
     app.mount("/static", StaticFiles(directory=static_dir), name="static")
 
     @app.get("/", include_in_schema=False)
-    async def landing_page():
+    async def waitlist_page():
+        return FileResponse(os.path.join(static_dir, "waitlist.html"))
+
+    @app.get("/product", include_in_schema=False)
+    async def full_landing():
         return FileResponse(os.path.join(static_dir, "index.html"))
