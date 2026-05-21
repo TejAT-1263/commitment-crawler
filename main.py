@@ -31,6 +31,7 @@ from routers.gmail import router as gmail_router
 from routers.oauth import router as oauth_router
 from routers.pages import router as pages_router
 from routers.waitlist import router as waitlist_router
+from routers.admin import router as admin_router
 from services.scheduler import start_scheduler, stop_scheduler
 
 
@@ -92,7 +93,8 @@ app.add_middleware(SecurityHeadersMiddleware)
 # ── Routers ────────────────────────────────────────────────────────────────────
 app.include_router(health_router)
 app.include_router(pages_router)                              # /privacy, /terms, /about, /security, /changelog
-app.include_router(waitlist_router)                           # /waitlist
+app.include_router(waitlist_router)                           # /waitlist, /admin/waitlist
+app.include_router(admin_router)                              # /admin
 app.include_router(oauth_router)                              # /oauth/callback, /connect-*, /dashboard
 app.include_router(slack_router,     prefix="/webhooks/slack")    # /events, /interact, /commands
 app.include_router(whatsapp_router,  prefix="/webhooks/whatsapp") # /events
@@ -104,7 +106,12 @@ if os.path.isdir(static_dir):
     app.mount("/static", StaticFiles(directory=static_dir), name="static")
 
     @app.get("/", include_in_schema=False)
-    async def waitlist_page():
+    async def waitlist_page(request: Request):
+        from db.client import log_page_view
+        import asyncio
+        ref = request.headers.get("referer", "")
+        ua  = request.headers.get("user-agent", "")
+        asyncio.create_task(log_page_view("/", ref, ua))
         return FileResponse(os.path.join(static_dir, "waitlist.html"))
 
     @app.get("/product", include_in_schema=False)

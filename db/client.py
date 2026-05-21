@@ -381,6 +381,55 @@ async def get_org_weekly_stats(org_id: str) -> list[dict]:
 #  GMAIL TOKEN helpers
 # ════════════════════════════════════════════════════════════
 
+async def log_page_view(page: str, referrer: str = "", ua: str = "") -> None:
+    """Log a page visit. Fire-and-forget — never raises."""
+    client = _get_client()
+    try:
+        client.table("page_views").insert({
+            "page": page[:200],
+            "referrer": referrer[:500],
+            "ua": ua[:300],
+        }).execute()
+    except Exception:  # noqa: BLE001
+        pass
+
+
+async def get_page_view_stats() -> dict:
+    """Return total views, today, this week, and daily breakdown for last 14 days."""
+    client = _get_client()
+    try:
+        now   = datetime.now(timezone.utc)
+        today = now.replace(hour=0, minute=0, second=0, microsecond=0)
+        week  = now - timedelta(days=7)
+        two_w = now - timedelta(days=14)
+
+        res = client.table("page_views").select("created_at").gte(
+            "created_at", two_w.isoformat()
+        ).execute()
+        rows = res.data or []
+
+        total_res = client.table("page_views").select("id", count="exact").execute()
+        total = total_res.count or 0
+
+        today_count = sum(1 for r in rows if r["created_at"] >= today.isoformat())
+        week_count  = sum(1 for r in rows if r["created_at"] >= week.isoformat())
+
+        # daily breakdown last 14 days
+        daily: dict[str, int] = {}
+        for i in range(14):
+            day = (now - timedelta(days=i)).strftime("%Y-%m-%d")
+            daily[day] = 0
+        for r in rows:
+            day = r["created_at"][:10]
+            if day in daily:
+                daily[day] += 1
+
+        return {"total": total, "today": today_count, "week": week_count, "daily": daily}
+    except Exception as exc:  # noqa: BLE001
+        print(f"[db] get_page_view_stats FAILED: {exc}")
+        return {"total": 0, "today": 0, "week": 0, "daily": {}}
+
+
 async def get_waitlist_signups() -> list[dict]:
     """Fetch all waitlist signups sorted newest first."""
     client = _get_client()
