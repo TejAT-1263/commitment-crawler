@@ -1,24 +1,33 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none">
   <defs>
     <linearGradient id="g" x1="0" y1="0" x2="48" y2="48" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#6366f1"/>
-      <stop offset="60%" stop-color="#7c3aed"/>
+      <stop offset="0%"   stop-color="#6366f1"/>
+      <stop offset="55%"  stop-color="#7c3aed"/>
       <stop offset="100%" stop-color="#8b5cf6"/>
     </linearGradient>
     <linearGradient id="shine" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="rgba(255,255,255,0.18)"/>
+      <stop offset="0%"   stop-color="rgba(255,255,255,0.16)"/>
       <stop offset="100%" stop-color="rgba(255,255,255,0)"/>
     </linearGradient>
   </defs>
-  <!-- Base -->
+
+  <!-- Background tile -->
   <rect width="48" height="48" rx="12" fill="url(#g)"/>
   <!-- Top shine -->
-  <rect width="48" height="24" rx="12" fill="url(#shine)"/>
-  <!-- Chat bubble body -->
-  <path d="M9 11 Q9 9 11 9 L37 9 Q39 9 39 11 L39 29 Q39 31 37 31 L21 31 L13 39 L13 31 L11 31 Q9 31 9 29 Z"
-        fill="rgba(255,255,255,0.15)" stroke="rgba(255,255,255,0.25)" stroke-width="1"/>
-  <!-- Checkmark -->
-  <path d="M17 21 L22 26 L31 16"
-        stroke="white" stroke-width="3" fill="none"
-        stroke-linecap="round" stroke-linejoin="round"/>
+  <rect width="48" height="22" rx="12" fill="url(#shine)"/>
+
+  <!-- Magnifying glass lens -->
+  <circle cx="20" cy="19" r="10"
+    fill="rgba(255,255,255,0.1)"
+    stroke="white" stroke-width="3"/>
+
+  <!-- Handle (bottom-right, 45°) -->
+  <line x1="27" y1="27" x2="38" y2="38"
+    stroke="white" stroke-width="4"
+    stroke-linecap="round"/>
+
+  <!-- Checkmark inside lens — "found a commitment" -->
+  <path d="M14 19.5 L18.5 24 L26.5 13.5"
+    stroke="white" stroke-width="2.8" fill="none"
+    stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
