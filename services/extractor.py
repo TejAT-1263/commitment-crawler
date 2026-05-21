@@ -267,12 +267,24 @@ def _resolve_deadline(raw) -> "datetime | None":
             return target.replace(hour=17, minute=0, second=0, microsecond=0, tzinfo=timezone.utc)
 
     # ── Common relative phrases ───────────────────────────────────────────────
+    if lower in ("now", "right now", "immediately", "asap", "urgently", "right away", "abhi"):
+        return now + timedelta(hours=1)
+
+    if lower in ("tonight", "aaj raat", "aaj raat tak"):
+        return now.replace(hour=21, minute=0, second=0, microsecond=0)
+
     if lower in ("today", "eod", "end of day", "by eod", "by end of day",
                   "eod today", "by eod today", "today eod", "end of day today",
                   "by end of day today", "aaj eod", "aaj tak"):
         return now.replace(hour=17, minute=0, second=0, microsecond=0)
 
-    if lower in ("tomorrow", "tmrw", "tmr") or lower.startswith(("tomorrow at", "tmrw at", "tmr at")):
+    if lower in ("tomorrow morning", "tmrw morning", "tmr morning", "kal subah"):
+        return (now + timedelta(days=1)).replace(hour=9, minute=0, second=0, microsecond=0, tzinfo=timezone.utc)
+
+    if lower in ("tomorrow evening", "tomorrow night", "kal shaam", "kal raat"):
+        return (now + timedelta(days=1)).replace(hour=18, minute=0, second=0, microsecond=0, tzinfo=timezone.utc)
+
+    if lower in ("tomorrow", "tmrw", "tmr") or lower.startswith(("tomorrow at", "tmrw at", "tmr at", "tomorrow morning", "tomorrow evening")):
         base = (now + timedelta(days=1)).replace(hour=17, minute=0, second=0, microsecond=0)
         try:
             parsed_time = dateutil_parser.parse(raw_str, fuzzy=True, default=base)
@@ -377,6 +389,7 @@ async def extract_commitment(
     key_ok = bool(settings.groq_api_key)
     print(f"[extractor] groq_key_loaded={key_ok} key_prefix={settings.groq_api_key[:8]!r} model_order={model_order}")
 
+    print(f"[extractor] prompt_len={len(prompt)} context={'yes' if conversation_context else 'no'}")
     for model_name in model_order:
         try:
             print(f"[extractor] calling model={model_name}")

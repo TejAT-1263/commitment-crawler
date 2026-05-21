@@ -197,12 +197,10 @@ async def _run_pipeline(
         #    Covers any reply pattern ("ok", "sure", "sending now", "on it",
         #    "absolutely", or anything the person uses to agree to a request).
         #    We don't hardcode what an affirmative looks like — the LLM decides.
+        # ⑤ For short messages fetch prior context — the LLM decides if it's
+        #    an affirmative reply to a request or just casual chat.
         context = ""
         words = text.split()
-        first_word = words[0].lower().strip("?!") if words else ""
-        # For any short message, fetch context and let the LLM decide.
-        # We don't try to classify questions vs affirmatives here —
-        # that's exactly what the LLM is for.
         if len(words) <= 6:
             context = await _fetch_channel_context(channel_id, message_ts, bot_token)
             if context:
