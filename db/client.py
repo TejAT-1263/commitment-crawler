@@ -381,6 +381,22 @@ async def get_org_weekly_stats(org_id: str) -> list[dict]:
 #  GMAIL TOKEN helpers
 # ════════════════════════════════════════════════════════════
 
+async def get_waitlist_signups() -> list[dict]:
+    """Fetch all waitlist signups sorted newest first."""
+    client = _get_client()
+    try:
+        res = (
+            client.table("waitlist")
+            .select("email, source, created_at")
+            .order("created_at", desc=True)
+            .execute()
+        )
+        return res.data or []
+    except Exception as exc:  # noqa: BLE001
+        print(f"[db] get_waitlist_signups FAILED: {exc}")
+        return []
+
+
 async def save_waitlist_email(email: str, source: str = "landing") -> bool:
     """Store an email address on the waitlist. Silently ignores duplicates."""
     client = _get_client()
