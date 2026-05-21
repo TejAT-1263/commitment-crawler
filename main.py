@@ -108,5 +108,7 @@ if os.path.isdir(static_dir):
         return FileResponse(os.path.join(static_dir, "waitlist.html"))
 
     @app.get("/product", include_in_schema=False)
-    async def full_landing():
+    async def full_landing(request: Request):
+        if request.query_params.get("token") != settings.dashboard_token:
+            return RedirectResponse("/", status_code=302)
         return FileResponse(os.path.join(static_dir, "index.html"))
