@@ -337,6 +337,26 @@ async def get_weekly_stats(user_id: str, org_id: str) -> dict:
         return {"total": 0, "completed": 0, "open_loops": []}
 
 
+async def delete_user_commitments(user_id: str, org_id: str) -> int:
+    """Delete all commitment records for a user within an org. Returns count deleted."""
+    client = _get_client()
+    try:
+        res = (
+            client.table("commitments")
+            .delete()
+            .eq("user_id", user_id)
+            .eq("org_id", org_id)
+            .execute()
+        )
+        count = len(res.data or [])
+        logfire.info("delete_user_commitments", user=user_id, count=count)
+        return count
+    except Exception as exc:  # noqa: BLE001
+        print(f"[db] delete_user_commitments FAILED user={user_id}: {exc}")
+        logfire.error("delete_user_commitments failed", user=user_id, error=str(exc))
+        return 0
+
+
 async def get_org_weekly_stats(org_id: str) -> list[dict]:
     """All users' weekly stats for the admin dashboard."""
     client = _get_client()
@@ -360,6 +380,21 @@ async def get_org_weekly_stats(org_id: str) -> list[dict]:
 # ════════════════════════════════════════════════════════════
 #  GMAIL TOKEN helpers
 # ════════════════════════════════════════════════════════════
+
+async def save_waitlist_email(email: str, source: str = "landing") -> bool:
+    """Store an email address on the waitlist. Silently ignores duplicates."""
+    client = _get_client()
+    try:
+        client.table("waitlist").upsert(
+            {"email": email, "source": source},
+            on_conflict="email",
+        ).execute()
+        return True
+    except Exception as exc:  # noqa: BLE001
+        print(f"[db] save_waitlist_email FAILED email={email}: {exc}")
+        logfire.error("save_waitlist_email failed", error=str(exc))
+        return False
+
 
 async def save_gmail_token(user_id: str, org_id: str, token_data: dict) -> bool:
     client = _get_client()

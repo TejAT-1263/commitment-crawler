@@ -289,8 +289,8 @@
 <!-- NOTICE -->
 <div class="notice-bar">
   <span class="notice-pulse"></span>
-  <strong>Early Access:</strong> First 50 workspaces get Workspace plan free for 3 months.
-  <a href="#pricing">Claim yours →</a>
+  <strong>Early Access:</strong> First 50 workspaces get Workspace plan free for 3 months. Leave your email below to get notified.
+  <a href="#waitlist">Claim yours →</a>
 </div>
 
 <!-- NAV -->
@@ -688,8 +688,8 @@
   </div>
 </section>
 
-<!-- FINAL CTA -->
-<section class="cta-section">
+<!-- FINAL CTA + WAITLIST -->
+<section class="cta-section" id="waitlist">
   <div class="container">
     <div class="cta-inner">
       <h2>Your team's next commitment<br/><span class="gradient-text">won't slip through the cracks.</span></h2>
@@ -701,7 +701,19 @@
         </a>
         <a href="#pricing" class="btn btn-glass btn-lg">View pricing</a>
       </div>
-      <p style="font-size:.8rem;margin-top:24px;color:var(--text-3)">No credit card required · SOC2 in progress · Cancel any time</p>
+
+      <!-- Waitlist form -->
+      <div style="margin-top:48px;padding-top:40px;border-top:1px solid var(--border)">
+        <p style="font-size:.85rem;font-weight:600;text-transform:uppercase;letter-spacing:.12em;color:var(--text-3);margin-bottom:10px">Not ready yet? Get early access updates</p>
+        <div id="waitlist-form" style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;max-width:480px;margin:0 auto">
+          <input id="waitlist-email" type="email" placeholder="your@email.com" style="flex:1;min-width:200px;padding:12px 18px;border-radius:var(--radius-sm);border:1px solid var(--border);background:rgba(255,255,255,.05);color:var(--text);font-size:.95rem;font-family:inherit;outline:none" />
+          <button id="waitlist-btn" onclick="submitWaitlist()" style="padding:12px 24px;border-radius:var(--radius-sm);background:linear-gradient(135deg,var(--primary),var(--violet));color:#fff;font-size:.95rem;font-weight:700;border:none;cursor:pointer;white-space:nowrap">Join waitlist</button>
+        </div>
+        <div id="waitlist-msg" style="margin-top:12px;font-size:.88rem;min-height:22px;color:var(--text-2)"></div>
+        <p style="font-size:.75rem;margin-top:16px;color:var(--text-3)">No spam. No credit card. We'll only email when something meaningful ships.</p>
+      </div>
+
+      <p style="font-size:.8rem;margin-top:32px;color:var(--text-3)">No credit card required · Privacy first · Cancel any time</p>
     </div>
   </div>
 </section>
@@ -747,6 +759,48 @@ const APP_URL = window.location.origin;
 const SCOPE = 'app_mentions:read,channels:history,channels:read,chat:write,groups:history,groups:read,im:history,im:read,im:write,mpim:history,mpim:read,mpim:write,users:read,commands';
 const SLACK_URL = `https://slack.com/oauth/v2/authorize?client_id=11147026449858.11140665275235&scope=${SCOPE}&redirect_uri=${encodeURIComponent(APP_URL+'/oauth/callback')}`;
 ['nav-cta','hero-cta','cta-main','price-free'].forEach(id=>{const e=document.getElementById(id);if(e)e.href=SLACK_URL});
+
+// ── WAITLIST ──
+async function submitWaitlist() {
+  const input = document.getElementById('waitlist-email');
+  const msg   = document.getElementById('waitlist-msg');
+  const btn   = document.getElementById('waitlist-btn');
+  const email = (input.value || '').trim();
+  if (!email || !email.includes('@')) {
+    msg.style.color = '#f87171';
+    msg.textContent = 'Please enter a valid email address.';
+    return;
+  }
+  btn.disabled = true;
+  btn.textContent = 'Joining...';
+  try {
+    const res = await fetch('/waitlist', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({email, source: 'landing'}),
+    });
+    const data = await res.json();
+    if (res.ok) {
+      msg.style.color = '#34d399';
+      msg.textContent = "You're on the list. We'll be in touch soon.";
+      input.value = '';
+      btn.textContent = 'Joined!';
+    } else {
+      msg.style.color = '#f87171';
+      msg.textContent = data.error || 'Something went wrong. Try again.';
+      btn.disabled = false;
+      btn.textContent = 'Join waitlist';
+    }
+  } catch(e) {
+    msg.style.color = '#f87171';
+    msg.textContent = 'Network error. Please try again.';
+    btn.disabled = false;
+    btn.textContent = 'Join waitlist';
+  }
+}
+document.getElementById('waitlist-email')?.addEventListener('keydown', e => {
+  if (e.key === 'Enter') submitWaitlist();
+});
 
 // ── SPOTLIGHT + DOT CURSOR ──
 const spotlight = document.getElementById('spotlight');

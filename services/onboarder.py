@@ -76,6 +76,22 @@ async def send_admin_welcome_dm(
                 },
             ],
         },
+        {"type": "divider"},
+        {
+            "type": "section",
+            "text": {
+                "type": "mrkdwn",
+                "text": (
+                    "*Privacy — what we do and don't do with your data:*\n"
+                    "• I only see messages in channels I've been explicitly invited to\n"
+                    "• Messages are analyzed by Groq AI (groq.com) — Groq does not train on customer data\n"
+                    "• I store the commitment *summary* only — not your team's full message content\n"
+                    "• Every workspace's data is fully isolated — nothing is shared between organizations\n"
+                    "• Any user can delete their data with `/cc delete`\n"
+                    f"• Full privacy policy: {settings.app_base_url}/privacy"
+                ),
+            },
+        },
         {
             "type": "context",
             "elements": [
@@ -153,15 +169,17 @@ async def send_employee_intro_dm(
                 "action_id": "connect_calendar",
             },
         },
+        {"type": "divider"},
         {
             "type": "context",
             "elements": [
                 {
                     "type": "mrkdwn",
                     "text": (
-                        "I'll track this commitment even without calendar access. "
-                        "Connect any time to unlock automatic scheduling. "
-                        "Type `/cc help` to see all commands."
+                        "*Your privacy:* I only see channels I've been invited to. "
+                        "I store commitment summaries only — not your full messages. "
+                        "Your data never leaves your workspace's isolated storage. "
+                        "Type `/cc privacy` for full details or `/cc delete` to remove your data."
                     ),
                 }
             ],

@@ -36,6 +36,7 @@ from db.client import (
     get_weekly_stats,
     get_open_commitments_for_user,
     insert_commitment,
+    delete_user_commitments,
 )
 from schemas.commitment import CommitmentRecord
 
@@ -473,8 +474,43 @@ async def slack_commands(request: Request):
                 "• `/cc status` — view your open commitments\n"
                 "• `/cc week` — see your weekly integrity score\n"
                 "• `/cc connect` — connect your Google Calendar\n"
+                "• `/cc privacy` — see exactly what data we store\n"
+                "• `/cc delete` — permanently delete all your data\n"
                 "• `/cc help` — show this message\n\n"
                 "Everything else happens automatically in the channel."
+            ),
+        }
+
+    elif text == "privacy":
+        return {
+            "response_type": "ephemeral",
+            "text": (
+                "*Your privacy with Commitment Crawler:*\n\n"
+                "• I only see messages in channels I've been explicitly invited to\n"
+                "• Messages are analyzed by Groq AI (groq.com) — Groq does not train on API data\n"
+                "• I store the commitment *summary* only — not your full message text\n"
+                "• Your data is isolated to this workspace — never shared with other organizations\n"
+                "• You can delete all your data at any time with `/cc delete`\n"
+                f"• Full privacy policy: {settings.app_base_url}/privacy"
+            ),
+        }
+
+    elif text in ("delete", "delete confirm"):
+        if text == "delete":
+            return {
+                "response_type": "ephemeral",
+                "text": (
+                    "⚠️ *This will permanently delete all your commitment records from Commitment Crawler.*\n"
+                    "This cannot be undone.\n\n"
+                    "Type `/cc delete confirm` to proceed, or ignore this to cancel."
+                ),
+            }
+        count = await delete_user_commitments(user_id, org_id)
+        return {
+            "response_type": "ephemeral",
+            "text": (
+                f"✅ Done. {count} commitment record(s) deleted. "
+                "All your data has been removed from Commitment Crawler."
             ),
         }
 
