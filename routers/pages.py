@@ -27,6 +27,14 @@ async def logo():
         return FileResponse(path, media_type="image/svg+xml")
     return HTMLResponse("", status_code=404)
 
+@router.get("/sitemap.xml", include_in_schema=False)
+async def sitemap():
+    return FileResponse(os.path.join(STATIC, "sitemap.xml"), media_type="application/xml")
+
+@router.get("/robots.txt", include_in_schema=False)
+async def robots():
+    return FileResponse(os.path.join(STATIC, "robots.txt"), media_type="text/plain")
+
 # ── Legal pages — always public ───────────────────────────────────────────────
 @router.get("/privacy",  include_in_schema=False)
 async def privacy():  return _page("privacy.html")

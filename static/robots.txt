@@ -1,0 +1,13 @@
+User-agent: *
+Allow: /
+
+Disallow: /admin
+Disallow: /admin/
+Disallow: /dashboard/
+Disallow: /webhooks/
+Disallow: /oauth/
+Disallow: /connect-calendar
+Disallow: /connect-gmail
+Disallow: /product
+
+Sitemap: https://www.commitmentcrawler.com/sitemap.xml
