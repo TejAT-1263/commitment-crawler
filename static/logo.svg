@@ -1,50 +1,79 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none">
   <defs>
-    <!-- Main background gradient -->
+
+    <!-- Background: deep slate → indigo → violet -->
     <linearGradient id="bg" x1="0" y1="0" x2="48" y2="48" gradientUnits="userSpaceOnUse">
-      <stop offset="0%"   stop-color="#6366f1"/>
-      <stop offset="50%"  stop-color="#7c3aed"/>
-      <stop offset="100%" stop-color="#8b5cf6"/>
+      <stop offset="0%"   stop-color="#1e1b4b"/>
+      <stop offset="45%"  stop-color="#4f46e5"/>
+      <stop offset="100%" stop-color="#7c3aed"/>
     </linearGradient>
-    <!-- Scan sector fill gradient -->
-    <linearGradient id="sector" x1="24" y1="24" x2="38" y2="10" gradientUnits="userSpaceOnUse">
-      <stop offset="0%"   stop-color="rgba(255,255,255,0.22)"/>
+
+    <!-- Connection lines: indigo → mint -->
+    <linearGradient id="line1" x1="10" y1="30" x2="20" y2="38" gradientUnits="userSpaceOnUse">
+      <stop offset="0%"   stop-color="#818cf8"/>
+      <stop offset="100%" stop-color="#34d399"/>
+    </linearGradient>
+    <linearGradient id="line2" x1="20" y1="38" x2="38" y2="14" gradientUnits="userSpaceOnUse">
+      <stop offset="0%"   stop-color="#34d399"/>
+      <stop offset="100%" stop-color="#6ee7b7"/>
+    </linearGradient>
+
+    <!-- Mint glow filter for success node -->
+    <filter id="glow" x="-80%" y="-80%" width="260%" height="260%">
+      <feGaussianBlur stdDeviation="1.8" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+
+    <!-- Top shine -->
+    <linearGradient id="shine" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%"   stop-color="rgba(255,255,255,0.13)"/>
       <stop offset="100%" stop-color="rgba(255,255,255,0)"/>
     </linearGradient>
-    <!-- Top-shine overlay -->
-    <linearGradient id="shine" x1="0" y1="0" x2="0" y2="48" gradientUnits="userSpaceOnUse">
-      <stop offset="0%"   stop-color="rgba(255,255,255,0.14)"/>
-      <stop offset="45%"  stop-color="rgba(255,255,255,0)"/>
-    </linearGradient>
+
   </defs>
 
-  <!-- Background -->
-  <rect width="48" height="48" rx="12" fill="url(#bg)"/>
-  <rect width="48" height="48" rx="12" fill="url(#shine)"/>
+  <!-- Background tile -->
+  <rect width="48" height="48" rx="11" fill="url(#bg)"/>
+  <!-- Top shine -->
+  <rect width="48" height="26" rx="11" fill="url(#shine)"/>
+  <!-- Subtle inner vignette -->
+  <rect width="48" height="48" rx="11" fill="rgba(0,0,0,0.12)"/>
 
-  <!-- Radar screen: outer ring (full circle, thin) -->
-  <circle cx="24" cy="24" r="14"
-    stroke="rgba(255,255,255,0.25)" stroke-width="1.5"/>
+  <!--
+    Three nodes forming a checkmark ✓
+    Node A (11, 30)  — left,  source message
+    Node B (20, 38)  — apex, connection point
+    Node C (38, 14)  — top-right, commitment detected
+  -->
 
-  <!-- Radar screen: inner ring (full circle, thinner) -->
-  <circle cx="24" cy="24" r="8"
-    stroke="rgba(255,255,255,0.18)" stroke-width="1.5"/>
+  <!-- Connection A → B (first stroke of checkmark) -->
+  <line x1="11" y1="30" x2="20" y2="38"
+    stroke="url(#line1)" stroke-width="3.2"
+    stroke-linecap="round"/>
 
-  <!-- Scan sector fill (pie slice from center → 0° → −45°) -->
-  <!-- At 0°:   end=(38,24)    At -45°: end=(33.9,14.1)≈(34,14) -->
-  <path d="M 24 24 L 38 24 A 14 14 0 0 0 34 14 Z"
-    fill="url(#sector)"/>
+  <!-- Connection B → C (second stroke, longer) -->
+  <line x1="20" y1="38" x2="38" y2="14"
+    stroke="url(#line2)" stroke-width="3.2"
+    stroke-linecap="round"/>
 
-  <!-- Sweep line (center to detected point at -45°) -->
-  <line x1="24" y1="24" x2="34" y2="14"
-    stroke="white" stroke-width="2.5" stroke-linecap="round"/>
+  <!-- Node A — source (indigo, medium) -->
+  <circle cx="11" cy="30" r="4"
+    fill="#4f46e5" stroke="rgba(255,255,255,0.6)" stroke-width="1.5"/>
 
-  <!-- Center origin dot -->
-  <circle cx="24" cy="24" r="2" fill="rgba(255,255,255,0.7)"/>
+  <!-- Node B — apex (white, slightly larger — the "pivot" point) -->
+  <circle cx="20" cy="38" r="4.2"
+    fill="white" stroke="rgba(129,140,248,0.5)" stroke-width="1"/>
 
-  <!-- Commitment detected — bright blip at end of sweep -->
-  <circle cx="34" cy="14" r="3.2" fill="white"/>
-  <!-- Subtle pulse ring around the blip -->
-  <circle cx="34" cy="14" r="5"
-    stroke="rgba(255,255,255,0.35)" stroke-width="1.2" fill="none"/>
+  <!-- Node C — commitment detected (mint, brightest) -->
+  <!-- Outer pulse ring -->
+  <circle cx="38" cy="14" r="7.5"
+    fill="none" stroke="rgba(52,211,153,0.2)" stroke-width="1.2"/>
+  <!-- Inner ring -->
+  <circle cx="38" cy="14" r="5.5"
+    fill="none" stroke="rgba(52,211,153,0.35)" stroke-width="1"/>
+  <!-- Core dot -->
+  <circle cx="38" cy="14" r="4"
+    fill="#10b981" stroke="rgba(255,255,255,0.7)" stroke-width="1.5"
+    filter="url(#glow)"/>
+
 </svg>
