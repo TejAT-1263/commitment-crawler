@@ -394,6 +394,51 @@ async def log_page_view(page: str, referrer: str = "", ua: str = "") -> None:
         pass
 
 
+async def get_referrer_breakdown() -> list[dict]:
+    """Top referrers from page_views, grouped and counted."""
+    client = _get_client()
+    try:
+        res = client.table("page_views").select("referrer").execute()
+        rows = res.data or []
+        counts: dict[str, int] = {}
+        for r in rows:
+            ref = r.get("referrer") or ""
+            if not ref:
+                label = "Direct / unknown"
+            elif "reddit.com" in ref:
+                label = "Reddit"
+            elif "linkedin.com" in ref:
+                label = "LinkedIn"
+            elif "twitter.com" in ref or "t.co" in ref or "x.com" in ref:
+                label = "Twitter / X"
+            elif "google.com" in ref:
+                label = "Google"
+            elif "whatsapp" in ref:
+                label = "WhatsApp"
+            elif "instagram" in ref:
+                label = "Instagram"
+            elif "producthunt.com" in ref:
+                label = "Product Hunt"
+            elif "indiehackers.com" in ref:
+                label = "IndieHackers"
+            elif "news.ycombinator.com" in ref:
+                label = "Hacker News"
+            else:
+                # strip to domain only
+                import re
+                m = re.search(r"https?://([^/]+)", ref)
+                label = m.group(1) if m else ref[:40]
+            counts[label] = counts.get(label, 0) + 1
+        return sorted(
+            [{"source": k, "count": v} for k, v in counts.items()],
+            key=lambda x: x["count"],
+            reverse=True,
+        )[:10]
+    except Exception as exc:  # noqa: BLE001
+        print(f"[db] get_referrer_breakdown FAILED: {exc}")
+        return []
+
+
 async def get_page_view_stats() -> dict:
     """Return total views, today, this week, and daily breakdown for last 14 days."""
     client = _get_client()

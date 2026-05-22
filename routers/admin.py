@@ -7,7 +7,7 @@ from datetime import datetime, timezone, timedelta
 from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse
 
-from db.client import get_page_view_stats, get_waitlist_signups
+from db.client import get_page_view_stats, get_waitlist_signups, get_referrer_breakdown
 from config import settings
 
 router = APIRouter()
@@ -19,8 +19,9 @@ async def admin_dashboard(request: Request):
     if token != settings.dashboard_token:
         return HTMLResponse("<h1>401 Unauthorized</h1>", status_code=401)
 
-    stats   = await get_page_view_stats()
-    signups = await get_waitlist_signups()
+    stats    = await get_page_view_stats()
+    signups  = await get_waitlist_signups()
+    referrers = await get_referrer_breakdown()
 
     total_views = stats["total"]
     today_views = stats["today"]
@@ -187,6 +188,42 @@ tr:hover .td{{background:rgba(255,255,255,.015)}}
       f'<div class="source-pill"><strong>{v}</strong>{k} signups</div>'
       for k, v in src_counts.items()
   ) + '</div>' if src_counts else ''}
+
+  <hr class="divider"/>
+
+  <!-- Traffic sources -->
+  <div class="table-card" style="margin-bottom:24px">
+    <div class="table-head">
+      <span>Where your traffic came from</span>
+      <span class="count">{total_views} total views</span>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>Source</th>
+          <th>Visits</th>
+          <th>Share</th>
+        </tr>
+      </thead>
+      <tbody>
+        {''.join(
+          f'<tr>'
+          f'<td class="td">{r["source"]}</td>'
+          f'<td class="td"><strong style="color:#818cf8">{r["count"]}</strong></td>'
+          f'<td class="td tgray">'
+          f'<div style="display:flex;align-items:center;gap:8px">'
+          f'<div style="width:80px;height:5px;background:rgba(255,255,255,.06);border-radius:3px">'
+          f'<div style="width:{int(r["count"]/total_views*100) if total_views else 0}%;height:100%;background:#6366f1;border-radius:3px"></div>'
+          f'</div>'
+          f'{int(r["count"]/total_views*100) if total_views else 0}%'
+          f'</div>'
+          f'</td>'
+          f'</tr>'
+          for r in referrers
+        ) if referrers else '<tr><td class="td" colspan="3" style="text-align:center;color:#475569">No traffic data yet.</td></tr>'}
+      </tbody>
+    </table>
+  </div>
 
   <hr class="divider"/>
 
