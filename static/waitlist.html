@@ -7,8 +7,8 @@
 <meta name="description" content="AI that catches every commitment your team makes in Slack before it disappears. Automatic. Private. Zero setup."/>
 <meta property="og:title" content="That 'I'll handle it' from Thursday? Nobody followed up."/>
 <meta property="og:description" content="Commitment Crawler catches every promise your team makes in Slack before it gets buried. Join the waitlist."/>
-<link rel="icon" href="/static/logo.svg" type="image/svg+xml"/>
-<link rel="apple-touch-icon" href="/static/logo.svg"/>
+<link rel="icon" href="/static/logo-full.png" type="image/png"/>
+<link rel="apple-touch-icon" href="/static/logo-full.png"/>
 <meta name="theme-color" content="#6366f1"/>
 <meta name="twitter:card" content="summary"/>
 <meta name="twitter:title" content="CommitmentCrawler — AI accountability for Slack"/>
@@ -48,12 +48,9 @@ section{padding:112px 0}
 
 /* ── NAV ── */
 nav{position:fixed;top:0;left:0;right:0;z-index:100;padding:0 48px;height:68px;display:flex;align-items:center;justify-content:space-between;background:rgba(5,5,15,.85);backdrop-filter:blur(24px) saturate(200%);border-bottom:1px solid rgba(255,255,255,.07)}
-.nav-logo{display:flex;align-items:center;gap:12px;text-decoration:none;color:var(--text)}
-.nav-logo-mark{width:36px;height:36px;border-radius:10px;overflow:hidden;box-shadow:0 0 0 1px rgba(99,102,241,.3),0 4px 20px rgba(99,102,241,.35),0 0 40px rgba(99,102,241,.15);flex-shrink:0}
-.nav-logo-mark img{width:36px;height:36px;display:block}
-.nav-brand{display:flex;flex-direction:column;gap:1px}
-.nav-brand-name{font-size:.95rem;font-weight:800;letter-spacing:-.02em;color:var(--text);line-height:1}
-.nav-brand-tag{font-size:.6rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--primary-l);line-height:1}
+.nav-logo{text-decoration:none;display:flex;align-items:center}
+.nav-logo-full{background:#fff;border-radius:10px;padding:5px 14px 5px 10px;display:flex;align-items:center;box-shadow:0 2px 16px rgba(0,0,0,.35),0 0 0 1px rgba(255,255,255,.08)}
+.nav-logo-full img{height:38px;width:auto;display:block}
 .nav-right{display:flex;align-items:center;gap:12px}
 .nav-status{display:flex;align-items:center;gap:6px;font-size:.75rem;font-weight:600;color:var(--text-3);padding:5px 12px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07);border-radius:100px}
 .nav-status-dot{width:6px;height:6px;border-radius:50%;background:var(--emerald);box-shadow:0 0 6px rgba(16,185,129,.7);animation:blink 2s infinite}
@@ -266,10 +263,8 @@ footer{padding:32px 0;border-top:1px solid var(--border)}
 <!-- NAV -->
 <nav id="navbar">
   <a class="nav-logo" href="/">
-    <div class="nav-logo-mark"><img src="/static/logo.svg" alt="Commitment Crawler"/></div>
-    <div class="nav-brand">
-      <span class="nav-brand-name">Commitment Crawler</span>
-      <span class="nav-brand-tag">AI for Slack teams</span>
+    <div class="nav-logo-full">
+      <img src="/static/logo-full.png" alt="Commitment Crawler"/>
     </div>
   </a>
   <div class="nav-right">
@@ -512,7 +507,7 @@ footer{padding:32px 0;border-top:1px solid var(--border)}
 <footer>
   <div class="container">
     <div class="foot-inner">
-      <a class="foot-logo" href="/"><img src="/static/logo.svg" alt=""/>CommitmentCrawler</a>
+      <a class="foot-logo" href="/"><img src="/static/logo-full.png" alt="Commitment Crawler" style="width:auto;height:28px;border-radius:5px"/></a>
       <div class="foot-links"><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/security">Security</a></div>
     </div>
     <p class="foot-copy">© 2026 Commitment Crawler AI · Built for teams that keep their word.</p>
