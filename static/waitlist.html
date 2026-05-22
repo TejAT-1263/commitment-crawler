@@ -48,9 +48,13 @@ section{padding:112px 0}
 
 /* ── NAV ── */
 nav{position:fixed;top:0;left:0;right:0;z-index:100;padding:0 48px;height:68px;display:flex;align-items:center;justify-content:space-between;background:rgba(5,5,15,.85);backdrop-filter:blur(24px) saturate(200%);border-bottom:1px solid rgba(255,255,255,.07)}
-.nav-logo{text-decoration:none;display:flex;align-items:center}
-.nav-logo-full{background:#fff;border-radius:10px;padding:5px 14px 5px 10px;display:flex;align-items:center;box-shadow:0 2px 16px rgba(0,0,0,.35),0 0 0 1px rgba(255,255,255,.08)}
-.nav-logo-full img{height:38px;width:auto;display:block}
+.nav-logo{text-decoration:none;display:flex;align-items:center;gap:10px;color:var(--text)}
+.nav-logo-icon{width:36px;height:36px;border-radius:10px;overflow:hidden;flex-shrink:0;box-shadow:0 0 0 1px rgba(139,92,246,.3),0 4px 16px rgba(99,102,241,.3)}
+.nav-logo-icon img{width:36px;height:36px;display:block;object-fit:cover}
+.nav-logo-text{display:flex;flex-direction:column;gap:1px}
+.nav-logo-name{font-size:.95rem;font-weight:800;letter-spacing:-.02em;color:#f8fafc;line-height:1}
+.nav-logo-sub{font-size:.58rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#818cf8;line-height:1}
+@media(max-width:480px){.nav-logo-text{display:none}}
 .nav-right{display:flex;align-items:center;gap:12px}
 .nav-status{display:flex;align-items:center;gap:6px;font-size:.75rem;font-weight:600;color:var(--text-3);padding:5px 12px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07);border-radius:100px}
 .nav-status-dot{width:6px;height:6px;border-radius:50%;background:var(--emerald);box-shadow:0 0 6px rgba(16,185,129,.7);animation:blink 2s infinite}
@@ -263,8 +267,10 @@ footer{padding:32px 0;border-top:1px solid var(--border)}
 <!-- NAV -->
 <nav id="navbar">
   <a class="nav-logo" href="/">
-    <div class="nav-logo-full">
-      <img src="/static/logo-full.png" alt="Commitment Crawler"/>
+    <div class="nav-logo-icon"><img src="/static/logo-icon.png" alt="Commitment Crawler"/></div>
+    <div class="nav-logo-text">
+      <span class="nav-logo-name">Commitment Crawler</span>
+      <span class="nav-logo-sub">AI for Slack teams</span>
     </div>
   </a>
   <div class="nav-right">
