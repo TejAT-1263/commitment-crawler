@@ -37,6 +37,13 @@ async def terms():    return _page("terms.html")
 @router.get("/security", include_in_schema=False)
 async def security(): return _page("security.html")
 
+# ── SEO / comparison pages ────────────────────────────────────────────────────
+@router.get("/vs-slack-reminders", include_in_schema=False)
+async def vs_slack(): return _page("vs-slack-reminders.html")
+
+@router.get("/slack-promises-disappear", include_in_schema=False)
+async def slack_promises(): return _page("slack-promises-disappear.html")
+
 # ── Non-essential — redirect home ─────────────────────────────────────────────
 @router.get("/about",     include_in_schema=False)
 async def about():     return RedirectResponse("/", status_code=301)

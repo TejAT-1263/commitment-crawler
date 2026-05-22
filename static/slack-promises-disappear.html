@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Why Slack promises keep disappearing (and how to stop it)</title>
+<meta name="description" content="Your team makes 20-30 commitment-type messages in Slack every day. Most never get followed up on. Here's why it happens and how to fix it."/>
+<meta property="og:title" content="Why Slack promises keep disappearing (and how to stop it)"/>
+<meta property="og:description" content="Less than 40% of team commitments made in Slack get natural follow-up. Here's the structural reason — and the fix."/>
+<link rel="canonical" href="https://www.commitmentcrawler.com/slack-promises-disappear"/>
+<link rel="icon" href="/static/logo.svg" type="image/svg+xml"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#05050f;--primary:#6366f1;--violet:#8b5cf6;--emerald:#10b981;--text:#f8fafc;--text-2:#94a3b8;--text-3:#475569;--border:rgba(255,255,255,.07);--radius:14px}
+body{background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;-webkit-font-smoothing:antialiased;line-height:1.6}
+
+nav{position:sticky;top:0;z-index:100;padding:0 40px;height:64px;display:flex;align-items:center;justify-content:space-between;background:rgba(5,5,15,.9);backdrop-filter:blur(20px);border-bottom:1px solid var(--border)}
+.nav-logo{display:flex;align-items:center;gap:10px;color:var(--text);font-weight:700;font-size:.95rem;text-decoration:none}
+.nav-logo img{width:28px;height:28px}
+.nav-cta{padding:8px 18px;background:linear-gradient(135deg,var(--primary),var(--violet));color:#fff;border-radius:8px;font-size:.82rem;font-weight:700;text-decoration:none}
+
+.container{max-width:760px;margin:0 auto;padding:0 24px}
+
+/* Article hero */
+.article-hero{padding:64px 0 48px;border-bottom:1px solid var(--border)}
+.article-tag{display:inline-flex;align-items:center;gap:6px;font-size:.72rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--primary);margin-bottom:20px}
+h1{font-size:clamp(1.9rem,4.5vw,2.8rem);font-weight:900;letter-spacing:-.04em;line-height:1.1;color:var(--text);margin-bottom:20px}
+.hero-sub{font-size:1.1rem;color:var(--text-2);line-height:1.7;max-width:640px}
+.article-meta{display:flex;align-items:center;gap:16px;margin-top:24px;font-size:.78rem;color:var(--text-3)}
+.meta-sep{color:var(--border)}
+
+/* Article body */
+article{padding:48px 0}
+h2{font-size:1.5rem;font-weight:800;letter-spacing:-.03em;color:var(--text);margin:40px 0 16px;line-height:1.25}
+h3{font-size:1.1rem;font-weight:700;color:var(--text);margin:28px 0 10px}
+p{font-size:1rem;color:var(--text-2);line-height:1.8;margin-bottom:20px}
+strong{color:var(--text)}
+ul,ol{padding-left:24px;margin-bottom:20px}
+li{font-size:1rem;color:var(--text-2);line-height:1.75;margin-bottom:6px}
+
+/* Pull quote */
+blockquote{border-left:3px solid var(--primary);padding:16px 24px;margin:32px 0;background:rgba(99,102,241,.04);border-radius:0 8px 8px 0}
+blockquote p{font-size:1.05rem;color:var(--text);font-style:italic;margin:0}
+
+/* Stat callout */
+.stat-box{background:rgba(255,255,255,.03);border:1px solid var(--border);border-radius:var(--radius);padding:28px 32px;margin:32px 0;text-align:center}
+.stat-num{font-size:3.5rem;font-weight:900;letter-spacing:-.06em;background:linear-gradient(135deg,#818cf8,#c4b5fd);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;line-height:1}
+.stat-label{font-size:.95rem;color:var(--text-2);margin-top:8px}
+
+/* CTA inline */
+.inline-cta{background:rgba(99,102,241,.06);border:1px solid rgba(99,102,241,.2);border-radius:var(--radius);padding:32px;margin:40px 0;text-align:center}
+.inline-cta h3{font-size:1.2rem;font-weight:800;margin-bottom:8px;margin-top:0}
+.inline-cta p{font-size:.9rem;margin-bottom:20px}
+.wl-form{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.wl-input{flex:1;min-width:200px;padding:11px 15px;background:rgba(255,255,255,.06);border:1.5px solid rgba(255,255,255,.12);border-radius:8px;color:var(--text);font-size:.88rem;font-family:inherit;outline:none}
+.wl-input:focus{border-color:var(--primary)}
+.wl-btn{padding:11px 22px;background:linear-gradient(135deg,var(--primary),var(--violet));color:#fff;border:none;border-radius:8px;font-size:.88rem;font-weight:700;cursor:pointer;font-family:inherit}
+.wl-msg{font-size:.8rem;min-height:18px;margin-top:6px;text-align:center}
+.wl-note{font-size:.72rem;color:var(--text-3);margin-top:8px}
+
+footer{padding:32px 0;border-top:1px solid var(--border);margin-top:80px}
+.foot-inner{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px}
+.foot-logo{display:flex;align-items:center;gap:8px;font-size:.85rem;font-weight:700;color:var(--text-3);text-decoration:none}
+.foot-logo img{width:20px;height:20px;opacity:.6}
+.foot-links{display:flex;gap:20px}
+.foot-links a{font-size:.78rem;color:var(--text-3);text-decoration:none}
+</style>
+</head>
+<body>
+
+<nav>
+  <a class="nav-logo" href="/"><img src="/static/logo.svg" alt=""/>Commitment Crawler</a>
+  <a class="nav-cta" href="/#waitlist-bottom">Join the waitlist</a>
+</nav>
+
+<div class="container">
+
+  <div class="article-hero">
+    <div class="article-tag">Team Accountability</div>
+    <h1>Why Slack promises keep disappearing — and why it's not a people problem</h1>
+    <p class="hero-sub">Your team makes 20–30 commitment-type messages in Slack every day. Most never get followed up on. The reason isn't laziness or unreliability. It's structural.</p>
+    <div class="article-meta">
+      <span>Commitment Crawler</span>
+      <span class="meta-sep">·</span>
+      <span>6 min read</span>
+      <span class="meta-sep">·</span>
+      <span>Team accountability, Slack</span>
+    </div>
+  </div>
+
+  <article>
+
+    <p>Open your busiest Slack channel. Search for "I'll handle", "by EOD", "will follow up", "let me check and get back". Scroll back two weeks.</p>
+    <p>Count how many of those messages have a natural resolution — a follow-up message, a "done", a confirmation that the thing actually happened.</p>
+    <p>For most teams, the number is under 40%. Sometimes much lower.</p>
+
+    <div class="stat-box">
+      <div class="stat-num">&lt;40%</div>
+      <div class="stat-label">of commitment-type Slack messages get natural follow-up in most teams</div>
+    </div>
+
+    <p>This isn't a problem with your team's intentions. Everyone meant what they said when they said it. The problem is structural — and it has nothing to do with how hard your team works.</p>
+
+    <h2>The structural gap nobody talks about</h2>
+
+    <p>Commitments get made conversationally in Slack. In the middle of a message, in the flow of a discussion, without anyone stopping to think "I should track this somewhere."</p>
+    <p>Tracking a commitment requires a completely different, deliberate action — opening a task manager, setting a reminder, adding a calendar event. That action has to happen outside of the conversation, in a separate tool, in a separate mental context.</p>
+    <p>Nobody does that action in the middle of a chat. Not consistently, not reliably.</p>
+
+    <blockquote><p>"I'll get back to you on that" feels like a resolution. The conversation has a clear next step. The thing is handled. Except it isn't — it's in a Slack message, and in 4 hours that message is 200 messages deep and nobody is going back to find it.</p></blockquote>
+
+    <p>This is the gap. Between where commitments are made (conversationally, in chat) and where they need to be tracked (deliberately, in a tool). That gap is where 60% of team promises go to die.</p>
+
+    <h2>Why existing solutions don't fix it</h2>
+
+    <h3>Task managers (Asana, Linear, Jira, Notion)</h3>
+    <p>Task managers work well for planned work. They fail for conversational commitments because they require the person to manually add the task in the moment. Nobody opens Jira in the middle of a Slack conversation. The commitment never makes it across.</p>
+
+    <h3>Slack Reminders</h3>
+    <p>Slack Reminders require you to remember to set a reminder. For the commitment you already forgot to track. The circular logic is the problem. If you remembered to set the reminder, you probably wouldn't have forgotten the commitment.</p>
+
+    <h3>More standups / check-ins</h3>
+    <p>Standups catch the big planned projects. They don't catch the 30 small conversational promises made between meetings. "I'll send that over" doesn't make it to the standup. It just disappears.</p>
+
+    <h2>The real cost of dropped Slack commitments</h2>
+
+    <p>The immediate cost is the missed deliverable. But the compounding cost is what actually damages teams:</p>
+
+    <ul>
+      <li><strong>Trust erosion</strong> — When things drop consistently, teammates stop relying on each other. They start doing things themselves instead of delegating.</li>
+      <li><strong>The manager becomes a secretary</strong> — Someone ends up spending 2 hours a day chasing people on things they said they'd handle. This is usually the founder or team lead.</li>
+      <li><strong>Client relationships cool</strong> — Not because of one big miss, but because of 5 small promises that silently didn't happen.</li>
+      <li><strong>Conflict avoidance compounds</strong> — "kal tak kar deta hun" often means "this is socially easier than saying I can't do this tomorrow." Bad estimation + conflict avoidance is a deadly combination without a system to catch it.</li>
+    </ul>
+
+    <h2>What actually fixes it</h2>
+
+    <p>The fix has to live in Slack itself — where the commitment is made. Not in a separate tool that requires manual action.</p>
+    <p>Specifically, it needs to:</p>
+    <ol>
+      <li>Detect the commitment automatically, without the person doing anything</li>
+      <li>Remind only the person who made it — privately, with no channel noise</li>
+      <li>Create accountability for the deadline without requiring a manager to chase</li>
+      <li>Work in whatever language the team actually communicates in (including Hinglish)</li>
+    </ol>
+
+    <p>That's what we built. Commitment Crawler is an AI that lives in your Slack channels and catches every "I'll handle it" before it gets buried. The person who made the commitment gets a private nudge — only they see it. One tap blocks their calendar. If the deadline passes without completion, it follows up automatically.</p>
+    <p>Zero behavior change for your team. Works from the first message.</p>
+
+    <div class="inline-cta">
+      <h3>Try Commitment Crawler for your team</h3>
+      <p>Free to start. Join the waitlist for early access.</p>
+      <div class="wl-form">
+        <input class="wl-input" type="email" placeholder="your@email.com" id="email-blog" autocomplete="email"/>
+        <button class="wl-btn" onclick="submitWL()">Join the waitlist</button>
+      </div>
+      <div class="wl-msg" id="msg-blog"></div>
+      <p class="wl-note">No credit card · No setup for your team · Works in Hinglish too</p>
+    </div>
+
+    <h2>Frequently asked questions</h2>
+
+    <h3>Is this just another Slack reminder tool?</h3>
+    <p>No. Slack Reminders require manual setup — you have to remember to set them. Commitment Crawler catches promises automatically as they're made. No action required from anyone.</p>
+
+    <h3>Does my team need to do anything differently?</h3>
+    <p>Nothing. Your team keeps communicating exactly as they do. The bot lives in the channel and handles the catching silently.</p>
+
+    <h3>Does it work in languages other than English?</h3>
+    <p>Yes. It handles Hinglish natively — "kal tak bhej deta hun", "haan will do", "main handle kar leta hun" are all detected. No special configuration needed.</p>
+
+    <h3>Who sees the reminders?</h3>
+    <p>Only the person who made the commitment. The rest of the channel sees nothing. No public shaming, no bot spam.</p>
+
+    <h3>What if someone made a commitment and genuinely can't do it?</h3>
+    <p>The private nudge creates a moment to be honest — with themselves first. They can dismiss it, reschedule it, or complete it. The system creates awareness, not pressure.</p>
+
+  </article>
+
+</div>
+
+<footer>
+  <div class="container">
+    <div class="foot-inner">
+      <a class="foot-logo" href="/"><img src="/static/logo.svg" alt=""/>Commitment Crawler</a>
+      <div class="foot-links">
+        <a href="/vs-slack-reminders">vs Slack Reminders</a>
+        <a href="/privacy">Privacy</a>
+        <a href="/">Home</a>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<script>
+async function submitWL(){
+  const input=document.getElementById('email-blog');
+  const msg=document.getElementById('msg-blog');
+  const email=(input.value||'').trim().toLowerCase();
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){msg.style.color='#f87171';msg.textContent='Please enter a valid email.';return;}
+  const btn=input.nextElementSibling;btn.disabled=true;btn.textContent='Joining...';
+  try{
+    const r=await fetch('/waitlist',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,source:'blog-slack-promises'})});
+    if(r.ok){msg.style.color='#34d399';msg.textContent="You're on the list.";input.value='';}
+    else{msg.style.color='#f87171';msg.textContent='Something went wrong.';btn.disabled=false;btn.textContent='Join the waitlist';}
+  }catch{msg.style.color='#f87171';msg.textContent='Network error.';btn.disabled=false;btn.textContent='Join the waitlist';}
+}
+document.getElementById('email-blog').addEventListener('keydown',e=>{if(e.key==='Enter')submitWL();});
+</script>
+</body>
+</html>
