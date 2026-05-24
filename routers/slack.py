@@ -404,21 +404,18 @@ async def slack_interact(request: Request, background_tasks: BackgroundTasks):
 
     response_url = payload.get("response_url", "")
 
-    # For calendar blocking: show a loading state immediately (removes buttons),
-    # then post the final success/failure message via response_url once the
-    # calendar API call completes.
+    # For calendar blocking: return a bare 200 immediately (Slack stops its
+    # own spinner), then let the background task post the loading state via
+    # response_url as its very first action — that reliably removes the buttons.
+    # Final success/failure is also posted via response_url once the calendar
+    # API call completes.
     if action_id == "confirm_commitment":
         background_tasks.add_task(
             _handle_confirm,
             record_id=record_id, user_id=user_id, team_id=team_id,
             channel_id=channel_id, response_url=response_url,
         )
-        return {
-            "response_type": "ephemeral",
-            "replace_original": True,
-            "text": "⏳ Blocking your calendar…",
-            "blocks": [{"type": "section", "text": {"type": "mrkdwn", "text": "⏳ *Blocking your calendar…*"}}],
-        }
+        return Response(status_code=200)
 
     # All other actions are fast — replace message immediately in this response.
     if action_id == "confirm_commitment_free":
@@ -626,6 +623,10 @@ async def _handle_confirm(record_id: str, user_id: str, team_id: str, channel_id
         if response_url:
             await _replace_ephemeral(response_url, text)
 
+    # Replace buttons with loading state immediately — this is the first network
+    # call so it fires within milliseconds of the 200 OK response.
+    await _finish("⏳ *Blocking your calendar…*")
+
     await update_commitment_status(record_id=record_id, confirmed=True)
     org = await get_org_by_team_id(team_id)
     if not org:
@@ -758,6 +759,7 @@ async def _replace_ephemeral(response_url: str, text: str) -> None:
                     "replace_original": True,
                     "response_type": "ephemeral",
                     "text": text,
+                    "blocks": [],   # clear original Block Kit blocks + buttons
                 },
             )
     except Exception as exc:  # noqa: BLE001
