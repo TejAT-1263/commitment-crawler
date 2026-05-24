@@ -21,6 +21,7 @@ from fastapi import APIRouter, Request, Response, HTTPException, BackgroundTasks
 from slack_sdk.web.async_client import AsyncWebClient
 
 from config import settings
+from security import make_calendar_token
 from services.extractor import extract_commitment, should_skip
 from services.notifier import send_confirmation_dm
 from services.onboarder import (
@@ -521,7 +522,8 @@ async def slack_commands(request: Request):
                 "response_type": "ephemeral",
                 "text": "✅ Your Google Calendar is already connected! Every commitment you confirm automatically gets a calendar block.",
             }
-        calendar_link = f"{settings.app_base_url}/connect-calendar?user={user_id}&org={team_id}"
+        _cal_tok = make_calendar_token(user_id, team_id)
+        calendar_link = f"{settings.app_base_url}/connect-calendar?user={user_id}&org={team_id}&token={_cal_tok}"
         return {
             "response_type": "ephemeral",
             "text": (
@@ -673,7 +675,8 @@ async def _handle_confirm(record_id: str, user_id: str, team_id: str, channel_id
 
     # If calendar not connected, tell the user via the existing message
     if not calendar_connected:
-        calendar_link = f"{settings.app_base_url}/connect-calendar?user={user_id}&org={team_id}"
+        _cal_tok = make_calendar_token(user_id, team_id)
+        calendar_link = f"{settings.app_base_url}/connect-calendar?user={user_id}&org={team_id}&token={_cal_tok}"
         await _finish(
             f"📅 *Connect your Google Calendar to block time automatically.*\n"
             f"Your commitment is confirmed. Takes 30 seconds:\n\n"

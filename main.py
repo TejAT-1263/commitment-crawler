@@ -130,7 +130,18 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
         response.headers["Strict-Transport-Security"]     = "max-age=31536000; includeSubDomains"
         return response
 
+_MAX_BODY_BYTES = 1_048_576  # 1 MB
+
+class BodySizeLimitMiddleware(BaseHTTPMiddleware):
+    async def dispatch(self, request: Request, call_next):
+        cl = request.headers.get("content-length")
+        if cl and int(cl) > _MAX_BODY_BYTES:
+            from fastapi.responses import JSONResponse as _JR
+            return _JR({"error": "Request body too large"}, status_code=413)
+        return await call_next(request)
+
 app.add_middleware(SecurityHeadersMiddleware)
+app.add_middleware(BodySizeLimitMiddleware)
 
 # ── Routers ────────────────────────────────────────────────────────────────────
 app.include_router(health_router)

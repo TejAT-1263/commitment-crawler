@@ -13,6 +13,7 @@ from fastapi import APIRouter, Request, HTTPException
 from fastapi.responses import HTMLResponse, RedirectResponse
 
 from config import settings
+from security import verify_calendar_token
 from db.client import (
     upsert_organization,
     get_org_by_team_id,
@@ -104,7 +105,7 @@ async def slack_oauth_callback(request: Request):
 # ── Employee Google Calendar connect ─────────────────────────────────────────
 
 @router.get("/connect-calendar", summary="Employee Google Calendar OAuth")
-async def connect_calendar(user: str, org: str):
+async def connect_calendar(user: str, org: str, token: str = ""):
     """
     The employee clicks "Connect Google Calendar" in their onboarding DM.
 
@@ -119,6 +120,9 @@ async def connect_calendar(user: str, org: str):
     """
     if not user or not org:
         raise HTTPException(status_code=400, detail="Missing user or org parameter")
+
+    if not verify_calendar_token(token, user, org):
+        raise HTTPException(status_code=403, detail="Invalid or expired calendar link. Please request a new one from Slack.")
 
     # Calendar blocking is a paid feature — block sandbox orgs at the door
     org_record = await get_org_by_team_id(org)

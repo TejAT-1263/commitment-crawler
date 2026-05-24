@@ -8,6 +8,14 @@ from datetime import datetime, timezone, timedelta
 from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse
 
+
+def _get_admin_token(request: Request) -> str:
+    """Extract admin token from Authorization header (preferred) or query string."""
+    auth = request.headers.get("authorization", "")
+    if auth.startswith("Bearer "):
+        return auth[7:]
+    return request.query_params.get("token", "")
+
 from db.client import (
     get_page_view_stats,
     get_waitlist_signups,
@@ -25,7 +33,7 @@ router = APIRouter()
 
 @router.get("/admin", include_in_schema=False)
 async def admin_dashboard(request: Request):
-    token = request.query_params.get("token", "")
+    token = _get_admin_token(request)
     if token != settings.dashboard_token:
         return HTMLResponse("<h1>401 Unauthorized</h1>", status_code=401)
 
@@ -271,7 +279,7 @@ tr:hover .td{{background:rgba(255,255,255,.015)}}
 
 @router.get("/admin/users", include_in_schema=False)
 async def admin_users(request: Request):
-    token = request.query_params.get("token", "")
+    token = _get_admin_token(request)
     if token != settings.dashboard_token:
         return HTMLResponse("<h1>401 Unauthorized</h1>", status_code=401)
 

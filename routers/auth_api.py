@@ -18,8 +18,6 @@ Tokens:           HS256 JWT via python-jose
 """
 import os
 import re
-import time
-from collections import defaultdict
 from datetime import datetime, timezone, timedelta
 from typing import Optional
 
@@ -29,19 +27,7 @@ from fastapi.responses import JSONResponse, FileResponse
 import bcrypt
 from jose import JWTError, jwt
 
-# ── In-memory rate limiter (per IP, resets on restart — sufficient for MVP) ──
-_login_attempts: dict[str, list[float]] = defaultdict(list)
-_MAX_ATTEMPTS = 10
-_WINDOW_SECS  = 900  # 15 minutes
-
-def _is_rate_limited(ip: str) -> bool:
-    now = time.time()
-    attempts = [t for t in _login_attempts[ip] if now - t < _WINDOW_SECS]
-    _login_attempts[ip] = attempts
-    return len(attempts) >= _MAX_ATTEMPTS
-
-def _record_failed_attempt(ip: str) -> None:
-    _login_attempts[ip].append(time.time())
+from security import rate_check, record_attempt
 
 from config import settings
 from db.client import (
@@ -122,6 +108,11 @@ async def app_page():
 @router.post("/api/auth/signup")
 async def signup(request: Request):
     """Create a new account. Returns JWT on success."""
+    ip = request.client.host if request.client else "unknown"
+    record_attempt(ip, "signup")
+    if rate_check(ip, "signup", 5, 3600):
+        return JSONResponse({"error": "Too many signup attempts. Please try again later."}, status_code=429)
+
     try:
         body = await request.json()
     except Exception:
@@ -152,7 +143,7 @@ async def signup(request: Request):
 async def login(request: Request):
     """Authenticate with email + password. Returns JWT on success."""
     ip = request.client.host if request.client else "unknown"
-    if _is_rate_limited(ip):
+    if rate_check(ip, "login", 10, 900):
         return JSONResponse(
             {"error": "Too many login attempts. Please wait 15 minutes before trying again."},
             status_code=429,
@@ -171,7 +162,7 @@ async def login(request: Request):
 
     user = await get_app_user_by_email(email)
     if not user or not _verify_password(password, user["hashed_password"]):
-        _record_failed_attempt(ip)
+        record_attempt(ip, "login")
         return JSONResponse({"error": "Incorrect email or password."}, status_code=401)
 
     await touch_app_user_login(str(user["id"]))
@@ -190,6 +181,11 @@ async def forgot_password(request: Request):
     is added (SendGrid / SES). The response is intentionally ambiguous to
     prevent email enumeration.
     """
+    ip = request.client.host if request.client else "unknown"
+    record_attempt(ip, "forgot_password")
+    if rate_check(ip, "forgot_password", 3, 3600):
+        return JSONResponse({"error": "Too many requests. Please try again later."}, status_code=429)
+
     try:
         body = await request.json()
     except Exception:

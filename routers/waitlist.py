@@ -18,6 +18,7 @@ from fastapi.responses import JSONResponse, HTMLResponse
 
 from db.client import save_waitlist_email, get_waitlist_signups
 from config import settings
+from security import rate_check, record_attempt
 
 router = APIRouter()
 
@@ -26,6 +27,11 @@ _EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
 @router.post("/waitlist")
 async def join_waitlist(request: Request):
+    ip = request.client.host if request.client else "unknown"
+    record_attempt(ip, "waitlist")
+    if rate_check(ip, "waitlist", 5, 3600):
+        return JSONResponse({"error": "Too many requests. Please try again later."}, status_code=429)
+
     try:
         body = await request.json()
     except Exception:
@@ -48,9 +54,16 @@ async def waitlist_count():
     return {"count": len(rows)}
 
 
+def _get_admin_token(request: Request) -> str:
+    auth = request.headers.get("authorization", "")
+    if auth.startswith("Bearer "):
+        return auth[7:]
+    return request.query_params.get("token", "")
+
+
 @router.get("/admin/waitlist", include_in_schema=False)
 async def admin_waitlist(request: Request):
-    token = request.query_params.get("token", "")
+    token = _get_admin_token(request)
     if token != settings.dashboard_token:
         return HTMLResponse("<h1>401 Unauthorized</h1>", status_code=401)
 
@@ -137,7 +150,7 @@ tbody tr:last-child{{border-bottom:none}}
 
 @router.get("/admin/waitlist/csv", include_in_schema=False)
 async def admin_waitlist_csv(request: Request):
-    token = request.query_params.get("token", "")
+    token = _get_admin_token(request)
     if token != settings.dashboard_token:
         return HTMLResponse("<h1>401 Unauthorized</h1>", status_code=401)
 

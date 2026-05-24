@@ -11,6 +11,7 @@ from slack_sdk.web.async_client import AsyncWebClient
 from datetime import datetime, timezone, timedelta
 
 from config import settings
+from security import make_calendar_token
 
 
 # ── Admin welcome DM ──────────────────────────────────────────────────────────
@@ -149,8 +150,9 @@ async def send_employee_intro_dm(
     Introduces the bot naturally in context of the commitment just detected.
     """
     client = AsyncWebClient(token=bot_token)
+    token = make_calendar_token(user_id, team_id)
     calendar_link = (
-        f"{settings.app_base_url}/connect-calendar?user={user_id}&org={team_id}"
+        f"{settings.app_base_url}/connect-calendar?user={user_id}&org={team_id}&token={token}"
     )
     snippet = commitment_snippet[:120] + "…" if len(commitment_snippet) > 120 else commitment_snippet
 
