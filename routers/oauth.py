@@ -23,6 +23,8 @@ from db.client import (
     get_unblocked_confirmed_commitments,
     link_org_to_auth_user,
     get_app_user_by_id,
+    get_effective_plan,
+    PLAN_CONFIG,
 )
 from services.onboarder import send_admin_welcome_dm, send_calendar_connected_dm
 
@@ -118,6 +120,17 @@ async def connect_calendar(user: str, org: str):
     if not user or not org:
         raise HTTPException(status_code=400, detail="Missing user or org parameter")
 
+    # Calendar blocking is a paid feature — block sandbox orgs at the door
+    org_record = await get_org_by_team_id(org)
+    if not org_record:
+        raise HTTPException(status_code=404, detail="Organisation not found")
+    plan_cfg = PLAN_CONFIG.get(get_effective_plan(org_record), PLAN_CONFIG["sandbox"])
+    if not plan_cfg["calendar_blocking"]:
+        raise HTTPException(
+            status_code=403,
+            detail="Calendar blocking is available on paid plans. Upgrade to Professional or Workspace to connect your calendar.",
+        )
+
     if not settings.composio_api_key:
         raise HTTPException(status_code=503, detail="Calendar integration not configured yet.")
 
@@ -182,19 +195,23 @@ async def connect_calendar_callback(user: str, org: str):
     if bot_token:
         await send_calendar_connected_dm(user_id=user, bot_token=bot_token)
 
-    # Retroactively block any commitments confirmed before calendar was connected
-    pending = await get_unblocked_confirmed_commitments(user, org_record["id"])
-    if pending:
-        from services.calendar import schedule_commitment_block
-        print(f"[calendar-callback] Blocking {len(pending)} unblocked commitment(s) for {user}")
-        for record in pending:
-            if record.id:
-                await schedule_commitment_block(
-                    record_id=record.id,
-                    user_id=user,
-                    entity_id=entity_id,
-                    bot_token=org_record.get("bot_token", ""),
-                )
+    # Retroactively block commitments confirmed before calendar was connected —
+    # only on paid plans; sandbox orgs should never reach here anyway (the
+    # /connect-calendar endpoint now rejects them), but double-check to be safe.
+    plan_cfg = PLAN_CONFIG.get(get_effective_plan(org_record), PLAN_CONFIG["sandbox"])
+    if plan_cfg["calendar_blocking"]:
+        pending = await get_unblocked_confirmed_commitments(user, org_record["id"])
+        if pending:
+            from services.calendar import schedule_commitment_block
+            print(f"[calendar-callback] Blocking {len(pending)} unblocked commitment(s) for {user}")
+            for record in pending:
+                if record.id:
+                    await schedule_commitment_block(
+                        record_id=record.id,
+                        user_id=user,
+                        entity_id=entity_id,
+                        bot_token=org_record.get("bot_token", ""),
+                    )
 
     return HTMLResponse(content=_calendar_success_page(), status_code=200)
 
