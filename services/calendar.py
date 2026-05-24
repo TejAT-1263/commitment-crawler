@@ -197,6 +197,12 @@ async def schedule_commitment_block(
         logfire.error("schedule_commitment_block: record not found", record_id=record_id)
         return None
 
+    # Idempotency guard — if a calendar event already exists for this commitment,
+    # return the existing event_id rather than creating a duplicate.
+    if getattr(record, "calendar_event_id", None):
+        print(f"[calendar] already blocked record={record_id} event_id={record.calendar_event_id} — skipping duplicate")
+        return record.calendar_event_id
+
     is_meeting = getattr(record, "is_meeting", False)
     start_time = _resolve_start_time(record)
     duration   = _estimate_duration_minutes(record.urgency_classification, is_meeting)

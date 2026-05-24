@@ -53,8 +53,29 @@ async def lifespan(app: FastAPI):
     print(f"   Slack token   : {'✓' if settings.slack_bot_token else '✗ MISSING'}")
     print(f"   Supabase URL  : {settings.supabase_url or '✗ MISSING'}")
     print(f"   Razorpay key  : {'✓' if settings.razorpay_key_id else '✗ MISSING'}")
-    print(f"   JWT secret    : {'✓ (custom)' if settings.jwt_secret != 'change-this-to-a-long-random-secret-in-production' else '✗ USING DEFAULT — change in production'}")
+    _DEFAULT_JWT = "change-this-to-a-long-random-secret-in-production"
+    _DEFAULT_DASH = "change-me-in-production"
+    jwt_ok  = settings.jwt_secret != _DEFAULT_JWT
+    dash_ok = settings.dashboard_token != _DEFAULT_DASH
+    print(f"   JWT secret    : {'✓ (custom)' if jwt_ok else '✗ USING DEFAULT'}")
+    print(f"   Dash token    : {'✓ (custom)' if dash_ok else '✗ USING DEFAULT'}")
     print(f"   BaseURL       : {settings.app_base_url}\n")
+
+    if settings.is_production:
+        missing = []
+        if not jwt_ok:
+            missing.append("JWT_SECRET")
+        if not dash_ok:
+            missing.append("DASHBOARD_TOKEN")
+        if not settings.groq_api_key:
+            missing.append("GROQ_API_KEY")
+        if not settings.supabase_url or not settings.supabase_service_key:
+            missing.append("SUPABASE_URL / SUPABASE_SERVICE_KEY")
+        if missing:
+            raise RuntimeError(
+                f"🚨 Production startup blocked — missing or default secrets: {', '.join(missing)}. "
+                f"Set these as environment variables on Railway before deploying."
+            )
 
     start_scheduler()
 

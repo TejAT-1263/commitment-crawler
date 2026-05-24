@@ -623,6 +623,13 @@ async def _handle_confirm(record_id: str, user_id: str, team_id: str, channel_id
         if response_url:
             await _replace_ephemeral(response_url, text)
 
+    # Idempotency guard — if already confirmed+blocked (double-tap / retry),
+    # report success immediately without touching the calendar API again.
+    existing = await get_commitment(record_id)
+    if existing and getattr(existing, "confirmed", False) and getattr(existing, "calendar_event_id", None):
+        await _finish("✅ Already blocked — your calendar is up to date.")
+        return
+
     # Replace buttons with loading state immediately — this is the first network
     # call so it fires within milliseconds of the 200 OK response.
     await _finish("⏳ *Blocking your calendar…*")

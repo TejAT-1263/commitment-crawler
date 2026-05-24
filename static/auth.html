@@ -192,7 +192,7 @@ body{font-family:'Inter',system-ui,sans-serif;background:#05050f;color:#f8fafc;-
 
       <!-- ── Forgot password ── -->
       <div id="form-forgot" style="display:none">
-        <p style="font-size:.875rem;color:var(--text-2);margin-bottom:18px;line-height:1.65">Enter your email and we'll send a reset link.</p>
+        <p style="font-size:.875rem;color:var(--text-2);margin-bottom:18px;line-height:1.65">Enter your email and we'll get back to you within a few hours to reset your password.</p>
         <div class="auth-form">
           <div class="field">
             <label class="field-label">Email address</label>
@@ -201,7 +201,7 @@ body{font-family:'Inter',system-ui,sans-serif;background:#05050f;color:#f8fafc;-
               <input id="fp-email" type="email" class="field-input" placeholder="you@company.com"/>
             </div>
           </div>
-          <button class="auth-btn" onclick="doForgot()">Send reset link →</button>
+          <button class="auth-btn" onclick="doForgot()">Request password reset →</button>
           <button type="button" onclick="switchTab('signin')" style="background:none;border:none;color:var(--text-3);font-size:.82rem;cursor:pointer;margin-top:4px;font-family:inherit">← Back to sign in</button>
         </div>
       </div>
@@ -399,7 +399,7 @@ async function doForgot(){
   try{
     await fetch('/api/auth/forgot-password',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email})});
   }catch{}
-  showMsg('If that account exists, you\'ll receive a reset link. No email? Contact support@commitmentcrawler.com','success');
+  showMsg('Got it — we\'ll email you at that address within a few hours to reset your password.','success');
 }
 
 // Enter key support

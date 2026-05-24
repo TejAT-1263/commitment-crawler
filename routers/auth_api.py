@@ -199,16 +199,17 @@ async def forgot_password(request: Request):
     if not _EMAIL_RE.match(email):
         return JSONResponse({"error": "Please enter a valid email address."}, status_code=400)
 
-    # Log the request so you can handle manually until email is wired
     import logfire
     logfire.info("Password reset requested", email=email)
-    print(f"[auth] Password reset requested for: {email} — handle manually or wire email provider")
+    print(f"[auth] Password reset requested for: {email}")
 
+    # Automated email reset is not yet available — direct user to support.
     return JSONResponse({
         "ok": True,
         "message": (
-            "If an account with that email exists, you'll receive a reset link. "
-            "If you don't see it within a few minutes, email support@commitmentcrawler.com and we'll sort it out."
+            "Password resets are handled manually right now. "
+            "Email us at support@commitmentcrawler.com with your registered address "
+            "and we'll reset it within a few hours."
         ),
     })
 
