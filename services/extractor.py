@@ -62,10 +62,16 @@ CONFIDENCE:
 IS_MEETING: true only for synchronous events (call, sync, standup, demo, "baat karte hain").
 If prior context shows a meeting and the current message is a rescheduling/correction, set is_meeting=true.
 
-TASK_SUMMARY: When context is available and the current message is a short rescheduling or correction
-("make it 5pm", "change to tomorrow", "move to Friday"), derive the task_summary from the original
-topic in the context — not from the rescheduling action itself. A calendar event titled
-"Meet to review roadmap" is far more useful than "Update to 5PM".
+TASK_SUMMARY: When context is available and the current message is a rescheduling or correction
+("make it 5pm", "change to tomorrow", "move to Friday", "let's do 9pm instead"), derive the
+task_summary from the ORIGINAL topic in context — never from the rescheduling action.
+"Meet to review roadmap" is correct. "Reschedule meeting to 5PM" or "Update to 5PM" are wrong.
+
+RAW_CONTEXT_SNIPPET: Normally copy the sender's exact words from the current message.
+EXCEPTION — rescheduling/correction: when context shows an original commitment and the current
+message just changes the time/date, set raw_context_snippet to the ORIGINAL commitment message
+from context. This gives the calendar a meaningful "What you committed to" entry instead of
+showing "make it 5pm thanks".
 
 DEADLINE: Copy the sender's exact time/date words ONLY — e.g. "9PM", "tomorrow", "EOD",
 "Friday 3pm", "aaj sham tak". A deadline MUST be a time or date expression.
@@ -113,7 +119,11 @@ Output: {"is_commitment":true,"task_summary":"Handle deployment tonight","deadli
 
 Context: "- Let's meet tomorrow at 3pm to go over the product roadmap"
 Input: "actually make it 5pm, something came up"
-Output: {"is_commitment":true,"task_summary":"Meet to go over the product roadmap","deadline":"5pm","recipient_identity":"message recipient","urgency_classification":"high","raw_context_snippet":"actually make it 5pm, something came up","confidence_score":0.91,"is_meeting":true}
+Output: {"is_commitment":true,"task_summary":"Meet to go over the product roadmap","deadline":"5pm","recipient_identity":"message recipient","urgency_classification":"high","raw_context_snippet":"Let's meet tomorrow at 3pm to go over the product roadmap","confidence_score":0.91,"is_meeting":true}
+
+Context: "- Let's catch up at 10am on Friday to review the Q2 numbers"
+Input: "move it to 2pm Friday instead, morning got blocked"
+Output: {"is_commitment":true,"task_summary":"Catch up to review the Q2 numbers","deadline":"2pm Friday","recipient_identity":"message recipient","urgency_classification":"high","raw_context_snippet":"Let's catch up at 10am on Friday to review the Q2 numbers","confidence_score":0.93,"is_meeting":true}
 
 Input: "Can you send me the report?"
 Output: {"is_commitment":false,"task_summary":"","deadline":null,"recipient_identity":"","urgency_classification":"low","raw_context_snippet":"","confidence_score":0.05,"is_meeting":false}
