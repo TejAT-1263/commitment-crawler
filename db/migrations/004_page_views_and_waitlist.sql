@@ -2,7 +2,7 @@
 --  004_page_views_and_waitlist.sql
 --  Creates the page_views and waitlist tables used by the
 --  landing page analytics and waitlist flow.
---  Run in Supabase SQL Editor.
+--  Run in Supabase SQL Editor. Safe to re-run.
 -- ============================================================
 
 -- ── page_views ─────────────────────────────────────────────
@@ -15,7 +15,12 @@ create table if not exists page_views (
 );
 
 alter table page_views enable row level security;
-create policy "service_role_all" on page_views for all using (true);
+
+do $$ begin
+    create policy "service_role_all" on page_views for all using (true);
+exception when duplicate_object then null;
+end $$;
+
 create index if not exists idx_page_views_created_at on page_views(created_at desc);
 
 -- ── waitlist ───────────────────────────────────────────────
@@ -27,5 +32,10 @@ create table if not exists waitlist (
 );
 
 alter table waitlist enable row level security;
-create policy "service_role_all" on waitlist for all using (true);
+
+do $$ begin
+    create policy "service_role_all" on waitlist for all using (true);
+exception when duplicate_object then null;
+end $$;
+
 create index if not exists idx_waitlist_created_at on waitlist(created_at desc);
