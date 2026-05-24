@@ -643,10 +643,20 @@ async def _handle_confirm(record_id: str, user_id: str, team_id: str, channel_id
     calendar_connected = user.get("calendar_connected") if user else False
     entity_id = user.get("composio_entity_id", "default") if user else "default"
 
-    # For meetings, refuse to create a calendar block in the past
+    # For meetings, refuse to create a calendar block in the past.
+    # Deadlines are stored as "local wall-clock time tagged as UTC" by the
+    # extractor (it has no timezone info). Compare as naive local times so
+    # "9 AM IST" stored as 09:00 UTC is correctly detected as past when the
+    # user's local clock reads 10:42 AM.
     record = await get_commitment(record_id)
     if record and getattr(record, "is_meeting", False) and record.deadline:
-        if record.deadline < datetime.now(timezone.utc):
+        from services.calendar import _get_user_timezone
+        from zoneinfo import ZoneInfo
+        user_tz_str = await _get_user_timezone(user_id, org.get("bot_token", ""))
+        user_tz = ZoneInfo(user_tz_str)
+        deadline_naive = record.deadline.replace(tzinfo=None)   # strip wrong UTC tag
+        now_local_naive = datetime.now(user_tz).replace(tzinfo=None)
+        if deadline_naive < now_local_naive:
             await _finish(
                 "⏰ This meeting was scheduled for a time that's already passed — "
                 "I've logged it but haven't blocked your calendar. "
