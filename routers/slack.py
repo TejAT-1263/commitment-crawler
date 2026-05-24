@@ -402,8 +402,26 @@ async def slack_interact(request: Request, background_tasks: BackgroundTasks):
     if action_id not in ACTION_MAP or not record_id:
         return Response(status_code=200)
 
-    # Slow operations (DB writes, calendar API) run in the background.
-    if action_id in ("confirm_commitment", "confirm_commitment_free"):
+    response_url = payload.get("response_url", "")
+
+    # For calendar blocking: show a loading state immediately (removes buttons),
+    # then post the final success/failure message via response_url once the
+    # calendar API call completes.
+    if action_id == "confirm_commitment":
+        background_tasks.add_task(
+            _handle_confirm,
+            record_id=record_id, user_id=user_id, team_id=team_id,
+            channel_id=channel_id, response_url=response_url,
+        )
+        return {
+            "response_type": "ephemeral",
+            "replace_original": True,
+            "text": "⏳ Blocking your calendar…",
+            "blocks": [{"type": "section", "text": {"type": "mrkdwn", "text": "⏳ *Blocking your calendar…*"}}],
+        }
+
+    # All other actions are fast — replace message immediately in this response.
+    if action_id == "confirm_commitment_free":
         background_tasks.add_task(_handle_confirm, record_id=record_id, user_id=user_id, team_id=team_id, channel_id=channel_id)
     elif action_id == "dismiss_commitment":
         background_tasks.add_task(update_commitment_status, record_id=record_id, confirmed=False, completed=True)
@@ -412,12 +430,6 @@ async def slack_interact(request: Request, background_tasks: BackgroundTasks):
     elif action_id == "delay_commitment":
         background_tasks.add_task(_handle_delay, record_id=record_id, user_id=user_id, team_id=team_id)
 
-    # Replace the message IN THIS RESPONSE so Slack removes the buttons
-    # immediately — before the background tasks finish and before the user
-    # can tap again. A bare 200 OK leaves buttons visible until the async
-    # response_url POST arrives, creating a double-tap window.
-    # "blocks": [] explicitly clears the original Block Kit blocks; without
-    # it Slack keeps the old blocks (and buttons) and only updates fallback text.
     return {
         "response_type": "ephemeral",
         "replace_original": True,
@@ -606,69 +618,66 @@ async def slack_commands(request: Request):
 
 # ── Background helpers ─────────────────────────────────────────────────────────
 
-async def _handle_confirm(record_id: str, user_id: str, team_id: str, channel_id: str = "") -> None:
+async def _handle_confirm(record_id: str, user_id: str, team_id: str, channel_id: str = "", response_url: str = "") -> None:
     from services.calendar import schedule_commitment_block
+
+    async def _finish(text: str) -> None:
+        """Update the Slack message with the final result via response_url."""
+        if response_url:
+            await _replace_ephemeral(response_url, text)
+
     await update_commitment_status(record_id=record_id, confirmed=True)
     org = await get_org_by_team_id(team_id)
     if not org:
+        await _finish("❌ Something went wrong — couldn't find your workspace.")
         return
 
     # Calendar blocking is a paid feature — re-evaluate effective plan here
-    # in case status/expiry changed since the message was processed
     plan_key = get_effective_plan(org)
     plan_cfg = PLAN_CONFIG.get(plan_key, PLAN_CONFIG["sandbox"])
     if not plan_cfg["calendar_blocking"]:
-        return  # sandbox users confirmed but no calendar block
+        return  # sandbox: confirm_commitment_free is used instead; nothing to do here
 
     user = await get_user(user_id, org["id"])
     calendar_connected = user.get("calendar_connected") if user else False
     entity_id = user.get("composio_entity_id", "default") if user else "default"
 
-    # For meetings, refuse to create a calendar block in the past — tell the user instead
+    # For meetings, refuse to create a calendar block in the past
     record = await get_commitment(record_id)
     if record and getattr(record, "is_meeting", False) and record.deadline:
         if record.deadline < datetime.now(timezone.utc):
-            if channel_id and org.get("bot_token"):
-                try:
-                    client = AsyncWebClient(token=org["bot_token"])
-                    await client.chat_postEphemeral(
-                        channel=channel_id,
-                        user=user_id,
-                        text=(
-                            "⏰ This meeting was scheduled for a time that's already passed — "
-                            "I've logged it but haven't blocked your calendar. "
-                            "If it's been rescheduled, just share the new time in Slack and I'll pick it up."
-                        ),
-                    )
-                except Exception as exc:
-                    print(f"[confirm] past-event notice failed: {exc}")
+            await _finish(
+                "⏰ This meeting was scheduled for a time that's already passed — "
+                "I've logged it but haven't blocked your calendar. "
+                "If it's been rescheduled, just share the new time in Slack and I'll pick it up."
+            )
             return
 
-    # If calendar not connected yet, pop up a nudge right in the channel
-    if not calendar_connected and channel_id and org.get("bot_token"):
-        try:
-            calendar_link = f"{settings.app_base_url}/connect-calendar?user={user_id}&org={team_id}"
-            client = AsyncWebClient(token=org["bot_token"])
-            await client.chat_postEphemeral(
-                channel=channel_id,
-                user=user_id,
-                text=(
-                    f"📅 *One more thing — connect your Google Calendar!*\n"
-                    f"Your commitment is confirmed, but to automatically block time on your calendar, "
-                    f"you need to connect it first. Takes 30 seconds:\n\n"
-                    f"<{calendar_link}|👉 Connect Google Calendar>"
-                ),
-            )
-            print(f"[confirm] Sent calendar connect nudge to {user_id} in {channel_id}")
-        except Exception as exc:
-            print(f"[confirm] Calendar nudge failed: {exc}")
+    # If calendar not connected, tell the user via the existing message
+    if not calendar_connected:
+        calendar_link = f"{settings.app_base_url}/connect-calendar?user={user_id}&org={team_id}"
+        await _finish(
+            f"📅 *Connect your Google Calendar to block time automatically.*\n"
+            f"Your commitment is confirmed. Takes 30 seconds:\n\n"
+            f"<{calendar_link}|👉 Connect Google Calendar>"
+        )
+        print(f"[confirm] Sent calendar connect nudge to {user_id}")
+        return
 
-    await schedule_commitment_block(
+    event_id = await schedule_commitment_block(
         record_id=record_id,
         user_id=user_id,
         entity_id=entity_id,
         bot_token=org.get("bot_token", ""),
     )
+
+    if event_id:
+        await _finish("✅ Done — I've blocked time on your calendar.")
+    else:
+        await _finish(
+            "❌ Couldn't block your calendar — something went wrong with the calendar API. "
+            "Please try reconnecting your Google Calendar and confirm again."
+        )
 
 
 async def _handle_delay(record_id: str, user_id: str, team_id: str) -> None:
