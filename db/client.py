@@ -524,7 +524,7 @@ PLAN_CONFIG: dict[str, dict] = {
     "professional": {
         "display_name": "Professional",
         "price_display": "$4.99 / user / mo",
-        "user_limit": 1,
+        "user_limit": None,
         "monthly_commitment_limit": None,
         "calendar_blocking": True,
         "follow_ups": True,
