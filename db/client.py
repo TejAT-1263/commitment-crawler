@@ -821,6 +821,54 @@ async def set_plan_notified_now(org_id: str) -> None:
         pass
 
 
+async def get_all_organizations_admin() -> list[dict]:
+    """Superadmin: every org row, newest first."""
+    client = _get_client()
+    try:
+        res = (
+            client.table("organizations")
+            .select("id,slack_team_id,slack_team_name,plan,plan_status,plan_expires_at,admin_email,created_at")
+            .order("created_at", desc=True)
+            .execute()
+        )
+        return res.data or []
+    except Exception as exc:
+        print(f"[db] get_all_organizations_admin FAILED: {exc}")
+        return []
+
+
+async def get_all_slack_users_admin() -> list[dict]:
+    """Superadmin: every Slack user row across all orgs, newest first."""
+    client = _get_client()
+    try:
+        res = (
+            client.table("users")
+            .select("slack_user_id,org_id,display_name,calendar_connected,created_at")
+            .order("created_at", desc=True)
+            .execute()
+        )
+        return res.data or []
+    except Exception as exc:
+        print(f"[db] get_all_slack_users_admin FAILED: {exc}")
+        return []
+
+
+async def get_commitment_counts_by_org() -> dict[str, int]:
+    """Total all-time commitment count keyed by org_id."""
+    client = _get_client()
+    try:
+        res = client.table("commitments").select("org_id").execute()
+        counts: dict[str, int] = {}
+        for row in (res.data or []):
+            oid = str(row.get("org_id") or "")
+            if oid:
+                counts[oid] = counts.get(oid, 0) + 1
+        return counts
+    except Exception as exc:
+        print(f"[db] get_commitment_counts_by_org FAILED: {exc}")
+        return {}
+
+
 async def get_org_by_subscription_id(sub_id: str) -> Optional[dict]:
     """Find an org by its Razorpay subscription ID (fallback when webhook notes are missing)."""
     client = _get_client()

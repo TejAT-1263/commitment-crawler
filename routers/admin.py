@@ -1,13 +1,23 @@
 """
 routers/admin.py — Unified admin dashboard.
 
-GET /admin?token=TOKEN  — traffic + waitlist overview
+GET /admin?token=TOKEN        — traffic + waitlist overview
+GET /admin/users?token=TOKEN  — all workspaces + users + plan breakdown
 """
 from datetime import datetime, timezone, timedelta
 from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse
 
-from db.client import get_page_view_stats, get_waitlist_signups, get_referrer_breakdown
+from db.client import (
+    get_page_view_stats,
+    get_waitlist_signups,
+    get_referrer_breakdown,
+    get_all_organizations_admin,
+    get_all_slack_users_admin,
+    get_commitment_counts_by_org,
+    get_effective_plan,
+    PLAN_CONFIG,
+)
 from config import settings
 
 router = APIRouter()
@@ -247,9 +257,301 @@ tr:hover .td{{background:rgba(255,255,255,.015)}}
 
   <div class="export">
     <a href="/admin/waitlist/csv?token={token}">Download CSV</a>
+    <a href="/admin/users?token={token}" style="background:rgba(99,102,241,.12);border-color:rgba(99,102,241,.3);color:#818cf8">View installs & users →</a>
   </div>
 
 </div>
+</body>
+</html>"""
+
+    return HTMLResponse(html)
+
+
+# ── /admin/users — all workspaces + users + plan breakdown ────────────────────
+
+@router.get("/admin/users", include_in_schema=False)
+async def admin_users(request: Request):
+    token = request.query_params.get("token", "")
+    if token != settings.dashboard_token:
+        return HTMLResponse("<h1>401 Unauthorized</h1>", status_code=401)
+
+    orgs, users, commit_counts = (
+        await get_all_organizations_admin(),
+        await get_all_slack_users_admin(),
+        await get_commitment_counts_by_org(),
+    )
+
+    # Build lookup: org_id → list of users
+    users_by_org: dict[str, list[dict]] = {}
+    for u in users:
+        oid = str(u.get("org_id") or "")
+        users_by_org.setdefault(oid, []).append(u)
+
+    # Plan breakdown counts
+    plan_counts: dict[str, int] = {"sandbox": 0, "professional": 0, "workspace": 0, "self_hosted": 0}
+    for o in orgs:
+        pk = get_effective_plan(o)
+        plan_counts[pk] = plan_counts.get(pk, 0) + 1
+
+    total_orgs  = len(orgs)
+    total_users = len(users)
+    total_commits = sum(commit_counts.values())
+
+    PLAN_COLORS = {
+        "sandbox":      ("#475569", "#1e293b", "#334155"),   # (text, bg, border)
+        "professional": ("#60a5fa", "#1e3a5f", "#2563eb"),
+        "workspace":    ("#a78bfa", "#2d1b69", "#7c3aed"),
+        "self_hosted":  ("#34d399", "#052e16", "#059669"),
+    }
+    STATUS_COLORS = {
+        "active":    ("#34d399", "#052e16"),
+        "canceled":  ("#f87171", "#2d0a0a"),
+        "past_due":  ("#fbbf24", "#2d1b00"),
+        "trialing":  ("#60a5fa", "#1e3a5f"),
+    }
+
+    def plan_badge(plan_key: str) -> str:
+        cfg = PLAN_CONFIG.get(plan_key, PLAN_CONFIG["sandbox"])
+        tc, bg, bd = PLAN_COLORS.get(plan_key, PLAN_COLORS["sandbox"])
+        return (
+            f'<span style="background:{bg};color:{tc};border:1px solid {bd};'
+            f'padding:2px 10px;border-radius:100px;font-size:.72rem;font-weight:700;'
+            f'white-space:nowrap">{cfg["display_name"]}</span>'
+        )
+
+    def status_badge(status: str) -> str:
+        status = (status or "active").lower()
+        tc, bg = STATUS_COLORS.get(status, ("#94a3b8", "#1e293b"))
+        return (
+            f'<span style="background:{bg};color:{tc};border:1px solid {tc}44;'
+            f'padding:2px 9px;border-radius:100px;font-size:.7rem;font-weight:600">{status}</span>'
+        )
+
+    def cal_badge(connected: bool) -> str:
+        if connected:
+            return '<span style="color:#34d399;font-size:.75rem;font-weight:600">✓ connected</span>'
+        return '<span style="color:#475569;font-size:.75rem">— not connected</span>'
+
+    def fmt_date(raw: str) -> str:
+        try:
+            return raw[:10] if raw else "—"
+        except Exception:
+            return "—"
+
+    # Build org rows
+    org_rows_html = ""
+    for idx, o in enumerate(orgs):
+        oid        = str(o.get("id") or "")
+        name       = o.get("slack_team_name") or o.get("slack_team_id") or "Unknown"
+        plan_key   = get_effective_plan(o)
+        status     = o.get("plan_status") or "active"
+        admin_em   = o.get("admin_email") or "—"
+        created    = fmt_date(o.get("created_at", ""))
+        user_list  = users_by_org.get(oid, [])
+        ucount     = len(user_list)
+        ccount     = commit_counts.get(oid, 0)
+        cal_count  = sum(1 for u in user_list if u.get("calendar_connected"))
+
+        user_rows = ""
+        for u in user_list:
+            uid   = u.get("slack_user_id", "")
+            dname = u.get("display_name") or uid
+            cal   = bool(u.get("calendar_connected"))
+            joined = fmt_date(u.get("created_at", ""))
+            user_rows += f"""
+              <tr style="background:rgba(255,255,255,.012)">
+                <td class="td" style="padding:10px 20px 10px 44px;font-size:.82rem;color:#94a3b8">
+                  <span style="color:#f8fafc;font-weight:500">{dname}</span>
+                  <span style="color:#334155;margin-left:8px;font-size:.72rem">{uid}</span>
+                </td>
+                <td class="td" style="font-size:.82rem">{cal_badge(cal)}</td>
+                <td class="td tgray" style="font-size:.78rem">{joined}</td>
+                <td class="td" colspan="3"></td>
+              </tr>"""
+
+        toggle_id = f"org-{idx}"
+        org_rows_html += f"""
+        <tr class="org-row" onclick="toggle('{toggle_id}')" style="cursor:pointer">
+          <td class="td">
+            <span style="color:#475569;font-size:.75rem;margin-right:6px" id="arr-{toggle_id}">▶</span>
+            <strong style="color:#f8fafc">{name}</strong>
+            <span style="color:#334155;font-size:.72rem;margin-left:6px">{o.get('slack_team_id','')}</span>
+          </td>
+          <td class="td">{plan_badge(plan_key)}</td>
+          <td class="td">{status_badge(status)}</td>
+          <td class="td"><strong style="color:#f8fafc">{ucount}</strong>
+            {'<span style="color:#34d399;font-size:.75rem;margin-left:4px">(' + str(cal_count) + ' cal)</span>' if cal_count else ''}
+          </td>
+          <td class="td"><strong style="color:#818cf8">{ccount}</strong></td>
+          <td class="td tgray" style="font-size:.8rem">{admin_em}</td>
+          <td class="td tgray" style="font-size:.8rem">{created}</td>
+        </tr>
+        <tr id="{toggle_id}" style="display:none">
+          <td colspan="7" style="padding:0;border-bottom:1px solid rgba(255,255,255,.06)">
+            <table style="width:100%;border-collapse:collapse">
+              <thead>
+                <tr style="background:rgba(255,255,255,.02)">
+                  <th style="padding:8px 44px;font-size:.68rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#334155;text-align:left">User</th>
+                  <th style="padding:8px 20px;font-size:.68rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#334155;text-align:left">Calendar</th>
+                  <th style="padding:8px 20px;font-size:.68rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#334155;text-align:left">Joined</th>
+                  <th colspan="3"></th>
+                </tr>
+              </thead>
+              <tbody>
+                {user_rows if user_rows else '<tr><td colspan="6" style="padding:12px 44px;color:#334155;font-size:.82rem">No users yet</td></tr>'}
+              </tbody>
+            </table>
+          </td>
+        </tr>"""
+
+    now_str = datetime.now(timezone.utc).strftime("%d %b %Y, %H:%M UTC")
+
+    html = f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Installs & Users — CC Admin</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+<style>
+*{{box-sizing:border-box;margin:0;padding:0}}
+body{{background:#05050f;color:#f8fafc;font-family:'Inter',sans-serif;min-height:100vh;-webkit-font-smoothing:antialiased}}
+.page{{max-width:1200px;margin:0 auto;padding:40px 32px}}
+.hd{{display:flex;align-items:center;justify-content:space-between;margin-bottom:40px;flex-wrap:wrap;gap:16px}}
+.hd-left h1{{font-size:1.5rem;font-weight:800;letter-spacing:-.03em}}
+.hd-left p{{font-size:.82rem;color:#475569;margin-top:3px}}
+.hd-right{{display:flex;gap:10px}}
+.btn-sm{{padding:7px 16px;border-radius:8px;font-size:.78rem;font-weight:600;text-decoration:none;border:1px solid rgba(255,255,255,.1);color:#94a3b8;background:rgba(255,255,255,.04)}}
+.btn-sm:hover{{background:rgba(255,255,255,.08)}}
+.stats{{display:grid;grid-template-columns:repeat(7,1fr);gap:12px;margin-bottom:32px}}
+@media(max-width:900px){{.stats{{grid-template-columns:repeat(3,1fr)}}}}
+@media(max-width:500px){{.stats{{grid-template-columns:repeat(2,1fr)}}}}
+.stat{{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.07);border-radius:12px;padding:18px 16px}}
+.stat-label{{font-size:.68rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:#475569;margin-bottom:8px}}
+.stat-val{{font-size:1.9rem;font-weight:900;letter-spacing:-.04em;line-height:1}}
+.stat-sub{{font-size:.72rem;color:#475569;margin-top:4px}}
+.c-blue{{color:#818cf8}}.c-green{{color:#34d399}}.c-violet{{color:#a78bfa}}.c-amber{{color:#fbbf24}}
+.c-slate{{color:#94a3b8}}.c-sky{{color:#60a5fa}}.c-emerald{{color:#34d399}}
+.table-card{{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.07);border-radius:14px;overflow:hidden}}
+.table-head{{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid rgba(255,255,255,.06)}}
+.table-head span{{font-size:.8rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:#475569}}
+.table-head .count{{background:rgba(99,102,241,.15);color:#818cf8;font-size:.75rem;font-weight:700;padding:3px 10px;border-radius:100px;border:1px solid rgba(99,102,241,.2)}}
+table{{width:100%;border-collapse:collapse}}
+th{{padding:11px 20px;text-align:left;font-size:.68rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#334155;border-bottom:1px solid rgba(255,255,255,.05)}}
+.td{{padding:13px 20px;font-size:.86rem;border-bottom:1px solid rgba(255,255,255,.04)}}
+tr:last-child .td{{border-bottom:none}}
+.org-row:hover .td{{background:rgba(255,255,255,.015)}}
+.tgray{{color:#475569}}
+.search-row{{display:flex;gap:10px;padding:12px 20px;border-bottom:1px solid rgba(255,255,255,.05)}}
+#search{{flex:1;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:8px;padding:8px 14px;color:#f8fafc;font-size:.86rem;font-family:'Inter',sans-serif;outline:none}}
+#search:focus{{border-color:rgba(99,102,241,.5);background:rgba(99,102,241,.05)}}
+#search::placeholder{{color:#334155}}
+</style>
+</head>
+<body>
+<div class="page">
+
+  <div class="hd">
+    <div class="hd-left">
+      <h1>Installs &amp; Users</h1>
+      <p>CommitmentCrawler · {now_str}</p>
+    </div>
+    <div class="hd-right">
+      <a class="btn-sm" href="/admin/users?token={token}">Refresh</a>
+      <a class="btn-sm" href="/admin?token={token}">← Traffic</a>
+    </div>
+  </div>
+
+  <!-- Summary stats -->
+  <div class="stats">
+    <div class="stat">
+      <div class="stat-label">Workspaces</div>
+      <div class="stat-val c-blue">{total_orgs}</div>
+      <div class="stat-sub">total installs</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Slack users</div>
+      <div class="stat-val c-green">{total_users}</div>
+      <div class="stat-sub">across all orgs</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Commitments</div>
+      <div class="stat-val c-violet">{total_commits:,}</div>
+      <div class="stat-sub">all time</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Sandbox</div>
+      <div class="stat-val c-slate">{plan_counts.get('sandbox', 0)}</div>
+      <div class="stat-sub">workspaces</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Professional</div>
+      <div class="stat-val c-sky">{plan_counts.get('professional', 0)}</div>
+      <div class="stat-sub">workspaces</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Workspace</div>
+      <div class="stat-val c-violet">{plan_counts.get('workspace', 0)}</div>
+      <div class="stat-sub">workspaces</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Self-Hosted</div>
+      <div class="stat-val c-emerald">{plan_counts.get('self_hosted', 0)}</div>
+      <div class="stat-sub">licenses</div>
+    </div>
+  </div>
+
+  <!-- Org table -->
+  <div class="table-card">
+    <div class="table-head">
+      <span>All workspaces</span>
+      <span class="count">{total_orgs} total</span>
+    </div>
+    <div class="search-row">
+      <input id="search" type="text" placeholder="Search workspace name, email, plan…" oninput="filterRows(this.value)"/>
+    </div>
+    <table id="orgs-table">
+      <thead>
+        <tr>
+          <th>Workspace</th>
+          <th>Plan</th>
+          <th>Status</th>
+          <th>Users</th>
+          <th>Commits</th>
+          <th>Admin email</th>
+          <th>Installed</th>
+        </tr>
+      </thead>
+      <tbody id="orgs-tbody">
+        {org_rows_html if org_rows_html else '<tr><td class="td" colspan="7" style="text-align:center;color:#475569;padding:40px">No workspaces yet.</td></tr>'}
+      </tbody>
+    </table>
+  </div>
+
+</div>
+<script>
+function toggle(id) {{
+  const el = document.getElementById(id);
+  const arr = document.getElementById('arr-' + id);
+  const open = el.style.display === 'table-row';
+  el.style.display = open ? 'none' : 'table-row';
+  if (arr) arr.textContent = open ? '▶' : '▼';
+}}
+
+function filterRows(q) {{
+  q = q.toLowerCase().trim();
+  const rows = document.querySelectorAll('#orgs-tbody tr.org-row');
+  rows.forEach(row => {{
+    const text = row.textContent.toLowerCase();
+    const show = !q || text.includes(q);
+    row.style.display = show ? '' : 'none';
+    // also hide the user-detail row
+    const next = row.nextElementSibling;
+    if (next && !next.classList.contains('org-row')) {{
+      next.style.display = 'none'; // always collapse on filter
+    }}
+  }});
+}}
+</script>
 </body>
 </html>"""
 
