@@ -179,15 +179,20 @@ async def _run_pipeline(
         plan_key = get_effective_plan(org)
         plan_cfg = PLAN_CONFIG.get(plan_key, PLAN_CONFIG["sandbox"])
 
-        # User-limit check (sandbox only: 3 users)
-        if plan_cfg["user_limit"] is not None:
+        # Check existing user BEFORE limit enforcement — existing users are
+        # always allowed through; the limit only blocks new users from joining.
+        user = await get_user(user_id, org_id)
+        is_new_user = user is None
+
+        # User-limit check: only block NEW users when org is at capacity
+        if is_new_user and plan_cfg["user_limit"] is not None:
             user_count = await get_org_user_count(org_id)
             if user_count >= plan_cfg["user_limit"]:
                 print(f"[pipeline] PLAN LIMIT user_count={user_count} limit={plan_cfg['user_limit']}")
                 await _notify_plan_limit(org, bot_token, "user_limit", plan_cfg)
                 return
 
-        # Monthly commitment-limit check (sandbox only: 50/month)
+        # Monthly commitment-limit check
         if plan_cfg["monthly_commitment_limit"] is not None:
             monthly = await get_org_monthly_commitment_count(org_id)
             if monthly >= plan_cfg["monthly_commitment_limit"]:
@@ -203,10 +208,7 @@ async def _run_pipeline(
         )
         print(f"[pipeline] resolved name={display_name!r}")
 
-        # ③ User record — create if first time
-        user = await get_user(user_id, org_id)
-        is_new_user = user is None
-
+        # ③ Create user record if first time
         if is_new_user:
             await upsert_user(slack_user_id=user_id, org_id=org_id, display_name=display_name)
             user = await get_user(user_id, org_id)
