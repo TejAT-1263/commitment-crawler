@@ -531,14 +531,19 @@ async def slack_commands(request: Request):
                 ),
             }
 
+        sandbox_note = (
+            f"_Your Sandbox plan includes 1 user and {current_cfg['monthly_commitment_limit']} commitments/month._\n"
+            if current_plan_key == "sandbox" else ""
+        )
         lines = [
-            f"*Your current plan: {current_cfg['display_name']}* ({current_cfg['price_display']})\n",
+            f"*Your current plan: {current_cfg['display_name']}* ({current_cfg['price_display']})",
+            sandbox_note,
             "*Available upgrades:*",
-            f"• *Professional* — $4.99/user/mo · Calendar blocking · Follow-ups · Weekly score",
+            f"• *Professional* — $4.99/user/mo · 1 user · Calendar blocking · Follow-ups · Weekly score",
             f"• *Workspace* — $29/mo flat · Unlimited users · All features · Admin dashboard ⭐ Most popular",
-            f"• *Self-Hosted* — $19/mo · Your servers · Full source code",
+            f"• *Self-Hosted* — $19/mo · Your servers · Full source code · All Workspace features",
             "",
-            f"<{dashboard_url}|View upgrade options and get notified when payments launch →>",
+            f"<{dashboard_url}|View upgrade options →>",
         ]
         return {"response_type": "ephemeral", "text": "\n".join(lines)}
 

@@ -514,8 +514,8 @@ PLAN_CONFIG: dict[str, dict] = {
     "sandbox": {
         "display_name": "Sandbox",
         "price_display": "Free",
-        "user_limit": 3,
-        "monthly_commitment_limit": 5,
+        "user_limit": 1,
+        "monthly_commitment_limit": 10,
         "calendar_blocking": False,
         "follow_ups": False,
         "integrity_scores": False,
