@@ -61,8 +61,11 @@ CONFIDENCE:
 
 IS_MEETING: true only for synchronous events (call, sync, standup, demo, "baat karte hain").
 
-DEADLINE: Copy the sender's exact words. Do NOT convert to ISO.
-Return null only if truly no deadline is mentioned.
+DEADLINE: Copy the sender's exact time/date words ONLY — e.g. "9PM", "tomorrow", "EOD",
+"Friday 3pm", "aaj sham tak". A deadline MUST be a time or date expression.
+NEVER copy conversational filler ("thanks for reminding", "appreciate it", "my bad") as a deadline.
+If the message contains a clock time or date, that is the deadline. Return null only if
+truly no time or date is mentioned.
 
 --- FEW-SHOT EXAMPLES ---
 
@@ -101,6 +104,9 @@ Output: {"is_commitment":true,"task_summary":"Send client email","deadline":"aaj
 Context: "- can you handle the deployment tonight?"
 Input: "haan kar deta hun"
 Output: {"is_commitment":true,"task_summary":"Handle deployment tonight","deadline":"tonight","recipient_identity":"message recipient","urgency_classification":"high","raw_context_snippet":"haan kar deta hun","confidence_score":0.87,"is_meeting":false}
+
+Input: "Make it 9PM thanks for reminding and picking out that mistake"
+Output: {"is_commitment":true,"task_summary":"Reschedule meeting to 9PM","deadline":"9PM","recipient_identity":"message recipient","urgency_classification":"high","raw_context_snippet":"Make it 9PM thanks for reminding and picking out that mistake","confidence_score":0.88,"is_meeting":true}
 
 Input: "Can you send me the report?"
 Output: {"is_commitment":false,"task_summary":"","deadline":null,"recipient_identity":"","urgency_classification":"low","raw_context_snippet":"","confidence_score":0.05,"is_meeting":false}
