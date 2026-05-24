@@ -416,10 +416,13 @@ async def slack_interact(request: Request, background_tasks: BackgroundTasks):
     # immediately — before the background tasks finish and before the user
     # can tap again. A bare 200 OK leaves buttons visible until the async
     # response_url POST arrives, creating a double-tap window.
+    # "blocks": [] explicitly clears the original Block Kit blocks; without
+    # it Slack keeps the old blocks (and buttons) and only updates fallback text.
     return {
         "response_type": "ephemeral",
         "replace_original": True,
         "text": ACTION_MAP[action_id],
+        "blocks": [],
     }
 
 
