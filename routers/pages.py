@@ -35,6 +35,14 @@ async def sitemap():
 async def robots():
     return FileResponse(os.path.join(STATIC, "robots.txt"), media_type="text/plain")
 
+@router.get("/llms.txt", include_in_schema=False)
+async def llms():
+    return FileResponse(os.path.join(STATIC, "llms.txt"), media_type="text/plain")
+
+@router.get("/.well-known/security.txt", include_in_schema=False)
+async def well_known_security():
+    return FileResponse(os.path.join(STATIC, "well-known-security.txt"), media_type="text/plain")
+
 # ── Legal pages — always public ───────────────────────────────────────────────
 @router.get("/privacy",  include_in_schema=False)
 async def privacy():  return _page("privacy.html")
@@ -52,9 +60,9 @@ async def vs_slack(): return _page("vs-slack-reminders.html")
 @router.get("/slack-promises-disappear", include_in_schema=False)
 async def slack_promises(): return _page("slack-promises-disappear.html")
 
-# ── Non-essential — redirect home ─────────────────────────────────────────────
+# ── About and changelog — serve actual pages ─────────────────────────────────
 @router.get("/about",     include_in_schema=False)
-async def about():     return RedirectResponse("/", status_code=301)
+async def about():     return _page("about.html")
 
 @router.get("/changelog", include_in_schema=False)
-async def changelog(): return RedirectResponse("/", status_code=301)
+async def changelog(): return _page("changelog.html")

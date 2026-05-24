@@ -32,6 +32,8 @@ from routers.oauth import router as oauth_router
 from routers.pages import router as pages_router
 from routers.waitlist import router as waitlist_router
 from routers.admin import router as admin_router
+from routers.auth_api import router as auth_router
+from routers.billing import router as billing_router
 from services.scheduler import start_scheduler, stop_scheduler
 
 
@@ -50,6 +52,8 @@ async def lifespan(app: FastAPI):
     print(f"   Slack secret  : {'✓' if settings.slack_signing_secret else '✗ MISSING'}")
     print(f"   Slack token   : {'✓' if settings.slack_bot_token else '✗ MISSING'}")
     print(f"   Supabase URL  : {settings.supabase_url or '✗ MISSING'}")
+    print(f"   Razorpay key  : {'✓' if settings.razorpay_key_id else '✗ MISSING'}")
+    print(f"   JWT secret    : {'✓ (custom)' if settings.jwt_secret != 'change-this-to-a-long-random-secret-in-production' else '✗ USING DEFAULT — change in production'}")
     print(f"   BaseURL       : {settings.app_base_url}\n")
 
     start_scheduler()
@@ -71,27 +75,46 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+_cors_origins = (
+    [settings.app_base_url, "https://commitmentcrawler.com", "https://www.commitmentcrawler.com"]
+    if settings.is_production
+    else ["*"]
+)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_origins=_cors_origins,
+    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type"],
+)
+
+_CSP = (
+    "default-src 'self'; "
+    "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://checkout.razorpay.com; "
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
+    "font-src https://fonts.gstatic.com; "
+    "img-src 'self' data: https:; "
+    "connect-src 'self' https://api.razorpay.com https://lumberjack.razorpay.com; "
+    "frame-src https://api.razorpay.com https://checkout.razorpay.com; "
+    "frame-ancestors 'none'"
 )
 
 class SecurityHeadersMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next):
         response = await call_next(request)
-        response.headers["X-Content-Type-Options"]  = "nosniff"
-        response.headers["X-Frame-Options"]          = "DENY"
-        response.headers["X-XSS-Protection"]         = "1; mode=block"
-        response.headers["Referrer-Policy"]           = "strict-origin-when-cross-origin"
-        response.headers["Permissions-Policy"]        = "camera=(), microphone=(), geolocation=()"
+        response.headers["X-Content-Type-Options"]       = "nosniff"
+        response.headers["X-Frame-Options"]               = "DENY"
+        response.headers["Referrer-Policy"]               = "strict-origin-when-cross-origin"
+        response.headers["Permissions-Policy"]            = "camera=(), microphone=(), geolocation=()"
+        response.headers["Content-Security-Policy"]       = _CSP
+        response.headers["Strict-Transport-Security"]     = "max-age=31536000; includeSubDomains"
         return response
 
 app.add_middleware(SecurityHeadersMiddleware)
 
 # ── Routers ────────────────────────────────────────────────────────────────────
 app.include_router(health_router)
+app.include_router(auth_router)                               # /auth, /app, /api/auth/*, /api/me
+app.include_router(billing_router)                            # /api/billing/*
 app.include_router(pages_router)                              # /privacy, /terms, /about, /security, /changelog
 app.include_router(waitlist_router)                           # /waitlist, /admin/waitlist
 app.include_router(admin_router)                              # /admin

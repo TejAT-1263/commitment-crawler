@@ -20,16 +20,36 @@ async def send_admin_welcome_dm(
     team_name: str,
     bot_token: str,
     team_id: str = "",
+    plan: str = "sandbox",
 ) -> None:
     """
     Sent to the workspace admin immediately after install.
-    Explains the product, gives setup instructions, and links the dashboard.
+    Copy is honest about what the current plan includes.
+    Dashboard link goes to /app — no tokens in DMs.
     """
     client = AsyncWebClient(token=bot_token)
+    dashboard_url = f"{settings.app_base_url}/app"
 
-    dashboard_url = (
-        f"{settings.app_base_url}/dashboard/{team_id}?token={settings.dashboard_token}"
-        if team_id else settings.app_base_url
+    is_paid = plan not in ("sandbox", "")
+
+    step2 = (
+        "*Step 2 — Your team connects their calendars:*\n"
+        "Each person connects Google Calendar once (30 seconds). After that, "
+        "every confirmed commitment auto-blocks focus time for them — no manual entry ever."
+        if is_paid else
+        "*Step 2 — Your team confirms their commitments:*\n"
+        "Each person gets a private in-channel popup when they make a commitment. "
+        "One tap to confirm — nobody else in the channel sees it."
+    )
+
+    step3 = (
+        "*Step 3 — Watch the culture shift:*\n"
+        "Every Sunday evening your team gets a personal integrity score. "
+        "You'll see the org-wide view in your dashboard."
+        if is_paid else
+        "*Step 3 — Upgrade for the full experience:*\n"
+        "Calendar auto-blocking, accountability follow-ups, and weekly integrity scores "
+        f"are available on paid plans. <{settings.app_base_url}/app|Upgrade from your dashboard →>"
     )
 
     blocks = [
@@ -38,7 +58,7 @@ async def send_admin_welcome_dm(
             "text": {
                 "type": "mrkdwn",
                 "text": (
-                    f"*Welcome to Commitment Crawler, {team_name}!*\n\n"
+                    f"*Welcome to Commitment Crawler, {team_name}!* 👋\n\n"
                     "I'm now active in your workspace. Every time someone on your team "
                     "makes a commitment in Slack, I'll catch it and send them a private "
                     "one-tap confirmation — only visible to them, never to the channel."
@@ -55,12 +75,8 @@ async def send_admin_welcome_dm(
                     "I only monitor channels I've been invited to. Go to each channel "
                     "you want tracked and type:\n"
                     "`/invite @CommitmentCrawler`\n\n"
-                    "*Step 2 — Your team connects their calendars:*\n"
-                    "Each person connects Google Calendar once (30 seconds). After that, "
-                    "every confirmed commitment auto-blocks focus time for them — no manual entry ever.\n\n"
-                    "*Step 3 — Watch the culture shift:*\n"
-                    "Every Sunday evening your team receives their personal integrity score. "
-                    "You'll see the org-wide view in your admin dashboard."
+                    f"{step2}\n\n"
+                    f"{step3}"
                 ),
             },
         },
@@ -99,7 +115,8 @@ async def send_admin_welcome_dm(
                     "type": "mrkdwn",
                     "text": (
                         "Commitment Crawler · You're the workspace admin. "
-                        "Your team will be onboarded automatically as their first commitment is detected."
+                        "Your team will be onboarded automatically as their first commitment is detected. "
+                        "Type `/cc help` for available commands."
                     ),
                 }
             ],
@@ -125,6 +142,7 @@ async def send_employee_intro_dm(
     channel_name: str,
     commitment_snippet: str,
     bot_token: str,
+    calendar_available: bool = True,
 ) -> None:
     """
     Sent the very first time we detect a commitment from a new employee.
@@ -136,22 +154,23 @@ async def send_employee_intro_dm(
     )
     snippet = commitment_snippet[:120] + "…" if len(commitment_snippet) > 120 else commitment_snippet
 
-    blocks = [
-        {
-            "type": "section",
-            "text": {
-                "type": "mrkdwn",
-                "text": (
-                    f"*Hey — I just caught something you said in #{channel_name}:*\n"
-                    f"_\"{snippet}\"_\n\n"
-                    "That sounds like a commitment. I'm *Commitment Crawler* — I track "
-                    "promises your team makes in Slack and automatically block time on "
-                    "your calendar so nothing slips through."
-                ),
-            },
-        },
-        {"type": "divider"},
-        {
+    intro_text = (
+        f"*Hey — I just caught something you said in #{channel_name}:*\n"
+        f"_\"{snippet}\"_\n\n"
+        "That sounds like a commitment. I'm *Commitment Crawler* — I track "
+        "promises your team makes in Slack and automatically block time on "
+        "your calendar so nothing slips through."
+        if calendar_available else
+        f"*Hey — I just caught something you said in #{channel_name}:*\n"
+        f"_\"{snippet}\"_\n\n"
+        "That sounds like a commitment. I'm *Commitment Crawler* — I silently track "
+        "promises your team makes in Slack and send you a private one-tap confirmation. "
+        "Only you see it. Nobody else in the channel knows."
+    )
+
+    setup_block: dict
+    if calendar_available:
+        setup_block = {
             "type": "section",
             "text": {
                 "type": "mrkdwn",
@@ -168,7 +187,28 @@ async def send_employee_intro_dm(
                 "url": calendar_link,
                 "action_id": "connect_calendar",
             },
+        }
+    else:
+        setup_block = {
+            "type": "section",
+            "text": {
+                "type": "mrkdwn",
+                "text": (
+                    "*How it works:*\n"
+                    "When you make a commitment, I'll send you a private in-channel popup. "
+                    "Tap *Got it* to confirm — I'll track it for you.\n\n"
+                    "Type `/cc status` any time to see your open commitments."
+                ),
+            },
+        }
+
+    blocks = [
+        {
+            "type": "section",
+            "text": {"type": "mrkdwn", "text": intro_text},
         },
+        {"type": "divider"},
+        setup_block,
         {"type": "divider"},
         {
             "type": "context",

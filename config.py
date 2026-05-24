@@ -61,6 +61,20 @@ class Settings(BaseSettings):
     # ── Logfire ────────────────────────────────────────────────────────────────
     logfire_token: str = ""
 
+    # ── Auth (JWT) ─────────────────────────────────────────────────────────────
+    jwt_secret: str = "change-this-to-a-long-random-secret-in-production"
+    jwt_algorithm: str = "HS256"
+    jwt_expiry_days: int = 30
+
+    # ── Razorpay ───────────────────────────────────────────────────────────────
+    razorpay_key_id: str = ""          # rzp_live_xxx  (safe for frontend)
+    razorpay_key_secret: str = ""      # private — never expose to frontend
+    razorpay_webhook_secret: str = ""  # set in Razorpay dashboard → Webhooks
+    # Plan IDs — create these in Razorpay Dashboard → Products → Plans
+    razorpay_plan_professional: str = ""   # e.g. plan_xxx
+    razorpay_plan_workspace: str = ""
+    razorpay_plan_self_hosted: str = ""
+
     # ── App ────────────────────────────────────────────────────────────────────
     app_env: str = "development"
     app_base_url: str = "http://localhost:8000"

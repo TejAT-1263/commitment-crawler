@@ -273,6 +273,17 @@ def _resolve_deadline(raw) -> "datetime | None":
     if lower in ("tonight", "aaj raat", "aaj raat tak"):
         return now.replace(hour=21, minute=0, second=0, microsecond=0)
 
+    # "today" with explicit time: "today at 10:45 AM", "10:45 AM today"
+    # Must come before the bare "today" exact-match block to prevent the
+    # dateutil fallback from bumping past times +7 days.
+    if "today" in lower and re.search(r'\d{1,2}:\d{2}|\d{1,2}\s*(?:am|pm)', lower):
+        base = now.replace(hour=17, minute=0, second=0, microsecond=0, tzinfo=timezone.utc)
+        try:
+            p = dateutil_parser.parse(raw_str, fuzzy=True, default=base)
+            return now.replace(hour=p.hour, minute=p.minute, second=0, microsecond=0, tzinfo=timezone.utc)
+        except Exception:
+            return now.replace(hour=17, minute=0, second=0, microsecond=0, tzinfo=timezone.utc)
+
     if lower in ("today", "eod", "end of day", "by eod", "by end of day",
                   "eod today", "by eod today", "today eod", "end of day today",
                   "by end of day today", "aaj eod", "aaj tak"):
@@ -284,7 +295,10 @@ def _resolve_deadline(raw) -> "datetime | None":
     if lower in ("tomorrow evening", "tomorrow night", "kal shaam", "kal raat"):
         return (now + timedelta(days=1)).replace(hour=18, minute=0, second=0, microsecond=0, tzinfo=timezone.utc)
 
-    if lower in ("tomorrow", "tmrw", "tmr") or lower.startswith(("tomorrow at", "tmrw at", "tmr at", "tomorrow morning", "tomorrow evening")):
+    # "tomorrow" anywhere in string: "9 PM tomorrow", "tomorrow at 9 PM", bare "tomorrow"
+    # Regex word boundary prevents partial matches; fuzzy dateutil extracts the
+    # time component while base anchors the DATE to tomorrow.
+    if re.search(r'\b(tomorrow|tmrw|tmr)\b', lower):
         base = (now + timedelta(days=1)).replace(hour=17, minute=0, second=0, microsecond=0)
         try:
             parsed_time = dateutil_parser.parse(raw_str, fuzzy=True, default=base)

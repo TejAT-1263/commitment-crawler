@@ -1,0 +1,268 @@
+"""
+routers/auth_api.py — Custom JWT authentication + plan API.
+
+Endpoints
+---------
+POST /api/auth/signup    — Create a new account (email + password)
+POST /api/auth/login     — Login, returns signed JWT
+GET  /api/me             — Return current user + linked org + plan (requires JWT)
+GET  /auth               — Serve auth.html
+GET  /app                — Serve app.html (dashboard)
+
+The JWT is stored in localStorage by the frontend and sent as
+  Authorization: Bearer <token>
+on every API call.
+
+Password hashing: bcrypt via passlib
+Tokens:           HS256 JWT via python-jose
+"""
+import os
+import re
+import time
+from collections import defaultdict
+from datetime import datetime, timezone, timedelta
+from typing import Optional
+
+from fastapi import APIRouter, Request, HTTPException, Header
+from fastapi.responses import JSONResponse, FileResponse
+
+import bcrypt
+from jose import JWTError, jwt
+
+# ── In-memory rate limiter (per IP, resets on restart — sufficient for MVP) ──
+_login_attempts: dict[str, list[float]] = defaultdict(list)
+_MAX_ATTEMPTS = 10
+_WINDOW_SECS  = 900  # 15 minutes
+
+def _is_rate_limited(ip: str) -> bool:
+    now = time.time()
+    attempts = [t for t in _login_attempts[ip] if now - t < _WINDOW_SECS]
+    _login_attempts[ip] = attempts
+    return len(attempts) >= _MAX_ATTEMPTS
+
+def _record_failed_attempt(ip: str) -> None:
+    _login_attempts[ip].append(time.time())
+
+from config import settings
+from db.client import (
+    create_app_user,
+    get_app_user_by_email,
+    get_app_user_by_id,
+    touch_app_user_login,
+    get_org_by_admin_user_id,
+    get_org_by_admin_email,
+    get_org_user_count,
+    get_org_monthly_commitment_count,
+    PLAN_CONFIG,
+)
+
+router = APIRouter(tags=["auth"])
+
+_EMAIL_RE = re.compile(r"^[^\s@]+@[^\s@]+\.[^\s@]+$")
+
+_STATIC = os.path.join(os.path.dirname(__file__), "..", "static")
+
+
+# ── Password helpers ───────────────────────────────────────────────────────────
+
+def _hash_password(plain: str) -> str:
+    return bcrypt.hashpw(plain.encode("utf-8"), bcrypt.gensalt()).decode("utf-8")
+
+
+def _verify_password(plain: str, hashed: str) -> bool:
+    return bcrypt.checkpw(plain.encode("utf-8"), hashed.encode("utf-8"))
+
+
+# ── JWT helpers ────────────────────────────────────────────────────────────────
+
+def _create_token(user_id: str, email: str) -> str:
+    exp = datetime.now(timezone.utc) + timedelta(days=settings.jwt_expiry_days)
+    return jwt.encode(
+        {"sub": user_id, "email": email, "exp": exp},
+        settings.jwt_secret,
+        algorithm=settings.jwt_algorithm,
+    )
+
+
+def _decode_token(token: str) -> dict:
+    """Decode and verify JWT. Raises HTTPException(401) on any failure."""
+    try:
+        return jwt.decode(token, settings.jwt_secret, algorithms=[settings.jwt_algorithm])
+    except JWTError:
+        raise HTTPException(status_code=401, detail="Invalid or expired token")
+
+
+async def _require_user(authorization: Optional[str]) -> dict:
+    """Dependency-style helper — extracts JWT, returns app_user row."""
+    if not authorization or not authorization.startswith("Bearer "):
+        raise HTTPException(status_code=401, detail="Missing Authorization header")
+    payload = _decode_token(authorization[7:])
+    user = await get_app_user_by_id(payload["sub"])
+    if not user:
+        raise HTTPException(status_code=401, detail="User not found")
+    return user
+
+
+# ── Static page routes ────────────────────────────────────────────────────────
+
+@router.get("/auth", include_in_schema=False)
+async def auth_page():
+    """Serve the sign-in / sign-up HTML page."""
+    return FileResponse(os.path.join(_STATIC, "auth.html"))
+
+
+@router.get("/app", include_in_schema=False)
+async def app_page():
+    """Serve the authenticated dashboard HTML page."""
+    return FileResponse(os.path.join(_STATIC, "app.html"))
+
+
+# ── Auth endpoints ────────────────────────────────────────────────────────────
+
+@router.post("/api/auth/signup")
+async def signup(request: Request):
+    """Create a new account. Returns JWT on success."""
+    try:
+        body = await request.json()
+    except Exception:
+        return JSONResponse({"error": "Invalid JSON"}, status_code=400)
+
+    email = (body.get("email") or "").strip().lower()
+    password = (body.get("password") or "").strip()
+    full_name = (body.get("full_name") or "").strip()[:100]
+
+    if not _EMAIL_RE.match(email):
+        return JSONResponse({"error": "Please enter a valid email address."}, status_code=400)
+    if len(password) < 8:
+        return JSONResponse({"error": "Password must be at least 8 characters."}, status_code=400)
+    if not full_name:
+        return JSONResponse({"error": "Please enter your name."}, status_code=400)
+
+    hashed = _hash_password(password)
+    user = await create_app_user(email=email, full_name=full_name, hashed_password=hashed)
+
+    if user is None:
+        return JSONResponse({"error": "An account with this email already exists."}, status_code=409)
+
+    token = _create_token(str(user["id"]), email)
+    return JSONResponse({"token": token, "user": {"id": str(user["id"]), "email": email, "full_name": full_name}})
+
+
+@router.post("/api/auth/login")
+async def login(request: Request):
+    """Authenticate with email + password. Returns JWT on success."""
+    ip = request.client.host if request.client else "unknown"
+    if _is_rate_limited(ip):
+        return JSONResponse(
+            {"error": "Too many login attempts. Please wait 15 minutes before trying again."},
+            status_code=429,
+        )
+
+    try:
+        body = await request.json()
+    except Exception:
+        return JSONResponse({"error": "Invalid JSON"}, status_code=400)
+
+    email = (body.get("email") or "").strip().lower()
+    password = (body.get("password") or "").strip()
+
+    if not email or not password:
+        return JSONResponse({"error": "Email and password are required."}, status_code=400)
+
+    user = await get_app_user_by_email(email)
+    if not user or not _verify_password(password, user["hashed_password"]):
+        _record_failed_attempt(ip)
+        return JSONResponse({"error": "Incorrect email or password."}, status_code=401)
+
+    await touch_app_user_login(str(user["id"]))
+    token = _create_token(str(user["id"]), email)
+    return JSONResponse({
+        "token": token,
+        "user": {"id": str(user["id"]), "email": email, "full_name": user.get("full_name", "")},
+    })
+
+
+@router.post("/api/auth/forgot-password")
+async def forgot_password(request: Request):
+    """
+    Password reset request. Currently logs the request and tells the user
+    to contact support — email sending will be wired when a mail provider
+    is added (SendGrid / SES). The response is intentionally ambiguous to
+    prevent email enumeration.
+    """
+    try:
+        body = await request.json()
+    except Exception:
+        return JSONResponse({"error": "Invalid JSON"}, status_code=400)
+
+    email = (body.get("email") or "").strip().lower()
+    if not _EMAIL_RE.match(email):
+        return JSONResponse({"error": "Please enter a valid email address."}, status_code=400)
+
+    # Log the request so you can handle manually until email is wired
+    import logfire
+    logfire.info("Password reset requested", email=email)
+    print(f"[auth] Password reset requested for: {email} — handle manually or wire email provider")
+
+    return JSONResponse({
+        "ok": True,
+        "message": (
+            "If an account with that email exists, you'll receive a reset link. "
+            "If you don't see it within a few minutes, email support@commitmentcrawler.com and we'll sort it out."
+        ),
+    })
+
+
+@router.get("/api/me")
+async def get_me(authorization: Optional[str] = Header(None)):
+    """
+    Return the current user, their linked org, plan config, and usage stats.
+    Called by the dashboard on every load.
+    """
+    user = await _require_user(authorization)
+    user_id = str(user["id"])
+    email = user["email"]
+
+    # Find linked org — first by admin_user_id, then by email match
+    org = await get_org_by_admin_user_id(user_id)
+    if not org:
+        org = await get_org_by_admin_email(email)
+
+    # Build response
+    plan_key = (org.get("plan") or "sandbox") if org else "sandbox"
+    plan_cfg = PLAN_CONFIG.get(plan_key, PLAN_CONFIG["sandbox"])
+
+    org_data = None
+    if org:
+        user_count = await get_org_user_count(org["id"])
+        monthly_commitments = await get_org_monthly_commitment_count(org["id"])
+        org_data = {
+            "id": str(org["id"]),
+            "slack_team_id": org.get("slack_team_id", ""),
+            "slack_team_name": org.get("slack_team_name", ""),
+            "plan": plan_key,
+            "plan_status": org.get("plan_status", "active"),
+            "user_count": user_count,
+            "user_limit": plan_cfg["user_limit"],
+            "monthly_commitments": monthly_commitments,
+            "monthly_limit": plan_cfg["monthly_commitment_limit"],
+        }
+
+    return JSONResponse({
+        "user": {
+            "id": user_id,
+            "email": email,
+            "full_name": user.get("full_name", ""),
+            "created_at": (user.get("created_at") or "")[:10],
+        },
+        "org": org_data,
+        "plan": {
+            "key": plan_key,
+            "display_name": plan_cfg["display_name"],
+            "price_display": plan_cfg["price_display"],
+            "calendar_blocking": plan_cfg["calendar_blocking"],
+            "follow_ups": plan_cfg["follow_ups"],
+            "integrity_scores": plan_cfg["integrity_scores"],
+            "admin_dashboard": plan_cfg["admin_dashboard"],
+        },
+    })

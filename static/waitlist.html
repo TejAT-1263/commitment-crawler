@@ -7,12 +7,17 @@
 <meta name="description" content="AI that catches every commitment your team makes in Slack before it disappears. Automatic. Private. Zero setup."/>
 <meta property="og:title" content="That 'I'll handle it' from Thursday? Nobody followed up."/>
 <meta property="og:description" content="Commitment Crawler catches every promise your team makes in Slack before it gets buried. Join the waitlist."/>
+<meta property="og:image" content="https://www.commitmentcrawler.com/static/logo-act.png"/>
+<meta property="og:url" content="https://www.commitmentcrawler.com/"/>
+<meta property="og:type" content="website"/>
+<link rel="canonical" href="https://www.commitmentcrawler.com/"/>
 <link rel="icon" href="/static/favicon.png" type="image/png"/>
 <link rel="apple-touch-icon" href="/static/logo-act.png"/>
 <meta name="theme-color" content="#6366f1"/>
-<meta name="twitter:card" content="summary"/>
+<meta name="twitter:card" content="summary_large_image"/>
 <meta name="twitter:title" content="CommitmentCrawler — AI accountability for Slack"/>
 <meta name="twitter:description" content="Catches every 'I'll handle it' before it disappears. Join the waitlist."/>
+<meta name="twitter:image" content="https://www.commitmentcrawler.com/static/logo-act.png"/>
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
 <link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,400&display=swap" rel="stylesheet"/>
@@ -58,7 +63,10 @@ nav{position:fixed;top:0;left:0;right:0;z-index:100;padding:0 48px;height:120px;
 .nav-status-dot{width:6px;height:6px;border-radius:50%;background:var(--emerald);box-shadow:0 0 6px rgba(16,185,129,.7);animation:blink 2s infinite}
 .nav-cta{padding:9px 22px;background:linear-gradient(135deg,var(--primary),var(--violet));color:#fff;border:none;border-radius:var(--radius-sm);font-size:.85rem;font-weight:700;cursor:none;text-decoration:none;box-shadow:0 4px 20px rgba(99,102,241,.35);transition:box-shadow .2s,transform .2s,opacity .2s}
 .nav-cta:hover{box-shadow:0 6px 32px rgba(99,102,241,.5);transform:translateY(-1px);opacity:.95}
-@media(max-width:640px){nav{padding:0 20px}.nav-status{display:none}.nav-brand-tag{display:none}}
+.nav-signin{font-size:.8rem;color:var(--text-3);text-decoration:none;padding:6px 14px;border:1px solid rgba(255,255,255,.08);border-radius:7px;transition:all .15s;white-space:nowrap}
+.nav-signin:hover{color:var(--text);border-color:rgba(255,255,255,.18)}
+/* Mobile: hide status dot, keep buttons */
+@media(max-width:640px){nav{padding:0 20px}.nav-status{display:none}}
 
 /* ── HERO ── */
 .hero{min-height:100vh;display:flex;align-items:center;padding-top:140px;position:relative;overflow:hidden}
@@ -228,11 +236,83 @@ footer{padding:32px 0;border-top:1px solid var(--border)}
 .s-close{width:100%;padding:12px;background:rgba(255,255,255,.05);border:1px solid var(--border-hi);border-radius:var(--radius-sm);color:var(--text);font-size:.9rem;font-weight:600;cursor:none;font-family:inherit;transition:background .2s}
 .s-close:hover{background:rgba(255,255,255,.09)}
 
+/* ── SCROLL PROGRESS ── */
+#scroll-progress{position:fixed;top:0;left:0;height:2px;background:linear-gradient(90deg,var(--primary),var(--violet),var(--cyan));z-index:9999;width:0%;transition:width .08s linear;border-radius:0 2px 2px 0;pointer-events:none}
+
+/* ── FORM MICRO-INTERACTIONS ── */
+.wl-input:focus{border-color:var(--primary);background:rgba(99,102,241,.05);box-shadow:0 0 0 3px rgba(99,102,241,.1)}
+.wl-input.error{border-color:#f87171;animation:shake .45s ease}
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-7px)}40%{transform:translateX(7px)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}}
+.ripple{position:absolute;border-radius:50%;background:rgba(255,255,255,.3);transform:scale(0);animation:rippleOut .6s linear;pointer-events:none}
+@keyframes rippleOut{to{transform:scale(4);opacity:0}}
+.pill-count{font-weight:800;color:var(--text)}
+
+/* ── TYPING ANIMATION ── */
+.typing-cursor{display:inline-block;width:2px;height:.85em;background:var(--primary-l);vertical-align:text-bottom;animation:cursorBlink .7s step-end infinite;margin-left:1px}
+@keyframes cursorBlink{0%,100%{opacity:1}50%{opacity:0}}
+.m-typing-ind{display:inline-flex;gap:4px;align-items:center;padding:2px 0}
+.m-typing-ind span{width:5px;height:5px;border-radius:50%;background:#40405a;display:inline-block;animation:typingBounce 1.2s infinite}
+.m-typing-ind span:nth-child(2){animation-delay:.2s}
+.m-typing-ind span:nth-child(3){animation-delay:.4s}
+@keyframes typingBounce{0%,80%,100%{transform:translateY(0);background:#40405a}40%{transform:translateY(-5px);background:var(--primary-l)}}
+.m-card{transition:opacity .45s ease,transform .45s ease}
+.m-card.hidden{opacity:0!important;transform:translateY(8px)!important}
+.m-body{min-height:270px}
+
+/* ── SCENARIO DOTS ── */
+.scenario-dots{display:flex;gap:6px;justify-content:center;padding:10px 0 8px}
+.scenario-dot{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.15);transition:background .3s,transform .3s;cursor:pointer}
+.scenario-dot.active{background:var(--primary-l);transform:scale(1.35)}
+
+/* ── TRY IT SECTION ── */
+.try-wrap{max-width:680px;margin:0 auto}
+.try-area{background:rgba(255,255,255,.025);border:1.5px solid var(--border-hi);border-radius:var(--radius);overflow:hidden;transition:border-color .2s,box-shadow .2s}
+.try-area:focus-within{border-color:rgba(99,102,241,.4);box-shadow:0 0 0 3px rgba(99,102,241,.07)}
+.try-top-bar{padding:12px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.02)}
+.try-top-dot{width:7px;height:7px;border-radius:50%;background:var(--primary);box-shadow:0 0 8px rgba(99,102,241,.6);animation:blink 2s infinite}
+.try-top-label{font-size:.7rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--text-3)}
+.try-chips{padding:10px 18px;border-bottom:1px solid var(--border);display:flex;gap:7px;flex-wrap:wrap;background:rgba(0,0,0,.1)}
+.try-chip{font-size:.71rem;color:var(--text-3);padding:3px 10px;border:1px solid var(--border);border-radius:100px;cursor:pointer;transition:all .18s;white-space:nowrap}
+.try-chip:hover{border-color:rgba(99,102,241,.4);color:var(--primary-l);background:rgba(99,102,241,.06)}
+.try-textarea{width:100%;padding:16px 18px;background:transparent;border:none;outline:none;color:var(--text);font-size:.93rem;font-family:inherit;resize:none;min-height:80px;line-height:1.65;display:block}
+.try-textarea::placeholder{color:var(--text-3)}
+.try-bottom{padding:10px 18px;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;background:rgba(0,0,0,.1)}
+.try-hint{font-size:.72rem;color:var(--text-3)}
+.try-btn{padding:7px 20px;background:var(--primary);color:#fff;border:none;border-radius:7px;font-size:.82rem;font-weight:700;cursor:pointer;font-family:inherit;position:relative;overflow:hidden;transition:opacity .2s}
+.try-btn:hover{opacity:.88}
+.try-result{margin-top:18px;opacity:0;transform:translateY(10px);transition:opacity .4s ease,transform .4s ease}
+.try-result.show{opacity:1;transform:translateY(0)}
+.try-no{background:rgba(255,255,255,.02);border:1px solid var(--border);padding:20px 24px;border-radius:var(--radius);text-align:center}
+.try-no-icon{font-size:1.4rem;margin-bottom:6px}
+.try-no-t{font-size:.9rem;font-weight:600;color:var(--text-2)}
+.try-no-d{font-size:.82rem;color:var(--text-3);margin-top:4px;line-height:1.5}
+.try-yes{background:#0d0d1e;border:1.5px solid rgba(99,102,241,.35);border-radius:var(--radius);padding:20px 22px}
+.try-yes-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.try-detected{display:flex;align-items:center;gap:6px;font-size:.63rem;font-weight:800;letter-spacing:.1em;color:var(--amber);text-transform:uppercase}
+.try-amber-dot{width:6px;height:6px;border-radius:50%;background:var(--amber);box-shadow:0 0 7px rgba(245,158,11,.7)}
+.try-conf{font-size:.68rem;color:var(--text-3);background:rgba(255,255,255,.04);padding:2px 8px;border-radius:4px}
+.try-task-title{font-size:1rem;font-weight:700;color:#fff;margin-bottom:12px;line-height:1.4}
+.try-meta{display:flex;flex-direction:column;gap:5px;margin-bottom:12px}
+.try-meta-row{display:flex;gap:10px;font-size:.76rem}
+.try-meta-key{color:#40405a;width:68px;flex-shrink:0}
+.try-meta-val{color:#b0b0c8;font-weight:500}
+.try-meta-val.high{color:var(--amber);font-weight:700}
+.try-source-quote{font-size:.72rem;color:#40405a;font-style:italic;background:rgba(255,255,255,.03);border-radius:5px;padding:7px 10px;border-left:2px solid rgba(99,102,241,.25);line-height:1.5;margin-bottom:12px}
+.try-actions{display:flex;gap:8px}
+.try-act-p{padding:7px 15px;background:var(--primary);color:#fff;border:none;border-radius:6px;font-size:.77rem;font-weight:700;cursor:pointer;font-family:inherit}
+.try-act-s{padding:7px 15px;background:rgba(255,255,255,.06);color:#8888a8;border:1px solid rgba(255,255,255,.09);border-radius:6px;font-size:.77rem;cursor:pointer;font-family:inherit}
+.conf-bar{height:3px;background:rgba(255,255,255,.06);border-radius:2px;margin-top:14px;overflow:hidden}
+.conf-fill{height:100%;border-radius:2px;background:linear-gradient(90deg,var(--emerald),var(--cyan));transition:width .9s cubic-bezier(.23,1,.32,1);width:0}
+.try-caption{font-size:.76rem;color:var(--text-3);margin-top:12px;text-align:center;line-height:1.5}
+
 /* ── REVEAL ── */
 .reveal{opacity:0;transform:translateY(22px)}
 </style>
 </head>
 <body>
+
+<!-- Scroll progress -->
+<div id="scroll-progress"></div>
 
 <!-- Cursor -->
 <div class="spotlight" id="spotlight"></div>
@@ -269,6 +349,7 @@ footer{padding:32px 0;border-top:1px solid var(--border)}
   </a>
   <div class="nav-right">
     <div class="nav-status"><span class="nav-status-dot"></span>Early Access Open</div>
+    <a href="/auth" style="font-size:.8rem;color:#94a3b8;text-decoration:none;padding:6px 14px;border:1px solid rgba(255,255,255,.08);border-radius:7px;transition:all .15s" onmouseover="this.style.color='#f8fafc';this.style.borderColor='rgba(255,255,255,.18)'" onmouseout="this.style.color='#94a3b8';this.style.borderColor='rgba(255,255,255,.08)'">Sign in</a>
     <a class="nav-cta" href="#bottom-cta">Join the waitlist</a>
   </div>
 </nav>
@@ -282,7 +363,7 @@ footer{padding:32px 0;border-top:1px solid var(--border)}
       <div id="hero-left">
         <div class="hero-pill" id="hero-pill">
           <span class="hero-pill-dot"></span>
-          Private Beta — Limited spots
+          Private Beta — <span class="pill-count" id="spots-left">50</span> spots remaining
         </div>
         <h1 id="hero-h1">Your team makes<br/>promises in Slack.<br/><span class="gradient-text">Most disappear.</span></h1>
         <p class="hero-sub" id="hero-sub">Commitment Crawler catches every promise your team makes in Slack before it gets buried. Automatic. Private. Zero setup for your team.</p>
@@ -319,18 +400,18 @@ footer{padding:32px 0;border-top:1px solid var(--border)}
               <span class="m-live">LIVE</span>
             </div>
 
-            <div class="m-body">
+            <div class="m-body" id="mockup-body">
               <div class="m-new-msg">
                 <div class="m-new-dot"></div>
                 <span class="m-new-label">New messages</span>
               </div>
 
-              <!-- User message -->
+              <!-- User message (driven by JS) -->
               <div class="m-msg">
-                <div class="m-avatar m-avatar-user">AK</div>
+                <div class="m-avatar m-avatar-user" id="m-avi-initials">AK</div>
                 <div class="m-content">
-                  <div class="m-meta"><span class="m-name">Aiden Kim</span><span class="m-time">3:06 PM</span></div>
-                  <div class="m-text">@sarah I'll send you the proposal draft + revised budget by <strong>Friday 5 PM</strong></div>
+                  <div class="m-meta"><span class="m-name" id="m-sender-name">Aiden Kim</span><span class="m-time">3:06 PM</span></div>
+                  <div class="m-text" id="m-msg-text"></div>
                 </div>
               </div>
 
@@ -341,17 +422,17 @@ footer{padding:32px 0;border-top:1px solid var(--border)}
                 </div>
                 <div class="m-content">
                   <div class="m-meta"><span class="m-name bot">Commitment Crawler</span><span class="m-time">3:06 PM</span></div>
-                  <div class="m-card">
+                  <div class="m-card hidden" id="m-card">
                     <div class="m-card-top">
                       <div class="m-detected"><span class="m-amber-dot"></span>COMMITMENT DETECTED</div>
                       <span class="m-only-you">Only visible to you</span>
                     </div>
-                    <div class="m-task">Send proposal draft + budget to Sarah</div>
+                    <div class="m-task" id="m-card-task">Send proposal draft + budget to Sarah</div>
                     <div class="m-details">
-                      <div class="m-row"><span class="m-label">Deadline</span><span class="m-val">Friday at 5:00 PM</span></div>
-                      <div class="m-row"><span class="m-label">Urgency</span><span class="m-val high">High</span></div>
+                      <div class="m-row"><span class="m-label">Deadline</span><span class="m-val" id="m-card-deadline">Friday at 5:00 PM</span></div>
+                      <div class="m-row"><span class="m-label">Urgency</span><span class="m-val high" id="m-card-urgency">High</span></div>
                     </div>
-                    <div class="m-quote">"I'll send you the proposal draft + revised budget by Friday 5 PM"</div>
+                    <div class="m-quote" id="m-card-quote">"I'll send you the proposal draft + revised budget by Friday 5 PM"</div>
                     <div class="m-actions">
                       <button class="m-btn-p">Block Calendar</button>
                       <button class="m-btn-s">Dismiss</button>
@@ -360,6 +441,8 @@ footer{padding:32px 0;border-top:1px solid var(--border)}
                 </div>
               </div>
             </div><!-- /m-body -->
+            <!-- Scenario navigation dots -->
+            <div class="scenario-dots" id="scenario-dots"></div>
 
           </div><!-- /mockup -->
         </div>
@@ -459,6 +542,42 @@ footer{padding:32px 0;border-top:1px solid var(--border)}
   </div>
 </section>
 
+<!-- ═══════════════ TRY IT ═══════════════ -->
+<section style="background:linear-gradient(180deg,transparent,rgba(99,102,241,.02) 50%,transparent)">
+  <div class="container">
+    <div style="text-align:center">
+      <div class="eyebrow reveal">Try it yourself</div>
+      <h2 style="font-size:clamp(1.9rem,4vw,2.8rem);font-weight:800;letter-spacing:-.03em;line-height:1.15;margin-bottom:12px" class="reveal">Paste any Slack message.<br/><span class="gradient-text">See what the AI catches.</span></h2>
+      <p style="font-size:.97rem;color:var(--text-2);max-width:480px;margin:0 auto 48px;line-height:1.7" class="reveal">This is the same logic running live in your Slack — for free. No signup needed to test it.</p>
+    </div>
+    <div class="try-wrap reveal">
+      <div class="try-area">
+        <div class="try-top-bar">
+          <span class="try-top-dot"></span>
+          <span class="try-top-label">Commitment Detector</span>
+        </div>
+        <div class="try-chips">
+          <span class="try-chip" onclick="fillTry(this)">I'll send the doc by Friday</span>
+          <span class="try-chip" onclick="fillTry(this)">main kal tak report bhej deta hun</span>
+          <span class="try-chip" onclick="fillTry(this)">I'll handle the deployment tonight</span>
+          <span class="try-chip" onclick="fillTry(this)">Can you review the PR?</span>
+          <span class="try-chip" onclick="fillTry(this)">sure, I'm on it</span>
+          <span class="try-chip" onclick="fillTry(this)">lol nice one</span>
+        </div>
+        <textarea class="try-textarea" id="try-input" placeholder="Type or paste a Slack message here…" rows="3"></textarea>
+        <div class="try-bottom">
+          <span class="try-hint">Press ⌘+Enter or click Detect</span>
+          <button class="try-btn" onclick="runDetect()">Detect commitment →</button>
+        </div>
+      </div>
+      <div class="try-result" id="try-result"></div>
+      <p class="try-caption" id="try-caption" style="display:none">This runs in your browser — no data is sent. The real bot uses Groq AI with identical logic.</p>
+    </div>
+  </div>
+</section>
+
+<hr class="divider"/>
+
 <!-- ═══════════════ FEATURES ═══════════════ -->
 <section>
   <div class="container">
@@ -520,15 +639,38 @@ footer{padding:32px 0;border-top:1px solid var(--border)}
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
 <script>
+// ── SCROLL PROGRESS ─────────────────────────────────────────────────────────
+const progressBar = document.getElementById('scroll-progress');
+window.addEventListener('scroll', () => {
+  const pct = scrollY / (document.body.scrollHeight - innerHeight) * 100;
+  progressBar.style.width = Math.min(pct, 100) + '%';
+}, {passive:true});
+
 // ── CURSOR ──────────────────────────────────────────────────────────────────
 const spotlight = document.getElementById('spotlight');
 const dot = document.getElementById('cursor-dot');
 let mx = innerWidth/2, my = innerHeight/2, sx = mx, sy = my;
 document.addEventListener('mousemove', e => { mx=e.clientX; my=e.clientY; dot.style.left=mx+'px'; dot.style.top=my+'px'; });
 (function animS(){ sx+=(mx-sx)*.08; sy+=(my-sy)*.08; spotlight.style.left=sx+'px'; spotlight.style.top=sy+'px'; requestAnimationFrame(animS); })();
-document.querySelectorAll('a,button').forEach(el => {
-  el.addEventListener('mouseenter', ()=>dot.classList.add('hovering'));
-  el.addEventListener('mouseleave', ()=>dot.classList.remove('hovering'));
+function refreshHoverListeners(){
+  document.querySelectorAll('a,button,.try-chip,.scenario-dot').forEach(el => {
+    el.addEventListener('mouseenter', ()=>dot.classList.add('hovering'));
+    el.addEventListener('mouseleave', ()=>dot.classList.remove('hovering'));
+  });
+}
+refreshHoverListeners();
+
+// ── BUTTON RIPPLE ────────────────────────────────────────────────────────────
+document.addEventListener('click', e => {
+  const btn = e.target.closest('.wl-btn, .nav-cta, .try-btn');
+  if (!btn) return;
+  const r = btn.getBoundingClientRect();
+  const rip = document.createElement('span');
+  rip.className = 'ripple';
+  const size = Math.max(r.width, r.height);
+  rip.style.cssText = `width:${size}px;height:${size}px;left:${e.clientX-r.left-size/2}px;top:${e.clientY-r.top-size/2}px`;
+  btn.appendChild(rip);
+  setTimeout(() => rip.remove(), 700);
 });
 
 // ── THREE.JS NEURAL NETWORK ─────────────────────────────────────────────────
@@ -540,15 +682,12 @@ document.querySelectorAll('a,button').forEach(el => {
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(75,innerWidth/innerHeight,.1,1000);
   camera.position.z = 50;
-
   const mobile = innerWidth < 768;
   const COUNT=mobile?50:100, RXY=mobile?55:85, RZ=mobile?18:38, DTHRESH=mobile?14:19;
   const pos=new Float32Array(COUNT*3), vel=[], col=new Float32Array(COUNT*3);
   const palette=[[.388,.4,.945],[.545,.361,.965],[.024,.714,.831]];
   for(let i=0;i<COUNT;i++){
-    pos[i*3]=(Math.random()-.5)*RXY*2;
-    pos[i*3+1]=(Math.random()-.5)*RXY;
-    pos[i*3+2]=(Math.random()-.5)*RZ*2;
+    pos[i*3]=(Math.random()-.5)*RXY*2; pos[i*3+1]=(Math.random()-.5)*RXY; pos[i*3+2]=(Math.random()-.5)*RZ*2;
     vel.push({x:(Math.random()-.5)*.022,y:(Math.random()-.5)*.018,z:(Math.random()-.5)*.007});
     const c=palette[Math.floor(Math.random()*palette.length)];
     col[i*3]=c[0];col[i*3+1]=c[1];col[i*3+2]=c[2];
@@ -593,20 +732,171 @@ document.querySelectorAll('a,button').forEach(el => {
 
 // ── GSAP ANIMATIONS ─────────────────────────────────────────────────────────
 gsap.registerPlugin(ScrollTrigger);
-
-// Hero entrance
 gsap.from('#hero-pill',   {opacity:0,y:16,duration:.65,ease:'power2.out',delay:.05});
 gsap.from('#hero-h1',     {opacity:0,y:40,duration:.9, ease:'power3.out',delay:.18});
 gsap.from('#hero-sub',    {opacity:0,y:28,duration:.75,ease:'power2.out',delay:.36});
 gsap.from('#hero-form',   {opacity:0,y:22,duration:.7, ease:'power2.out',delay:.5});
 gsap.from('#hero-trust',  {opacity:0,y:14,duration:.65,ease:'power2.out',delay:.62});
 gsap.from('#mockup-wrap', {opacity:0,x:48,duration:1,  ease:'power3.out',delay:.28});
-
-// Scroll reveals
 document.querySelectorAll('.reveal').forEach((el,i)=>{
   gsap.to(el,{opacity:1,y:0,duration:.7,ease:'power2.out',delay:(i%3)*.06,
     scrollTrigger:{trigger:el,start:'top 88%',toggleActions:'play none none none'}});
 });
+
+// ── LIVE SPOT COUNTER ────────────────────────────────────────────────────────
+(async function(){
+  try{
+    const r = await fetch('/waitlist/count');
+    if(!r.ok) return;
+    const {count} = await r.json();
+    const remaining = Math.max(0, 50 - (count||0));
+    const el = document.getElementById('spots-left');
+    if(el) el.textContent = remaining;
+  }catch{}
+})();
+
+// ── ANIMATED HERO MOCKUP ─────────────────────────────────────────────────────
+const SCENARIOS = [
+  {
+    initials:'AK', gradient:'linear-gradient(135deg,#6366f1,#8b5cf6)', name:'Aiden Kim',
+    msg:'@sarah I\'ll send you the proposal draft + revised budget by Friday 5 PM',
+    boldWords:['Friday','5 PM'],
+    task:'Send proposal draft + budget to Sarah',
+    deadline:'Friday at 5:00 PM', urgency:'High',
+    quote:'I\'ll send you the proposal draft + revised budget by Friday 5 PM'
+  },
+  {
+    initials:'RS', gradient:'linear-gradient(135deg,#0891b2,#06b6d4)', name:'Raj Singh',
+    msg:'main kal tak client ka report bhej deta hun, tension mat lo',
+    boldWords:['kal tak'],
+    task:'Send client report',
+    deadline:'Kal tak (by tomorrow)', urgency:'High',
+    quote:'main kal tak client ka report bhej deta hun'
+  },
+  {
+    initials:'MT', gradient:'linear-gradient(135deg,#7c3aed,#a855f7)', name:'Maya Tran',
+    msg:'I\'ll finish the API endpoints and push to staging by EOD today',
+    boldWords:['EOD today'],
+    task:'Finish API endpoints and push to staging',
+    deadline:'Today at 5:00 PM', urgency:'High',
+    quote:'I\'ll finish the API endpoints and push to staging by EOD today'
+  }
+];
+
+let scIdx = 0;
+let mockupRunning = true;
+
+// Build scenario dots
+const dotsContainer = document.getElementById('scenario-dots');
+SCENARIOS.forEach((_,i)=>{
+  const d = document.createElement('div');
+  d.className = 'scenario-dot' + (i===0?' active':'');
+  d.addEventListener('click', ()=>{ scIdx = i; runScenario(i, true); });
+  dotsContainer.appendChild(d);
+});
+
+function updateDots(idx){
+  document.querySelectorAll('.scenario-dot').forEach((d,i)=>d.classList.toggle('active',i===idx));
+}
+
+function highlightMsg(raw, boldWords){
+  let html = raw.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+  boldWords.forEach(w => {
+    html = html.replace(new RegExp(w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'), 'g'), `<strong>${w}</strong>`);
+  });
+  return html;
+}
+
+async function runScenario(idx, immediate=false){
+  const sc = SCENARIOS[idx];
+  updateDots(idx);
+
+  // Update avatar
+  const aviEl = document.getElementById('m-avi-initials');
+  aviEl.textContent = sc.initials;
+  aviEl.style.background = sc.gradient;
+
+  // Update sender name
+  document.getElementById('m-sender-name').textContent = sc.name;
+
+  // Hide the card
+  const card = document.getElementById('m-card');
+  card.classList.add('hidden');
+
+  // Clear and type the message
+  const msgEl = document.getElementById('m-msg-text');
+  msgEl.innerHTML = '';
+
+  if (immediate) {
+    msgEl.innerHTML = highlightMsg(sc.msg, sc.boldWords);
+  } else {
+    // Typing animation
+    const fullText = sc.msg;
+    let i = 0;
+    await new Promise(resolve => {
+      const cursor = document.createElement('span');
+      cursor.className = 'typing-cursor';
+      msgEl.appendChild(cursor);
+      const interval = setInterval(() => {
+        if (!mockupRunning) { clearInterval(interval); resolve(); return; }
+        if (i < fullText.length) {
+          cursor.insertAdjacentText('beforebegin', fullText[i]);
+          i++;
+        } else {
+          clearInterval(interval);
+          cursor.remove();
+          // Apply bold highlights after typing completes
+          msgEl.innerHTML = highlightMsg(fullText, sc.boldWords);
+          resolve();
+        }
+      }, 32);
+    });
+  }
+
+  // Brief pause then show typing indicator from bot
+  await sleep(immediate ? 200 : 600);
+  if (!mockupRunning) return;
+
+  // Show typing indicator
+  const typingDiv = document.createElement('div');
+  typingDiv.style.cssText = 'display:flex;gap:9px;align-items:flex-start;margin-top:4px';
+  typingDiv.innerHTML = `<div style="width:32px;height:32px;border-radius:7px;background:linear-gradient(135deg,#059669,#10b981);display:flex;align-items:center;justify-content:center;flex-shrink:0"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></div><div style="padding-top:8px"><div class="m-typing-ind"><span></span><span></span><span></span></div></div>`;
+  document.getElementById('mockup-body').appendChild(typingDiv);
+
+  await sleep(immediate ? 100 : 900);
+  if (!mockupRunning) { typingDiv.remove(); return; }
+  typingDiv.remove();
+
+  // Update and show commitment card
+  document.getElementById('m-card-task').textContent = sc.task;
+  document.getElementById('m-card-deadline').textContent = sc.deadline;
+  const urgEl = document.getElementById('m-card-urgency');
+  urgEl.textContent = sc.urgency;
+  urgEl.className = 'm-val' + (sc.urgency === 'High' ? ' high' : '');
+  document.getElementById('m-card-quote').textContent = `"${sc.quote}"`;
+  card.classList.remove('hidden');
+}
+
+function sleep(ms){ return new Promise(r=>setTimeout(r,ms)); }
+
+async function mockupLoop(){
+  // Start first scenario immediately with typing
+  await runScenario(0, false);
+  while(mockupRunning){
+    await sleep(4500);
+    if(!mockupRunning) break;
+    scIdx = (scIdx + 1) % SCENARIOS.length;
+    // Fade out card
+    const card = document.getElementById('m-card');
+    card.classList.add('hidden');
+    await sleep(450);
+    if(!mockupRunning) break;
+    await runScenario(scIdx, false);
+  }
+}
+
+// Start loop after hero animation completes
+setTimeout(() => mockupLoop(), 1100);
 
 // ── WAITLIST ─────────────────────────────────────────────────────────────────
 const EMAIL_RE=/^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -617,12 +907,17 @@ async function wl(src){
   const msg  =document.getElementById('msg-'+src);
   const btn  =input.closest('.wl-form').querySelector('.wl-btn');
   const email=(input.value||'').trim().toLowerCase();
-  if(!EMAIL_RE.test(email)){msg.style.color='#f87171';msg.textContent='Please enter a valid email.';input.focus();return;}
-  btn.disabled=true;btn.textContent='Joining...';msg.textContent='';
+  if(!EMAIL_RE.test(email)){
+    msg.style.color='#f87171'; msg.textContent='Please enter a valid email.';
+    input.classList.add('error');
+    input.addEventListener('animationend',()=>input.classList.remove('error'),{once:true});
+    input.focus(); return;
+  }
+  btn.disabled=true; btn.textContent='Joining...'; msg.textContent='';
   try{
-    const res =await fetch('/waitlist',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,source:src})});
+    const res=await fetch('/waitlist',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,source:src})});
     const data=await res.json();
-    if(res.ok){input.value='';showSuccess();}
+    if(res.ok){input.value=''; showSuccess();}
     else{msg.style.color='#f87171';msg.textContent=data.error||'Something went wrong.';btn.disabled=false;btn.textContent=BTN[src];}
   }catch{msg.style.color='#f87171';msg.textContent='Network error.';btn.disabled=false;btn.textContent=BTN[src];}
 }
@@ -634,6 +929,110 @@ document.querySelectorAll('.wl-input').forEach(inp=>{
   inp.addEventListener('keydown',e=>{if(e.key==='Enter')wl(inp.id.replace('email-',''));});
 });
 document.getElementById('s-overlay').addEventListener('click',function(e){if(e.target===this)closeSuccess();});
+
+// ── INTERACTIVE DETECTOR ─────────────────────────────────────────────────────
+const STRONG_COMMIT = [
+  /\bI'?l{1,2}\b|\bI will\b|\bI am going to\b|\bI'm going to\b/i,
+  /\bI'?m (on it|handling|taking care|doing it|sending|finishing|pushing|completing|reviewing|writing|building|deploying|working on|setting up)\b/i,
+  /\b(will send|will get|will push|will finish|will complete|will handle|will review|will call|will write|will build|will deploy|will update|will fix)\b/i,
+  /\b(sending now|on my end|i've got it|leave it to me|i got it|handled|got it covered)\b/i,
+  /\b(bhej deta|kar deta|le leta|dekh leta|kar lunga|bhej dunga|ho jayega|de deta|bata deta)\b/i,
+  /\b(kal tak|aaj tak|kal subah|parso tak|is hafte tak)\b/i,
+  /\bmain\s+(kar|bhej|le|de|bata|check|review)\b/i,
+  /\bI'll (get|take|send|push|finish|complete|handle|do|review|check|write|call|build|deploy|update|fix|create|prepare|schedule|set|add|remove|make|share|upload|book|confirm)\b/i,
+  /\blet me (handle|take care|get|check|do|send|push|review|look into|find out)\b/i,
+  /\bI'll take care of\b/i,
+  /\b(handling it|taking care of it|on it now|i'm on it)\b/i,
+];
+
+function detectFrontend(text){
+  const t = text.trim();
+  if(!t || t.length < 5) return null;
+
+  // Pure questions → never a commitment
+  if(t.endsWith('?')) return null;
+  if(/^(can you|could you|would you|do you|is there|are you|have you|did you|what |when |where |how |why |who )/i.test(t)) return null;
+  if(/^(lol|haha|hehe|nice|great|cool|awesome|congrats|thanks|wow)\b/i.test(t)) return null;
+  if(/^(ok$|okay$|sure$|yes$|yeah$|nope$|no$|nah$)/i.test(t)) return null;
+
+  let score = 0;
+  for(const p of STRONG_COMMIT){ if(p.test(t)){ score++; } }
+  if(score === 0) return null;
+
+  const confidence = Math.min(0.97, 0.78 + score * 0.06);
+
+  // Task extraction
+  let task = t;
+  const tMatch = t.match(/(?:I'?l+\s+|I will\s+|let me\s+|main\s+)(.{4,55})(?:\s+by\s|\s+before\s|\s+at\s|\s+on\s|,|$)/i);
+  if(tMatch) task = tMatch[1].trim().replace(/\.$/, '');
+  else if(t.length > 60) task = t.slice(0,57) + '…';
+  task = task.charAt(0).toUpperCase() + task.slice(1);
+
+  // Deadline extraction
+  let deadline = 'No specific deadline';
+  const dMatch = t.match(/\b(?:by |before |at |on |until )?(eod|end of day|today|tonight|tomorrow|friday|monday|tuesday|wednesday|thursday|saturday|sunday|kal tak|aaj tak|kal subah|parso|\d{1,2}(?::\d{2})?\s*(?:pm|am)|end of week|this week|next week|asap)\b/i);
+  if(dMatch){ deadline = dMatch[0].trim(); deadline = deadline.charAt(0).toUpperCase()+deadline.slice(1); }
+
+  const urgency = /\b(today|tonight|eod|asap|right now|immediately|aaj|abhi|kal)\b/i.test(t) ? 'High' : 'Medium';
+  return { task, deadline, confidence, urgency };
+}
+
+function fillTry(chip){
+  document.getElementById('try-input').value = chip.textContent;
+  document.getElementById('try-input').focus();
+  // Auto-detect after a short delay for delight
+  setTimeout(runDetect, 180);
+}
+
+function runDetect(){
+  const input = document.getElementById('try-input');
+  const resultEl = document.getElementById('try-result');
+  const captionEl = document.getElementById('try-caption');
+  const text = input.value.trim();
+
+  if(!text){ resultEl.classList.remove('show'); return; }
+
+  const result = detectFrontend(text);
+  resultEl.classList.remove('show');
+
+  setTimeout(()=>{
+    if(result){
+      const confPct = Math.round(result.confidence * 100);
+      resultEl.innerHTML = `<div class="try-yes">
+        <div class="try-yes-top">
+          <div class="try-detected"><span class="try-amber-dot"></span>Commitment detected</div>
+          <span class="try-conf">${confPct}% confidence</span>
+        </div>
+        <div class="try-task-title">${result.task}</div>
+        <div class="try-meta">
+          <div class="try-meta-row"><span class="try-meta-key">Deadline</span><span class="try-meta-val">${result.deadline}</span></div>
+          <div class="try-meta-row"><span class="try-meta-key">Urgency</span><span class="try-meta-val ${result.urgency==='High'?'high':''}">${result.urgency}</span></div>
+        </div>
+        <div class="try-source-quote">"${text.length > 80 ? text.slice(0,78)+'…' : text}"</div>
+        <div class="try-actions">
+          <button class="try-act-p">Block Calendar</button>
+          <button class="try-act-s">Dismiss</button>
+        </div>
+        <div class="conf-bar"><div class="conf-fill" id="conf-fill"></div></div>
+      </div>`;
+      setTimeout(()=>{ const f=document.getElementById('conf-fill'); if(f)f.style.width=confPct+'%'; }, 80);
+    } else {
+      resultEl.innerHTML = `<div class="try-no">
+        <div class="try-no-icon">🔍</div>
+        <div class="try-no-t">No commitment detected</div>
+        <div class="try-no-d">This looks like casual chat, a question, or a reaction — not something the bot would flag. Try an "I'll…" statement with a deadline.</div>
+      </div>`;
+    }
+    resultEl.classList.add('show');
+    captionEl.style.display='block';
+    refreshHoverListeners();
+  }, 120);
+}
+
+// Cmd/Ctrl+Enter in try textarea
+document.getElementById('try-input').addEventListener('keydown', e=>{
+  if(e.key==='Enter' && (e.metaKey||e.ctrlKey)){ e.preventDefault(); runDetect(); }
+});
 </script>
 </body>
 </html>

@@ -49,6 +49,16 @@ def start_scheduler() -> None:
         replace_existing=True,
     )
 
+    # ── Daily plan expiry check — every day at 2 AM UTC ───────────────────────
+    scheduler.add_job(
+        _downgrade_expired_plans,
+        trigger=CronTrigger(hour=2, minute=0),
+        id="plan_expiry_check",
+        name="Downgrade expired paid plans to sandbox",
+        replace_existing=True,
+        misfire_grace_time=3600,
+    )
+
     scheduler.start()
     logfire.info("Scheduler started", jobs=len(scheduler.get_jobs()))
 
@@ -93,11 +103,20 @@ async def _run_accountability_loops() -> None:
                 continue
 
             if org_id not in org_cache:
-                # Look up by org UUID — need a helper
                 from supabase import create_client
+                from db.client import PLAN_CONFIG, get_effective_plan
                 client = create_client(settings.supabase_url, settings.supabase_service_key)
-                res = client.table("organizations").select("bot_token").eq("id", org_id).single().execute()
-                org_cache[org_id] = res.data.get("bot_token", "") if res.data else ""
+                res = client.table("organizations").select(
+                    "bot_token, plan, plan_status, plan_expires_at"
+                ).eq("id", org_id).single().execute()
+                if res.data:
+                    effective = get_effective_plan(res.data)
+                    if not PLAN_CONFIG.get(effective, {}).get("follow_ups", False):
+                        org_cache[org_id] = ""  # expired/sandbox = skip
+                    else:
+                        org_cache[org_id] = res.data.get("bot_token", "")
+                else:
+                    org_cache[org_id] = ""
 
             bot_token = org_cache.get(org_id, "")
             if not bot_token:
@@ -114,6 +133,57 @@ async def _run_accountability_loops() -> None:
 
     except Exception as exc:  # noqa: BLE001
         logfire.error("Accountability loop job failed", error=str(exc))
+
+
+async def _downgrade_expired_plans() -> None:
+    """
+    Check every org whose paid plan has expired and downgrade them to sandbox.
+    Then DM the Slack admin so they know their plan lapsed.
+    """
+    try:
+        from db.client import downgrade_expired_orgs, get_org_by_team_id
+        from config import settings
+        from supabase import create_client
+        from slack_sdk.web.async_client import AsyncWebClient
+
+        downgraded_ids = await downgrade_expired_orgs()
+        if not downgraded_ids:
+            return
+
+        logfire.info("Plan expiry check", downgraded=len(downgraded_ids))
+
+        # Fetch the full org record to get bot_token and admin Slack user ID
+        db = create_client(settings.supabase_url, settings.supabase_service_key)
+        for org_id in downgraded_ids:
+            try:
+                res = db.table("organizations").select(
+                    "bot_token, admin_slack_user_id, slack_team_name"
+                ).eq("id", org_id).single().execute()
+                org = res.data
+                if not org:
+                    continue
+                bot_token = org.get("bot_token", "")
+                admin_id  = org.get("admin_slack_user_id", "")
+                name      = org.get("slack_team_name", "your workspace")
+                if not bot_token or not admin_id:
+                    continue
+
+                signup_url = f"{settings.app_base_url}/auth?mode=signup"
+                client = AsyncWebClient(token=bot_token)
+                await client.chat_postMessage(
+                    channel=admin_id,
+                    text=(
+                        f"⚠️ *Your Commitment Crawler plan for {name} has expired.*\n\n"
+                        f"Your workspace has been moved back to the Sandbox plan "
+                        f"(3 users · 50 commitments/month · no calendar blocking).\n\n"
+                        f"To restore full access, renew your plan: <{signup_url}|Re-activate →>"
+                    ),
+                )
+            except Exception as exc:
+                logfire.error("Expiry DM failed", org_id=org_id, error=str(exc))
+
+    except Exception as exc:
+        logfire.error("Plan expiry check job failed", error=str(exc))
 
 
 async def _send_sunday_digests() -> None:

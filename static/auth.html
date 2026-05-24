@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Commitment Crawler — Sign in</title>
+<link rel="icon" href="/static/favicon.png" type="image/png"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:'Inter',system-ui,sans-serif;background:#05050f;color:#f8fafc;-webkit-font-smoothing:antialiased;cursor:none;min-height:100vh;display:flex;align-items:center;justify-content:center}
+
+:root{
+  --primary:#6366f1;--primary-l:#818cf8;--violet:#8b5cf6;--emerald:#10b981;--amber:#f59e0b;
+  --text:#f8fafc;--text-2:#94a3b8;--text-3:#475569;
+  --border:rgba(255,255,255,.07);--border-hi:rgba(255,255,255,.13);
+  --radius:16px;--radius-sm:10px;
+}
+
+/* CURSOR */
+.spotlight{position:fixed;width:500px;height:500px;border-radius:50%;pointer-events:none;z-index:3;transform:translate(-50%,-50%);background:radial-gradient(circle,rgba(99,102,241,.06) 0%,rgba(139,92,246,.03) 35%,transparent 70%)}
+.cursor-dot{position:fixed;width:5px;height:5px;background:#818cf8;border-radius:50%;pointer-events:none;z-index:9999;transform:translate(-50%,-50%);box-shadow:0 0 8px rgba(129,140,248,.9);transition:width .2s,height .2s}
+.cursor-dot.hovering{width:9px;height:9px;background:#c4b5fd}
+@media(hover:none){.spotlight,.cursor-dot{display:none}body{cursor:auto}}
+
+/* BG */
+#bg-canvas{position:fixed;inset:0;z-index:0;pointer-events:none}
+.noise{position:fixed;inset:0;z-index:1;pointer-events:none;opacity:.025;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 512 512' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");background-size:200px 200px}
+
+.page{position:relative;z-index:2;width:100%;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
+
+/* AUTH CARD */
+.auth-card{width:100%;max-width:440px;background:rgba(255,255,255,.03);border:1px solid var(--border-hi);border-radius:24px;padding:44px 40px;box-shadow:0 40px 80px rgba(0,0,0,.5);position:relative;overflow:hidden}
+.auth-card::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse 80% 50% at 50% 0%,rgba(99,102,241,.07),transparent 60%);pointer-events:none}
+.auth-card-inner{position:relative;z-index:1}
+
+/* Logo */
+.auth-logo{display:flex;align-items:center;justify-content:center;margin-bottom:32px}
+.auth-logo a{display:flex;align-items:center}
+.auth-logo img{height:44px;width:auto}
+
+/* Plan banner */
+.plan-banner{background:rgba(99,102,241,.08);border:1px solid rgba(99,102,241,.22);border-radius:10px;padding:12px 16px;margin-bottom:24px;display:none;align-items:center;gap:10px}
+.plan-banner.visible{display:flex}
+.plan-banner-icon{width:28px;height:28px;background:linear-gradient(135deg,var(--primary),var(--violet));border-radius:7px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.plan-banner-icon svg{width:14px;height:14px;stroke:#fff;stroke-width:2.5;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.plan-banner-text strong{font-size:.88rem;color:var(--text);display:block;margin-bottom:2px}
+.plan-banner-text span{font-size:.78rem;color:var(--text-2)}
+
+/* Tabs */
+.auth-tabs{display:flex;background:rgba(255,255,255,.04);border-radius:10px;padding:4px;margin-bottom:28px;gap:4px}
+.auth-tab{flex:1;padding:8px 12px;border:none;background:none;color:var(--text-3);font-size:.875rem;font-weight:600;font-family:inherit;cursor:pointer;border-radius:7px;transition:all .2s}
+.auth-tab.active{background:rgba(99,102,241,.18);color:var(--text);box-shadow:0 1px 4px rgba(0,0,0,.3)}
+
+/* Form */
+.auth-form{display:flex;flex-direction:column;gap:14px}
+.field{display:flex;flex-direction:column;gap:5px}
+.field-label{font-size:.76rem;font-weight:600;color:var(--text-3);letter-spacing:.03em}
+.field-wrap{position:relative}
+.field-icon{position:absolute;left:13px;top:50%;transform:translateY(-50%);color:var(--text-3);pointer-events:none;display:flex}
+.field-icon svg{width:15px;height:15px;stroke:currentColor;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.field-input{width:100%;padding:11px 13px 11px 40px;background:rgba(255,255,255,.045);border:1.5px solid var(--border);border-radius:var(--radius-sm);color:var(--text);font-size:.9rem;font-family:inherit;outline:none;transition:border-color .2s,background .2s,box-shadow .2s}
+.field-input:focus{border-color:var(--primary);background:rgba(99,102,241,.04);box-shadow:0 0 0 3px rgba(99,102,241,.1)}
+.field-input::placeholder{color:var(--text-3)}
+.field-input.error-field{border-color:#f87171;animation:shake .4s ease}
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}}
+.pwd-toggle{position:absolute;right:12px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;color:var(--text-3);padding:0;display:flex;transition:color .15s}
+.pwd-toggle:hover{color:var(--text-2)}
+.pwd-toggle svg{width:15px;height:15px;stroke:currentColor;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.field-input[type="password"]{padding-right:40px}
+
+/* Password strength bar */
+.pwd-strength{height:2px;background:rgba(255,255,255,.06);border-radius:1px;overflow:hidden;margin-top:5px}
+.pwd-strength-fill{height:100%;border-radius:1px;transition:width .3s,background .3s;width:0}
+
+/* Forgot link */
+.forgot-link{font-size:.76rem;color:var(--text-3);text-decoration:none;text-align:right;cursor:pointer;transition:color .15s;display:block;margin-top:-8px}
+.forgot-link:hover{color:var(--primary-l)}
+
+/* Submit btn */
+.auth-btn{width:100%;padding:12px;background:linear-gradient(135deg,var(--primary),var(--violet));color:#fff;border:none;border-radius:var(--radius-sm);font-size:.93rem;font-weight:700;cursor:pointer;font-family:inherit;position:relative;overflow:hidden;transition:opacity .2s,transform .15s;box-shadow:0 4px 20px rgba(99,102,241,.35);margin-top:4px}
+.auth-btn:hover{opacity:.9;transform:translateY(-1px)}
+.auth-btn:disabled{opacity:.5;cursor:not-allowed;transform:none}
+.ripple{position:absolute;border-radius:50%;background:rgba(255,255,255,.3);transform:scale(0);animation:rippleOut .6s linear;pointer-events:none}
+@keyframes rippleOut{to{transform:scale(4);opacity:0}}
+
+/* Message */
+.auth-msg{font-size:.82rem;padding:10px 14px;border-radius:8px;text-align:center;display:none;line-height:1.5}
+.auth-msg.error{background:rgba(248,113,113,.08);border:1px solid rgba(248,113,113,.2);color:#fca5a5;display:block}
+.auth-msg.success{background:rgba(16,185,129,.08);border:1px solid rgba(16,185,129,.2);color:#34d399;display:block}
+
+/* Back to home */
+.auth-back{display:flex;justify-content:center;margin-top:20px}
+.auth-back a{font-size:.8rem;color:var(--text-3);text-decoration:none;transition:color .15s}
+.auth-back a:hover{color:var(--text-2)}
+
+/* Terms */
+.terms-note{font-size:.72rem;color:var(--text-3);text-align:center;line-height:1.55;margin-top:12px}
+.terms-note a{color:var(--text-3);text-decoration:underline;text-decoration-color:rgba(71,85,105,.4)}
+
+@media(max-width:480px){.auth-card{padding:32px 22px;border-radius:18px}}
+</style>
+</head>
+<body>
+<div class="spotlight" id="spotlight"></div>
+<div class="cursor-dot" id="cursor-dot"></div>
+<canvas id="bg-canvas"></canvas>
+<div class="noise"></div>
+
+<div class="page">
+  <div class="auth-card">
+    <div class="auth-card-inner">
+
+      <!-- Logo -->
+      <div class="auth-logo"><a href="/"><img src="/static/logo-act.png" alt="Commitment Crawler"/></a></div>
+
+      <!-- Plan banner (shown when ?plan= param present) -->
+      <div class="plan-banner" id="plan-banner">
+        <div class="plan-banner-icon">
+          <svg viewBox="0 0 24 24"><path d="M20 7H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2z"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+        </div>
+        <div class="plan-banner-text">
+          <strong id="plan-title">Workspace plan</strong>
+          <span id="plan-desc">14-day free trial · No credit card required</span>
+        </div>
+      </div>
+
+      <!-- Tabs -->
+      <div class="auth-tabs" id="auth-tabs">
+        <button class="auth-tab active" id="tab-signin" onclick="switchTab('signin')">Sign in</button>
+        <button class="auth-tab" id="tab-signup" onclick="switchTab('signup')">Create account</button>
+      </div>
+
+      <!-- Status message -->
+      <div class="auth-msg" id="auth-msg"></div>
+
+      <!-- ── Sign In ── -->
+      <div id="form-signin">
+        <div class="auth-form">
+          <div class="field">
+            <label class="field-label">Email address</label>
+            <div class="field-wrap">
+              <span class="field-icon"><svg viewBox="0 0 24 24"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg></span>
+              <input id="si-email" type="email" class="field-input" placeholder="you@company.com" autocomplete="email"/>
+            </div>
+          </div>
+          <div class="field">
+            <label class="field-label">Password</label>
+            <div class="field-wrap">
+              <span class="field-icon"><svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>
+              <input id="si-password" type="password" class="field-input" placeholder="Your password" autocomplete="current-password"/>
+              <button class="pwd-toggle" type="button" onclick="togglePwd('si-password',this)"><svg viewBox="0 0 24 24"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg></button>
+            </div>
+          </div>
+          <a class="forgot-link" onclick="showForgot()">Forgot password?</a>
+          <button class="auth-btn" id="si-btn" onclick="doSignIn()">Sign in →</button>
+        </div>
+      </div>
+
+      <!-- ── Sign Up ── -->
+      <div id="form-signup" style="display:none">
+        <div class="auth-form">
+          <div class="field">
+            <label class="field-label">Full name</label>
+            <div class="field-wrap">
+              <span class="field-icon"><svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span>
+              <input id="su-name" type="text" class="field-input" placeholder="Your name" autocomplete="name"/>
+            </div>
+          </div>
+          <div class="field">
+            <label class="field-label">Work email</label>
+            <div class="field-wrap">
+              <span class="field-icon"><svg viewBox="0 0 24 24"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg></span>
+              <input id="su-email" type="email" class="field-input" placeholder="you@company.com" autocomplete="email"/>
+            </div>
+          </div>
+          <div class="field">
+            <label class="field-label">Password</label>
+            <div class="field-wrap">
+              <span class="field-icon"><svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>
+              <input id="su-password" type="password" class="field-input" placeholder="8+ characters" autocomplete="new-password" oninput="strengthCheck(this.value)"/>
+              <button class="pwd-toggle" type="button" onclick="togglePwd('su-password',this)"><svg viewBox="0 0 24 24"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg></button>
+            </div>
+            <div class="pwd-strength"><div class="pwd-strength-fill" id="pwd-fill"></div></div>
+          </div>
+          <button class="auth-btn" id="su-btn" onclick="doSignUp()">Create account →</button>
+          <p class="terms-note">By creating an account you agree to our <a href="/terms">Terms</a> and <a href="/privacy">Privacy Policy</a>.</p>
+        </div>
+      </div>
+
+      <!-- ── Forgot password ── -->
+      <div id="form-forgot" style="display:none">
+        <p style="font-size:.875rem;color:var(--text-2);margin-bottom:18px;line-height:1.65">Enter your email and we'll send a reset link.</p>
+        <div class="auth-form">
+          <div class="field">
+            <label class="field-label">Email address</label>
+            <div class="field-wrap">
+              <span class="field-icon"><svg viewBox="0 0 24 24"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg></span>
+              <input id="fp-email" type="email" class="field-input" placeholder="you@company.com"/>
+            </div>
+          </div>
+          <button class="auth-btn" onclick="doForgot()">Send reset link →</button>
+          <button type="button" onclick="switchTab('signin')" style="background:none;border:none;color:var(--text-3);font-size:.82rem;cursor:pointer;margin-top:4px;font-family:inherit">← Back to sign in</button>
+        </div>
+      </div>
+
+      <!-- Back to home -->
+      <div class="auth-back"><a href="/">← Back to commitmentcrawler.com</a></div>
+
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script>
+// ── URL params ────────────────────────────────────────────────────────────────
+const P = new URLSearchParams(location.search);
+const PLAN = P.get('plan') || '';
+const MODE = P.get('mode') || 'signin';
+
+// ── Plan banner ───────────────────────────────────────────────────────────────
+const PLAN_INFO = {
+  sandbox:      {title:'Sandbox — Free',           desc:'3 users · 5 commitments/month · No credit card'},
+  professional: {title:'Professional — $4.99/user/mo', desc:'Calendar blocking · Unlimited commitments'},
+  workspace:    {title:'Workspace — $29/mo',        desc:'Unlimited users · All features · 14-day free trial'},
+  self_hosted:  {title:'Self-Hosted — $19/mo',      desc:'Full source · Deploy on your own servers'},
+};
+if(PLAN && PLAN_INFO[PLAN]){
+  const b=document.getElementById('plan-banner');
+  b.classList.add('visible');
+  document.getElementById('plan-title').textContent = PLAN_INFO[PLAN].title;
+  document.getElementById('plan-desc').textContent  = PLAN_INFO[PLAN].desc;
+}
+if(MODE==='signup') switchTab('signup');
+
+// ── Token store ───────────────────────────────────────────────────────────────
+function saveToken(token){ localStorage.setItem('cc_token', token); }
+function getToken(){ return localStorage.getItem('cc_token'); }
+if(getToken()) window.location.href = '/app' + (PLAN ? '?plan='+PLAN : '');
+
+// ── Cursor ────────────────────────────────────────────────────────────────────
+const spotlight=document.getElementById('spotlight');
+const dot=document.getElementById('cursor-dot');
+let mx=innerWidth/2,my=innerHeight/2,sx=mx,sy=my;
+document.addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY;dot.style.left=mx+'px';dot.style.top=my+'px';});
+(function a(){sx+=(mx-sx)*.08;sy+=(my-sy)*.08;spotlight.style.left=sx+'px';spotlight.style.top=sy+'px';requestAnimationFrame(a);})();
+document.querySelectorAll('a,button,input').forEach(el=>{
+  el.addEventListener('mouseenter',()=>dot.classList.add('hovering'));
+  el.addEventListener('mouseleave',()=>dot.classList.remove('hovering'));
+});
+
+// ── Three.js BG ───────────────────────────────────────────────────────────────
+(function(){
+  const c=document.getElementById('bg-canvas');
+  const r=new THREE.WebGLRenderer({canvas:c,alpha:true,antialias:true});
+  r.setPixelRatio(Math.min(devicePixelRatio,2)); r.setSize(innerWidth,innerHeight);
+  const scene=new THREE.Scene();
+  const cam=new THREE.PerspectiveCamera(75,innerWidth/innerHeight,.1,1000);
+  cam.position.z=50;
+  const N=60,P2=new Float32Array(N*3),V=[],C=new Float32Array(N*3);
+  const pal=[[.388,.4,.945],[.545,.361,.965],[.024,.714,.831]];
+  for(let i=0;i<N;i++){
+    P2[i*3]=(Math.random()-.5)*130;P2[i*3+1]=(Math.random()-.5)*80;P2[i*3+2]=(Math.random()-.5)*50;
+    V.push({x:(Math.random()-.5)*.016,y:(Math.random()-.5)*.013,z:(Math.random()-.5)*.005});
+    const cl=pal[i%3];C[i*3]=cl[0];C[i*3+1]=cl[1];C[i*3+2]=cl[2];
+  }
+  const g=new THREE.BufferGeometry();
+  g.setAttribute('position',new THREE.BufferAttribute(P2,3));
+  g.setAttribute('color',new THREE.BufferAttribute(C,3));
+  scene.add(new THREE.Points(g,new THREE.PointsMaterial({size:.45,vertexColors:true,transparent:true,opacity:.5,sizeAttenuation:true})));
+  let cmx=0,cmy=0;
+  document.addEventListener('mousemove',e=>{cmx=(e.clientX/innerWidth-.5)*2;cmy=-(e.clientY/innerHeight-.5)*2;});
+  (function tick(){
+    requestAnimationFrame(tick);
+    const p=g.attributes.position.array;
+    for(let i=0;i<N;i++){
+      p[i*3]+=V[i].x;p[i*3+1]+=V[i].y;p[i*3+2]+=V[i].z;
+      if(Math.abs(p[i*3])>65)V[i].x*=-1;
+      if(Math.abs(p[i*3+1])>40)V[i].y*=-1;
+      if(Math.abs(p[i*3+2])>25)V[i].z*=-1;
+    }
+    g.attributes.position.needsUpdate=true;
+    cam.position.x+=(cmx*4-cam.position.x)*.02;
+    cam.position.y+=(cmy*2-cam.position.y)*.02;
+    cam.lookAt(scene.position);
+    r.render(scene,cam);
+  })();
+  window.addEventListener('resize',()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();r.setSize(innerWidth,innerHeight);});
+})();
+
+// ── Ripple ────────────────────────────────────────────────────────────────────
+document.addEventListener('click',e=>{
+  const btn=e.target.closest('.auth-btn'); if(!btn) return;
+  const rc=btn.getBoundingClientRect();
+  const rip=document.createElement('span'); rip.className='ripple';
+  const sz=Math.max(rc.width,rc.height);
+  rip.style.cssText=`width:${sz}px;height:${sz}px;left:${e.clientX-rc.left-sz/2}px;top:${e.clientY-rc.top-sz/2}px`;
+  btn.appendChild(rip); setTimeout(()=>rip.remove(),700);
+});
+
+// ── UI helpers ────────────────────────────────────────────────────────────────
+function switchTab(t){
+  ['signin','signup'].forEach(x=>{
+    document.getElementById('tab-'+x).classList.toggle('active',x===t);
+    document.getElementById('form-'+x).style.display=x===t?'block':'none';
+  });
+  document.getElementById('form-forgot').style.display='none';
+  clearMsg();
+}
+
+function showForgot(){
+  ['signin','signup'].forEach(x=>document.getElementById('form-'+x).style.display='none');
+  document.getElementById('form-forgot').style.display='block';
+  clearMsg();
+}
+
+function showMsg(txt,type='error'){
+  const el=document.getElementById('auth-msg');
+  el.textContent=txt; el.className='auth-msg '+type;
+}
+function clearMsg(){
+  const el=document.getElementById('auth-msg');
+  el.textContent=''; el.className='auth-msg';
+}
+
+function setLoading(id,loading,original){
+  const btn=document.getElementById(id);
+  btn.disabled=loading;
+  btn.textContent=loading?'Please wait…':original;
+}
+
+function togglePwd(id,btn){
+  const inp=document.getElementById(id);
+  const show=inp.type==='text';
+  inp.type=show?'password':'text';
+  btn.querySelector('svg').innerHTML=show
+    ?'<path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/>'
+    :'<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/>';
+}
+
+function strengthCheck(pwd){
+  const fill=document.getElementById('pwd-fill');
+  if(!fill) return;
+  let s=0;
+  if(pwd.length>=8)s++; if(pwd.length>=12)s++;
+  if(/[A-Z]/.test(pwd))s++; if(/[0-9]/.test(pwd))s++; if(/[^A-Za-z0-9]/.test(pwd))s++;
+  fill.style.width=[0,22,40,60,80,100][Math.min(s,5)]+'%';
+  fill.style.background=s<=1?'#ef4444':s<=2?'#f59e0b':s<=3?'#eab308':'#10b981';
+}
+
+function shakeInput(id){
+  const el=document.getElementById(id);
+  el.classList.add('error-field');
+  el.addEventListener('animationend',()=>el.classList.remove('error-field'),{once:true});
+}
+
+// ── Auth actions ──────────────────────────────────────────────────────────────
+const EMAIL_RE=/^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+async function doSignIn(){
+  const email=(document.getElementById('si-email').value||'').trim().toLowerCase();
+  const password=document.getElementById('si-password').value;
+  if(!EMAIL_RE.test(email)){showMsg('Please enter a valid email.');shakeInput('si-email');return;}
+  if(!password){showMsg('Password is required.');shakeInput('si-password');return;}
+  setLoading('si-btn',true,'Sign in →'); clearMsg();
+  try{
+    const res=await fetch('/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password})});
+    const data=await res.json();
+    if(!res.ok){showMsg(data.error||'Incorrect email or password.');setLoading('si-btn',false,'Sign in →');return;}
+    saveToken(data.token);
+    showMsg('Welcome back! Redirecting…','success');
+    setTimeout(()=>window.location.href='/app'+(PLAN?'?plan='+PLAN:''),600);
+  }catch{showMsg('Network error — please try again.');setLoading('si-btn',false,'Sign in →');}
+}
+
+async function doSignUp(){
+  const name=(document.getElementById('su-name').value||'').trim();
+  const email=(document.getElementById('su-email').value||'').trim().toLowerCase();
+  const password=document.getElementById('su-password').value;
+  if(!name){showMsg('Please enter your name.');shakeInput('su-name');return;}
+  if(!EMAIL_RE.test(email)){showMsg('Please enter a valid email.');shakeInput('su-email');return;}
+  if(password.length<8){showMsg('Password must be at least 8 characters.');shakeInput('su-password');return;}
+  setLoading('su-btn',true,'Create account →'); clearMsg();
+  try{
+    const res=await fetch('/api/auth/signup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({full_name:name,email,password})});
+    const data=await res.json();
+    if(!res.ok){showMsg(data.error||'Something went wrong.');setLoading('su-btn',false,'Create account →');return;}
+    saveToken(data.token);
+    showMsg('Account created! Setting up your dashboard…','success');
+    setTimeout(()=>window.location.href='/app'+(PLAN?'?plan='+PLAN:''),800);
+  }catch{showMsg('Network error — please try again.');setLoading('su-btn',false,'Create account →');}
+}
+
+async function doForgot(){
+  const email=(document.getElementById('fp-email').value||'').trim().toLowerCase();
+  if(!EMAIL_RE.test(email)){showMsg('Please enter a valid email.');shakeInput('fp-email');return;}
+  try{
+    await fetch('/api/auth/forgot-password',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email})});
+  }catch{}
+  showMsg('If that account exists, you\'ll receive a reset link. No email? Contact support@commitmentcrawler.com','success');
+}
+
+// Enter key support
+document.addEventListener('keydown',e=>{
+  if(e.key!=='Enter') return;
+  const active=document.querySelector('.auth-tab.active');
+  if(!active) return;
+  if(active.id==='tab-signin') doSignIn();
+  else if(active.id==='tab-signup') doSignUp();
+});
+</script>
+</body>
+</html>

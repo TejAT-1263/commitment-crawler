@@ -14,6 +14,7 @@ import hashlib
 import hmac
 import json
 import time
+from datetime import datetime, timezone
 import logfire
 import aiohttp
 from fastapi import APIRouter, Request, Response, HTTPException, BackgroundTasks
@@ -37,6 +38,12 @@ from db.client import (
     get_open_commitments_for_user,
     insert_commitment,
     delete_user_commitments,
+    get_org_user_count,
+    get_org_monthly_commitment_count,
+    get_plan_notified_at,
+    set_plan_notified_now,
+    get_effective_plan,
+    PLAN_CONFIG,
 )
 from schemas.commitment import CommitmentRecord
 
@@ -166,6 +173,29 @@ async def _run_pipeline(
         threshold = org.get("confidence_threshold", 0.50)
         print(f"[pipeline] org found org_id={org_id} threshold={threshold}")
 
+        # ── Plan enforcement ──────────────────────────────────────────────────
+        # get_effective_plan checks plan_status AND plan_expires_at so a
+        # cancelled or lapsed subscription is automatically treated as sandbox.
+        plan_key = get_effective_plan(org)
+        plan_cfg = PLAN_CONFIG.get(plan_key, PLAN_CONFIG["sandbox"])
+
+        # User-limit check (sandbox only: 3 users)
+        if plan_cfg["user_limit"] is not None:
+            user_count = await get_org_user_count(org_id)
+            if user_count >= plan_cfg["user_limit"]:
+                print(f"[pipeline] PLAN LIMIT user_count={user_count} limit={plan_cfg['user_limit']}")
+                await _notify_plan_limit(org, bot_token, "user_limit", plan_cfg)
+                return
+
+        # Monthly commitment-limit check (sandbox only: 50/month)
+        if plan_cfg["monthly_commitment_limit"] is not None:
+            monthly = await get_org_monthly_commitment_count(org_id)
+            if monthly >= plan_cfg["monthly_commitment_limit"]:
+                print(f"[pipeline] PLAN LIMIT monthly={monthly} limit={plan_cfg['monthly_commitment_limit']}")
+                await _notify_plan_limit(org, bot_token, "commitment_limit", plan_cfg)
+                return
+        # ─────────────────────────────────────────────────────────────────────
+
         # ② Resolve real name + channel name in parallel (saves ~200ms)
         display_name, channel_name = await asyncio.gather(
             _resolve_display_name(user_id, bot_token),
@@ -191,6 +221,7 @@ async def _run_pipeline(
                     user_id=user_id, team_id=team_id,
                     channel_name=channel_name, commitment_snippet=text,
                     bot_token=bot_token,
+                    calendar_available=plan_cfg["calendar_blocking"],
                 )
             return
 
@@ -224,6 +255,7 @@ async def _run_pipeline(
                     channel_name=channel_name,
                     commitment_snippet=text,
                     bot_token=bot_token,
+                    calendar_available=plan_cfg["calendar_blocking"],
                 )
             return
 
@@ -235,9 +267,10 @@ async def _run_pipeline(
                 channel_name=channel_name,
                 commitment_snippet=extraction.raw_context_snippet or text,
                 bot_token=bot_token,
+                calendar_available=plan_cfg["calendar_blocking"],
             )
-        elif user and not user.get("calendar_connected"):
-            # Returning user but hasn't connected calendar — gently re-prompt weekly
+        elif user and not user.get("calendar_connected") and plan_cfg["calendar_blocking"]:
+            # Returning user on paid plan who hasn't connected calendar — re-prompt weekly
             if await should_resend_calendar_prompt(user.get("last_reminded_at")):
                 await send_employee_intro_dm(
                     user_id=user_id,
@@ -245,6 +278,7 @@ async def _run_pipeline(
                     channel_name=channel_name,
                     commitment_snippet=extraction.raw_context_snippet or text,
                     bot_token=bot_token,
+                    calendar_available=True,
                 )
                 await update_last_reminded(user_id, org_id)
 
@@ -266,6 +300,7 @@ async def _run_pipeline(
                 user_id, extraction, record_id,
                 channel_id=channel_id,
                 slack_client=client,
+                calendar_available=plan_cfg["calendar_blocking"],
             )
             print(f"[pipeline] notification sent: {dm_result}")
             logfire.info("Commitment queued", record_id=record_id, user=display_name)
@@ -344,29 +379,29 @@ async def slack_interact(request: Request, background_tasks: BackgroundTasks):
     if not actions:
         return Response(status_code=200)
 
-    action       = actions[0]
-    action_id    = action.get("action_id")
-    record_id    = action.get("value")
-    user_id      = payload.get("user", {}).get("id", "")
-    team_id      = payload.get("team", {}).get("id", "")
-    channel_id   = payload.get("channel", {}).get("id", "")
-    response_url = payload.get("response_url", "")
+    action     = actions[0]
+    action_id  = action.get("action_id")
+    record_id  = action.get("value")
+    user_id    = payload.get("user", {}).get("id", "")
+    team_id    = payload.get("team", {}).get("id", "")
+    channel_id = payload.get("channel", {}).get("id", "")
 
     logfire.info("Button tapped", action=action_id, record=record_id, user=user_id)
 
     # Map action → response text and DB update to run in background
     ACTION_MAP = {
-        "confirm_commitment": "Confirmed. I'll block time on your calendar and follow up if it's not done.",
-        "dismiss_commitment": "Dismissed. I won't track this one.",
-        "mark_completed":     "Marked complete. Well done.",
-        "delay_commitment":   "Pushed to tomorrow morning. I'll remind you then.",
+        "confirm_commitment":      "Confirmed. I'll block time on your calendar and follow up if it's not done.",
+        "confirm_commitment_free": "Got it — commitment saved. Upgrade to a paid plan to auto-block your calendar.",
+        "dismiss_commitment":      "Dismissed. I won't track this one.",
+        "mark_completed":          "Marked complete. Well done.",
+        "delay_commitment":        "Pushed to tomorrow morning. I'll remind you then.",
     }
 
     if action_id not in ACTION_MAP or not record_id:
         return Response(status_code=200)
 
-    # Fire the DB update in the background
-    if action_id == "confirm_commitment":
+    # Slow operations (DB writes, calendar API) run in the background.
+    if action_id in ("confirm_commitment", "confirm_commitment_free"):
         background_tasks.add_task(_handle_confirm, record_id=record_id, user_id=user_id, team_id=team_id, channel_id=channel_id)
     elif action_id == "dismiss_commitment":
         background_tasks.add_task(update_commitment_status, record_id=record_id, confirmed=False, completed=True)
@@ -375,18 +410,15 @@ async def slack_interact(request: Request, background_tasks: BackgroundTasks):
     elif action_id == "delay_commitment":
         background_tasks.add_task(_handle_delay, record_id=record_id, user_id=user_id, team_id=team_id)
 
-    # Replace the ephemeral popup with a clean one-line confirmation.
-    # Using response_url replaces the original message in-place — no new message.
-    if response_url:
-        background_tasks.add_task(
-            _replace_ephemeral,
-            response_url=response_url,
-            text=ACTION_MAP[action_id],
-        )
-        return Response(status_code=200)
-
-    # Fallback: return JSON for non-ephemeral messages
-    return {"text": ACTION_MAP[action_id], "replace_original": True}
+    # Replace the message IN THIS RESPONSE so Slack removes the buttons
+    # immediately — before the background tasks finish and before the user
+    # can tap again. A bare 200 OK leaves buttons visible until the async
+    # response_url POST arrives, creating a double-tap window.
+    return {
+        "response_type": "ephemeral",
+        "replace_original": True,
+        "text": ACTION_MAP[action_id],
+    }
 
 
 # ── Slash commands endpoint ────────────────────────────────────────────────────
@@ -434,6 +466,7 @@ async def slack_commands(request: Request):
         }
 
     elif text in ("week", "score", "stats"):
+        plan_cfg = PLAN_CONFIG.get(get_effective_plan(org), PLAN_CONFIG["sandbox"])
         stats = await get_weekly_stats(user_id, org_id)
         total     = stats["total"]
         completed = stats["completed"]
@@ -442,14 +475,32 @@ async def slack_commands(request: Request):
 
         emoji = "🏆" if score >= 90 else "🟡" if score >= 70 else "⚠️"
         msg = (
-            f"{emoji} *Your weekly integrity score: {score}%*\n"
-            f"You completed {completed} of {total} commitments this week.\n"
+            f"{emoji} *Your week: {score}% follow-through*\n"
+            f"You completed {completed} of {total} commitments.\n"
         )
         if open_list:
             msg += "\n*Still open:*\n" + "\n".join(f"• {t}" for t in open_list[:5])
+
+        if not plan_cfg["integrity_scores"]:
+            upgrade_url = f"{settings.app_base_url}/app"
+            msg += (
+                f"\n\n_You're on the free Sandbox plan. Upgrade to get automatic Sunday "
+                f"integrity digests, team-wide scores, and accountability follow-ups._\n"
+                f"<{upgrade_url}|Upgrade from your dashboard →>"
+            )
         return {"response_type": "ephemeral", "text": msg}
 
     elif text == "connect":
+        plan_cfg = PLAN_CONFIG.get(get_effective_plan(org), PLAN_CONFIG["sandbox"])
+        if not plan_cfg["calendar_blocking"]:
+            return {
+                "response_type": "ephemeral",
+                "text": (
+                    "📅 *Calendar blocking is available on paid plans.*\n"
+                    f"Upgrade to Professional or Workspace to auto-block time for every commitment you confirm.\n\n"
+                    f"<{settings.app_base_url}/app|View upgrade options →>"
+                ),
+            }
         user_record = await get_user(user_id, org_id)
         if user_record and user_record.get("calendar_connected"):
             return {
@@ -466,6 +517,31 @@ async def slack_commands(request: Request):
             ),
         }
 
+    elif text in ("upgrade", "plans", "pricing"):
+        current_plan_key = get_effective_plan(org)
+        current_cfg = PLAN_CONFIG.get(current_plan_key, PLAN_CONFIG["sandbox"])
+        dashboard_url = f"{settings.app_base_url}/app"
+
+        if current_plan_key in ("workspace", "self_hosted"):
+            return {
+                "response_type": "ephemeral",
+                "text": (
+                    f"✅ You're on the *{current_cfg['display_name']}* plan — you already have all features.\n"
+                    f"Manage your account: <{dashboard_url}|Dashboard →>"
+                ),
+            }
+
+        lines = [
+            f"*Your current plan: {current_cfg['display_name']}* ({current_cfg['price_display']})\n",
+            "*Available upgrades:*",
+            f"• *Professional* — $4.99/user/mo · Calendar blocking · Follow-ups · Weekly score",
+            f"• *Workspace* — $29/mo flat · Unlimited users · All features · Admin dashboard ⭐ Most popular",
+            f"• *Self-Hosted* — $19/mo · Your servers · Full source code",
+            "",
+            f"<{dashboard_url}|View upgrade options and get notified when payments launch →>",
+        ]
+        return {"response_type": "ephemeral", "text": "\n".join(lines)}
+
     elif text == "help":
         return {
             "response_type": "ephemeral",
@@ -474,6 +550,7 @@ async def slack_commands(request: Request):
                 "• `/cc status` — view your open commitments\n"
                 "• `/cc week` — see your weekly integrity score\n"
                 "• `/cc connect` — connect your Google Calendar\n"
+                "• `/cc upgrade` — see plan options and pricing\n"
                 "• `/cc privacy` — see exactly what data we store\n"
                 "• `/cc delete` — permanently delete all your data\n"
                 "• `/cc help` — show this message\n\n"
@@ -525,9 +602,37 @@ async def _handle_confirm(record_id: str, user_id: str, team_id: str, channel_id
     org = await get_org_by_team_id(team_id)
     if not org:
         return
+
+    # Calendar blocking is a paid feature — re-evaluate effective plan here
+    # in case status/expiry changed since the message was processed
+    plan_key = get_effective_plan(org)
+    plan_cfg = PLAN_CONFIG.get(plan_key, PLAN_CONFIG["sandbox"])
+    if not plan_cfg["calendar_blocking"]:
+        return  # sandbox users confirmed but no calendar block
+
     user = await get_user(user_id, org["id"])
     calendar_connected = user.get("calendar_connected") if user else False
     entity_id = user.get("composio_entity_id", "default") if user else "default"
+
+    # For meetings, refuse to create a calendar block in the past — tell the user instead
+    record = await get_commitment(record_id)
+    if record and getattr(record, "is_meeting", False) and record.deadline:
+        if record.deadline < datetime.now(timezone.utc):
+            if channel_id and org.get("bot_token"):
+                try:
+                    client = AsyncWebClient(token=org["bot_token"])
+                    await client.chat_postEphemeral(
+                        channel=channel_id,
+                        user=user_id,
+                        text=(
+                            "⏰ This meeting was scheduled for a time that's already passed — "
+                            "I've logged it but haven't blocked your calendar. "
+                            "If it's been rescheduled, just share the new time in Slack and I'll pick it up."
+                        ),
+                    )
+                except Exception as exc:
+                    print(f"[confirm] past-event notice failed: {exc}")
+            return
 
     # If calendar not connected yet, pop up a nudge right in the channel
     if not calendar_connected and channel_id and org.get("bot_token"):
@@ -573,6 +678,51 @@ async def _handle_delay(record_id: str, user_id: str, team_id: str) -> None:
     entity_id = user.get("composio_entity_id", "default") if user else "default"
     bot_token = org.get("bot_token", "")
     await reschedule_to_tomorrow(record, user_id, entity_id=entity_id, bot_token=bot_token)
+
+
+async def _notify_plan_limit(org: dict, bot_token: str, limit_type: str, plan_cfg: dict) -> None:
+    """
+    DM the workspace admin when the org hits a plan limit.
+    Throttled to once every 24 hours so the admin isn't spammed.
+    """
+    from datetime import timedelta
+    org_id = org["id"]
+    admin_slack_id = org.get("admin_slack_user_id", "")
+
+    if not admin_slack_id or not bot_token:
+        return
+
+    # Throttle — only DM once every 24 hours
+    last = await get_plan_notified_at(org_id)
+    if last and (datetime.now(timezone.utc) - last) < timedelta(hours=24):
+        return
+
+    await set_plan_notified_now(org_id)
+
+    plan_name = plan_cfg.get("display_name", "Sandbox")
+    upgrade_url = f"{settings.app_base_url}/auth?mode=signup"
+
+    if limit_type == "user_limit":
+        limit_val = plan_cfg["user_limit"]
+        text = (
+            f"📊 *Your workspace has reached the {plan_name} plan user limit ({limit_val} users).*\n\n"
+            f"New team members are being silently skipped until you upgrade.\n"
+            f"Upgrade to Workspace ($29/mo) for unlimited users → <{upgrade_url}|Get access>"
+        )
+    else:
+        limit_val = plan_cfg["monthly_commitment_limit"]
+        text = (
+            f"📊 *Your workspace has hit the {plan_name} commitment limit ({limit_val}/month).*\n\n"
+            f"New commitments are being silently skipped until you upgrade or next month begins.\n"
+            f"Upgrade to Professional or Workspace for unlimited tracking → <{upgrade_url}|Get access>"
+        )
+
+    try:
+        client = AsyncWebClient(token=bot_token)
+        await client.chat_postMessage(channel=admin_slack_id, text=text)
+        print(f"[plan-limit] DM'd admin {admin_slack_id} about {limit_type}")
+    except Exception as exc:
+        print(f"[plan-limit] Failed to DM admin: {exc}")
 
 
 async def _replace_ephemeral(response_url: str, text: str) -> None:

@@ -14,6 +14,8 @@ from db.client import (
     get_all_org_user_ids,
     get_weekly_stats,
     get_org_by_team_id,
+    get_effective_plan,
+    PLAN_CONFIG,
 )
 from config import settings
 
@@ -106,8 +108,14 @@ async def send_user_integrity_digest(
 async def send_org_integrity_digests(org: dict) -> None:
     """
     Send the weekly digest to every user in an org.
-    Called by the scheduler on Sunday evening.
+    Workspace / Professional plans also send the admin an org-wide summary.
+    Skipped for sandbox orgs — integrity scores are a paid feature.
     """
+    plan_key = get_effective_plan(org)
+    plan_cfg = PLAN_CONFIG.get(plan_key, {})
+    if not plan_cfg.get("integrity_scores", False):
+        return  # sandbox / lapsed plan doesn't get weekly scores
+
     org_id    = org["id"]
     bot_token = org["bot_token"]
     team_name = org["slack_team_name"]
@@ -115,8 +123,12 @@ async def send_org_integrity_digests(org: dict) -> None:
     user_ids = await get_all_org_user_ids(org_id)
     logfire.info("Sending integrity digests", org=team_name, users=len(user_ids))
 
+    # Per-user personal digest
+    all_stats = []
     for slack_user_id in user_ids:
         try:
+            stats = await get_weekly_stats(user_id=slack_user_id, org_id=org_id)
+            all_stats.append((slack_user_id, stats))
             await send_user_integrity_digest(
                 slack_user_id=slack_user_id,
                 org_id=org_id,
@@ -124,3 +136,78 @@ async def send_org_integrity_digests(org: dict) -> None:
             )
         except Exception as exc:  # noqa: BLE001
             logfire.error("Digest failed for user", user=slack_user_id, error=str(exc))
+
+    # Admin org summary (Workspace plan only — admin_dashboard feature)
+    if plan_cfg.get("admin_dashboard", False):
+        admin_id = org.get("admin_slack_user_id", "")
+        if admin_id and all_stats:
+            await _send_admin_org_digest(
+                admin_slack_id=admin_id,
+                team_name=team_name,
+                bot_token=bot_token,
+                user_stats=all_stats,
+            )
+
+
+async def _send_admin_org_digest(
+    admin_slack_id: str,
+    team_name: str,
+    bot_token: str,
+    user_stats: list[tuple[str, dict]],
+) -> None:
+    """Send the org-wide weekly summary to the workspace admin."""
+    from slack_sdk.web.async_client import AsyncWebClient
+
+    total_all = sum(s["total"] for _, s in user_stats)
+    completed_all = sum(s["completed"] for _, s in user_stats)
+    open_all = total_all - completed_all
+    score_all = round((completed_all / total_all * 100) if total_all else 100)
+
+    active_users = sum(1 for _, s in user_stats if s["total"] > 0)
+
+    emoji = "🏆" if score_all >= 90 else "✅" if score_all >= 75 else "⚠️"
+
+    # Top open loops across the team (up to 5)
+    open_loops = []
+    for _, s in user_stats:
+        open_loops.extend(s.get("open_loops", []))
+    open_loops = open_loops[:5]
+
+    open_text = ""
+    if open_loops:
+        open_text = "\n\n*Team open loops:*\n" + "\n".join(f"• {t}" for t in open_loops)
+
+    blocks = [
+        {
+            "type": "header",
+            "text": {"type": "plain_text", "text": f"{emoji} {team_name} — Weekly Team Score", "emoji": True},
+        },
+        {
+            "type": "section",
+            "text": {
+                "type": "mrkdwn",
+                "text": (
+                    f"*Team integrity score: {score_all}%*\n"
+                    f"{completed_all} of {total_all} commitments completed across {active_users} active members."
+                    f"{open_text}"
+                ),
+            },
+        },
+        {
+            "type": "context",
+            "elements": [
+                {"type": "mrkdwn", "text": "Commitment Crawler · Admin digest · Delivered every Sunday"}
+            ],
+        },
+    ]
+
+    try:
+        client = AsyncWebClient(token=bot_token)
+        await client.chat_postMessage(
+            channel=admin_slack_id,
+            text=f"Team integrity score this week: {score_all}%",
+            blocks=blocks,
+        )
+        logfire.info("Admin org digest sent", admin=admin_slack_id, score=score_all)
+    except Exception as exc:
+        logfire.error("Admin org digest failed", admin=admin_slack_id, error=str(exc))

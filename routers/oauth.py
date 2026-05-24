@@ -21,6 +21,8 @@ from db.client import (
     get_org_weekly_stats,
     get_all_org_user_ids,
     get_unblocked_confirmed_commitments,
+    link_org_to_auth_user,
+    get_app_user_by_id,
 )
 from services.onboarder import send_admin_welcome_dm, send_calendar_connected_dm
 
@@ -35,8 +37,9 @@ async def slack_oauth_callback(request: Request):
     Slack redirects here after an admin clicks "Add to Slack" and authorises.
     We exchange the code for a bot token and register the organisation.
     """
-    code = request.query_params.get("code")
+    code  = request.query_params.get("code")
     error = request.query_params.get("error")
+    state = request.query_params.get("state", "")   # auth user_id if coming from /app
 
     if error or not code:
         raise HTTPException(status_code=400, detail=f"Slack OAuth error: {error or 'no code'}")
@@ -72,15 +75,28 @@ async def slack_oauth_callback(request: Request):
         )
 
     if org_id:
+        # Fetch org plan so the welcome DM is honest about what's available
+        fresh_org = await get_org_by_team_id(team_id)
+        org_plan = fresh_org.get("plan", "sandbox") if fresh_org else "sandbox"
         await send_admin_welcome_dm(
             admin_user_id=admin_id,
             team_name=team_name,
             bot_token=bot_token,
             team_id=team_id,
+            plan=org_plan,
         )
         logfire.info("Org registered", team=team_name, org_id=org_id)
 
-    return HTMLResponse(content=_success_page(team_name), status_code=200)
+        # Link to web auth user if state contains a valid user UUID
+        import re as _re
+        _UUID_RE = _re.compile(r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$', _re.I)
+        if state and _UUID_RE.match(state):
+            auth_user = await get_app_user_by_id(state)
+            if auth_user:
+                await link_org_to_auth_user(org_id, state, admin_email=auth_user.get("email", ""))
+                logfire.info("Org linked to auth user", org_id=org_id, user_id=state)
+
+    return HTMLResponse(content=_success_page(team_name, plan=org_plan), status_code=200)
 
 
 # ── Employee Google Calendar connect ─────────────────────────────────────────
@@ -206,9 +222,15 @@ async def admin_dashboard(team_id: str, token: str = ""):
 
 # ── HTML helpers ──────────────────────────────────────────────────────────────
 
-def _success_page(team_name: str) -> str:
+def _success_page(team_name: str, plan: str = "sandbox") -> str:
     import html as html_lib
     safe_name = html_lib.escape(team_name)
+    is_paid = plan not in ("sandbox", "")
+    step3 = (
+        "<span>Every Sunday your team gets a personal integrity score. You get the full org view in your dashboard.</span>"
+        if is_paid else
+        "<span>Upgrade your plan to unlock calendar blocking, integrity scores, and admin insights — <a href='/app' style='color:#818cf8'>open your dashboard →</a></span>"
+    )
     return f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
 <title>Commitment Crawler — Installation complete</title>
@@ -218,42 +240,36 @@ def _success_page(team_name: str) -> str:
 *{{box-sizing:border-box;margin:0;padding:0}}
 body{{font-family:'Inter',system-ui,sans-serif;background:#05050f;color:#f8fafc;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}}
 .card{{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.09);border-radius:20px;padding:52px 48px;text-align:center;max-width:480px;width:100%;box-shadow:0 40px 80px rgba(0,0,0,.5)}}
-.logo{{width:56px;height:56px;margin:0 auto 24px;display:block}}
 h1{{font-size:1.7rem;font-weight:800;letter-spacing:-.03em;margin-bottom:12px}}
 p{{color:#94a3b8;font-size:.97rem;line-height:1.7;margin-bottom:20px}}
 .steps{{text-align:left;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.07);border-radius:12px;padding:20px 24px;margin:24px 0}}
 .step{{display:flex;gap:12px;margin-bottom:14px;font-size:.9rem;color:#94a3b8}}
 .step:last-child{{margin-bottom:0}}
 .step-num{{width:22px;height:22px;border-radius:50%;background:rgba(99,102,241,.2);border:1px solid rgba(99,102,241,.3);color:#818cf8;font-size:.75rem;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px}}
-.btn{{display:inline-block;background:#6366f1;color:#fff;font-weight:700;font-size:.9rem;padding:11px 24px;border-radius:8px;text-decoration:none;margin-top:8px}}
+.btn-row{{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:20px}}
+.btn{{display:inline-block;background:#6366f1;color:#fff;font-weight:700;font-size:.9rem;padding:11px 24px;border-radius:8px;text-decoration:none;cursor:pointer;border:none;font-family:inherit}}
+.btn-outline{{background:transparent;border:1px solid rgba(255,255,255,.12);color:#94a3b8;text-decoration:none;display:inline-block;font-weight:600;font-size:.9rem;padding:11px 24px;border-radius:8px}}
 </style></head>
 <body><div class="card">
-<img src="/static/logo.svg" alt="" class="logo"/>
+<img src="/static/logo-act.png" alt="Commitment Crawler" style="height:52px;margin:0 auto 24px;display:block"/>
 <h1>You're all set, {safe_name}!</h1>
-<p>Commitment Crawler is now active in your workspace. Check your Slack DMs — I've sent you the setup guide.</p>
+<p>Commitment Crawler is live in your workspace. Check your Slack DMs — I've sent you the setup guide.</p>
 <div class="steps">
   <div class="step"><span class="step-num">1</span><span>Go to each channel you want monitored → type <strong style="color:#f8fafc">/invite @CommitmentCrawler</strong></span></div>
-  <div class="step"><span class="step-num">2</span><span>Ask your team to connect Google Calendar when they first see the bot's DM</span></div>
-  <div class="step"><span class="step-num">3</span><span>Every Sunday your team receives a personal integrity score — and you get the org view</span></div>
+  <div class="step"><span class="step-num">2</span><span>Your team gets a private DM the first time the bot detects their commitment — they can connect Google Calendar then.</span></div>
+  <div class="step"><span class="step-num">3</span>{step3}</div>
 </div>
-<button onclick="openSlack()" class="btn">Open Slack</button>
+<div class="btn-row">
+  <button onclick="openSlack()" class="btn">Open Slack</button>
+  <a href="{settings.app_base_url}/app" class="btn-outline">Your Dashboard →</a>
+</div>
 <p style="margin-top:14px;font-size:.82rem;color:#475569">
   If Slack doesn't open, <a href="https://app.slack.com" style="color:#818cf8">open it in your browser →</a>
 </p>
 </div>
 <script>
-function openSlack(){{
-  window.location.href='slack://open';
-  setTimeout(function(){{window.location.href='https://app.slack.com'}},1500);
-}}
-// Auto-attempt on load after a short pause
-window.addEventListener('load',function(){{
-  setTimeout(function(){{window.location.href='slack://open'}},800);
-  setTimeout(function(){{
-    // If we're still here after 2.5s, the deep link didn't work
-    // Don't auto-redirect to app.slack.com — let user choose
-  }},2500);
-}});
+function openSlack(){{window.location.href='slack://open';setTimeout(function(){{window.location.href='https://app.slack.com'}},1500);}}
+window.addEventListener('load',function(){{setTimeout(function(){{window.location.href='slack://open'}},800);}});
 </script>
 </body></html>"""
 

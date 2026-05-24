@@ -5,7 +5,7 @@ Uses Slack Block Kit interactive messages so the user can tap "Block Calendar"
 (confirm) or "Dismiss" without ever leaving Slack.
 """
 import logfire
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Optional
 from slack_sdk.web.async_client import AsyncWebClient
 
@@ -43,13 +43,17 @@ def _build_confirmation_blocks(
     extraction: CommitmentExtraction,
     record_id: str,
     deadline_str: str,
+    calendar_available: bool = True,
 ) -> list[dict]:
     urgency_label = URGENCY_LABEL.get(extraction.urgency_classification, "")
-    deadline_text = deadline_str if deadline_str else "No fixed deadline"
+    now_utc = datetime.now(timezone.utc)
+    if extraction.deadline and extraction.deadline < now_utc:
+        deadline_text = f"{deadline_str}  ⚠️ _This time has already passed_"
+    else:
+        deadline_text = deadline_str if deadline_str else "No fixed deadline"
     recipient     = extraction.recipient_identity or "your contact"
     snippet       = (extraction.raw_context_snippet or "")[:140]
 
-    # Build the main text — clear, human, useful
     lines = [f"*{extraction.task_summary}*"]
     if extraction.recipient_identity:
         lines.append(f"For: {recipient}")
@@ -59,24 +63,37 @@ def _build_confirmation_blocks(
     if snippet:
         lines.append(f'\n_"{snippet}"_')
 
+    if calendar_available:
+        confirm_btn = {
+            "type": "button",
+            "text": {"type": "plain_text", "text": "Block Calendar"},
+            "style": "primary",
+            "action_id": "confirm_commitment",
+            "value": record_id,
+        }
+        context_text = f"Commitment Crawler · Confidence {extraction.confidence_score:.0%}"
+    else:
+        confirm_btn = {
+            "type": "button",
+            "text": {"type": "plain_text", "text": "Got it"},
+            "style": "primary",
+            "action_id": "confirm_commitment_free",
+            "value": record_id,
+        }
+        context_text = (
+            f"Commitment Crawler · Confidence {extraction.confidence_score:.0%} · "
+            "_Calendar blocking available on paid plans_"
+        )
+
     return [
         {
             "type": "section",
-            "text": {
-                "type": "mrkdwn",
-                "text": "\n".join(lines),
-            },
+            "text": {"type": "mrkdwn", "text": "\n".join(lines)},
         },
         {
             "type": "actions",
             "elements": [
-                {
-                    "type": "button",
-                    "text": {"type": "plain_text", "text": "Block Calendar"},
-                    "style": "primary",
-                    "action_id": "confirm_commitment",
-                    "value": record_id,
-                },
+                confirm_btn,
                 {
                     "type": "button",
                     "text": {"type": "plain_text", "text": "Dismiss"},
@@ -87,12 +104,7 @@ def _build_confirmation_blocks(
         },
         {
             "type": "context",
-            "elements": [
-                {
-                    "type": "mrkdwn",
-                    "text": f"Commitment Crawler detected this · Confidence {extraction.confidence_score:.0%}",
-                }
-            ],
+            "elements": [{"type": "mrkdwn", "text": context_text}],
         },
     ]
 
@@ -103,6 +115,7 @@ async def send_confirmation_dm(
     record_id: str,
     channel_id: str = "",
     slack_client: Optional[AsyncWebClient] = None,
+    calendar_available: bool = True,
 ) -> bool:
     """
     Send a one-tap confirmation to the user.
@@ -115,7 +128,7 @@ async def send_confirmation_dm(
     """
     client = slack_client or _get_slack_client()
     deadline_str = _format_deadline(extraction.deadline)
-    blocks = _build_confirmation_blocks(extraction, record_id, deadline_str)
+    blocks = _build_confirmation_blocks(extraction, record_id, deadline_str, calendar_available=calendar_available)
 
     fallback_text = f"Commitment detected: {extraction.task_summary}"
 

@@ -41,6 +41,13 @@ async def join_waitlist(request: Request):
     return JSONResponse({"ok": True, "message": "You're on the list! We'll reach out soon."})
 
 
+@router.get("/waitlist/count")
+async def waitlist_count():
+    """Public endpoint — returns number of signups (no auth needed, no PII)."""
+    rows = await get_waitlist_signups()
+    return {"count": len(rows)}
+
+
 @router.get("/admin/waitlist", include_in_schema=False)
 async def admin_waitlist(request: Request):
     token = request.query_params.get("token", "")

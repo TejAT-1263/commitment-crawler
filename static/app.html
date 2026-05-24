@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Commitment Crawler — Dashboard</title>
+<link rel="icon" href="/static/favicon.png" type="image/png"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet"/>
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;overflow-x:hidden}
+body{font-family:'Inter',system-ui,sans-serif;background:#05050f;color:#f8fafc;-webkit-font-smoothing:antialiased;min-height:100vh}
+
+:root{
+  --primary:#6366f1;--primary-l:#818cf8;--violet:#8b5cf6;--cyan:#06b6d4;
+  --emerald:#10b981;--amber:#f59e0b;--red:#ef4444;
+  --text:#f8fafc;--text-2:#94a3b8;--text-3:#475569;
+  --surface:rgba(255,255,255,.03);--border:rgba(255,255,255,.07);--border-hi:rgba(255,255,255,.12);
+  --radius:16px;--radius-sm:10px;
+}
+
+/* ── HEADER ── */
+.header{position:sticky;top:0;z-index:100;background:rgba(5,5,15,.9);backdrop-filter:blur(20px) saturate(180%);border-bottom:1px solid var(--border);padding:0 40px;height:64px;display:flex;align-items:center;justify-content:space-between}
+.header-logo{display:flex;align-items:center;text-decoration:none}
+.header-logo img{height:36px;width:auto}
+.header-right{display:flex;align-items:center;gap:14px}
+.header-email{font-size:.8rem;color:var(--text-3);display:none}
+@media(min-width:600px){.header-email{display:block}}
+.plan-badge{font-size:.7rem;font-weight:700;padding:3px 10px;border-radius:100px;letter-spacing:.06em;text-transform:uppercase}
+.plan-badge.sandbox{background:rgba(71,85,105,.15);color:var(--text-3);border:1px solid rgba(71,85,105,.3)}
+.plan-badge.professional{background:rgba(99,102,241,.12);color:var(--primary-l);border:1px solid rgba(99,102,241,.25)}
+.plan-badge.workspace{background:rgba(139,92,246,.12);color:#c4b5fd;border:1px solid rgba(139,92,246,.25)}
+.plan-badge.self_hosted{background:rgba(6,182,212,.1);color:#67e8f9;border:1px solid rgba(6,182,212,.2)}
+.sign-out-btn{padding:6px 14px;background:rgba(255,255,255,.05);border:1px solid var(--border-hi);border-radius:7px;color:var(--text-3);font-size:.8rem;cursor:pointer;font-family:inherit;transition:all .15s}
+.sign-out-btn:hover{background:rgba(255,255,255,.08);color:var(--text-2)}
+@media(max-width:640px){.header{padding:0 20px}}
+
+/* ── MAIN ── */
+.main{max-width:1100px;margin:0 auto;padding:40px 40px 80px}
+@media(max-width:640px){.main{padding:24px 20px 60px}}
+
+/* ── GREETING ── */
+.greeting{margin-bottom:40px}
+.greeting-name{font-size:clamp(1.6rem,3vw,2.2rem);font-weight:800;letter-spacing:-.03em;color:var(--text);line-height:1.2}
+.greeting-sub{font-size:.95rem;color:var(--text-2);margin-top:6px;line-height:1.6}
+
+/* ── GRID ── */
+.dash-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:24px}
+@media(max-width:768px){.dash-grid{grid-template-columns:1fr}}
+.dash-grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:24px}
+@media(max-width:900px){.dash-grid-3{grid-template-columns:1fr 1fr}}
+@media(max-width:560px){.dash-grid-3{grid-template-columns:1fr}}
+
+/* ── CARD BASE ── */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:24px;position:relative;overflow:hidden}
+.card-label{font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--text-3);margin-bottom:8px}
+.card-value{font-size:2.2rem;font-weight:900;color:var(--text);letter-spacing:-.04em;line-height:1}
+.card-sub{font-size:.82rem;color:var(--text-3);margin-top:6px}
+
+/* ── PLAN CARD ── */
+.plan-card{background:rgba(99,102,241,.06);border:1px solid rgba(99,102,241,.2);border-radius:var(--radius);padding:28px}
+.plan-card.workspace-card{background:rgba(139,92,246,.06);border-color:rgba(139,92,246,.22)}
+.plan-card-header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:20px}
+.plan-card-name{font-size:1.1rem;font-weight:800;color:var(--text);letter-spacing:-.02em}
+.plan-card-price{font-size:.88rem;color:var(--text-2)}
+.plan-upgrade-btn{padding:8px 18px;background:linear-gradient(135deg,var(--primary),var(--violet));color:#fff;border:none;border-radius:8px;font-size:.82rem;font-weight:700;cursor:pointer;font-family:inherit;white-space:nowrap;transition:opacity .2s}
+.plan-upgrade-btn:hover{opacity:.88}
+.plan-feature-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media(max-width:480px){.plan-feature-grid{grid-template-columns:1fr}}
+.plan-feat{display:flex;align-items:center;gap:7px;font-size:.83rem}
+.plan-feat-icon{width:18px;height:18px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:9px;font-weight:700}
+.plan-feat-icon.on{background:rgba(16,185,129,.12);color:var(--emerald);border:1px solid rgba(16,185,129,.22)}
+.plan-feat-icon.off{background:rgba(71,85,105,.1);color:var(--text-3);border:1px solid rgba(71,85,105,.2)}
+.plan-feat.on .plan-feat-label{color:var(--text-2)}
+.plan-feat.off .plan-feat-label{color:var(--text-3)}
+
+/* Usage meter */
+.usage-wrap{margin-bottom:22px}
+.usage-label{display:flex;justify-content:space-between;font-size:.8rem;margin-bottom:6px}
+.usage-label span:first-child{color:var(--text-2)}
+.usage-label span:last-child{color:var(--text-3)}
+.usage-bar{height:5px;background:rgba(255,255,255,.06);border-radius:3px;overflow:hidden}
+.usage-fill{height:100%;border-radius:3px;transition:width .8s cubic-bezier(.23,1,.32,1)}
+.usage-fill.ok{background:linear-gradient(90deg,var(--primary),var(--violet))}
+.usage-fill.warn{background:linear-gradient(90deg,var(--amber),#f97316)}
+.usage-fill.over{background:linear-gradient(90deg,var(--red),#f97316)}
+
+/* ── SLACK CONNECT CARD ── */
+.connect-card{border-radius:var(--radius);padding:28px;text-align:center}
+.connect-card.connected{background:rgba(16,185,129,.04);border:1px solid rgba(16,185,129,.15)}
+.connect-card.disconnected{background:var(--surface);border:1px solid var(--border)}
+.connect-icon{width:48px;height:48px;border-radius:14px;display:flex;align-items:center;justify-content:center;margin:0 auto 16px}
+.connect-icon.slack{background:rgba(74,21,75,.15);border:1px solid rgba(74,21,75,.3)}
+.connect-icon svg{width:22px;height:22px}
+.connect-title{font-size:1rem;font-weight:700;color:var(--text);margin-bottom:6px}
+.connect-sub{font-size:.85rem;color:var(--text-2);line-height:1.6;margin-bottom:20px}
+.slack-btn{display:inline-flex;align-items:center;gap:9px;padding:10px 22px;background:#4a154b;color:#fff;border:none;border-radius:9px;font-size:.88rem;font-weight:700;cursor:pointer;font-family:inherit;transition:opacity .2s,transform .15s;text-decoration:none}
+.slack-btn:hover{opacity:.88;transform:translateY(-1px)}
+.slack-btn svg{flex-shrink:0}
+.connected-badge{display:inline-flex;align-items:center;gap:6px;font-size:.82rem;color:var(--emerald);background:rgba(16,185,129,.08);border:1px solid rgba(16,185,129,.18);padding:5px 12px;border-radius:100px}
+.connected-dot{width:6px;height:6px;border-radius:50%;background:var(--emerald);box-shadow:0 0 6px rgba(16,185,129,.7);animation:blink 2s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+
+/* ── UPGRADE PLANS SECTION ── */
+.section-title{font-size:.9rem;font-weight:700;color:var(--text-2);margin-bottom:16px;display:flex;align-items:center;gap:8px}
+.section-title::before{content:'';width:16px;height:1.5px;background:var(--primary-l)}
+.plans-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+@media(max-width:900px){.plans-grid{grid-template-columns:1fr}}
+.plan-option{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:22px;position:relative;transition:border-color .2s,transform .15s}
+.plan-option:hover{border-color:rgba(99,102,241,.3);transform:translateY(-2px)}
+.plan-option.featured{border-color:rgba(99,102,241,.35);background:rgba(99,102,241,.05)}
+.plan-option-badge{position:absolute;top:-10px;left:50%;transform:translateX(-50%);background:linear-gradient(90deg,var(--primary),var(--violet));color:#fff;font-size:.62rem;font-weight:700;padding:3px 12px;border-radius:100px;letter-spacing:.07em;text-transform:uppercase;white-space:nowrap}
+.po-tier{font-size:.68rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--text-3);margin-bottom:6px}
+.po-price{font-size:1.7rem;font-weight:900;color:var(--text);letter-spacing:-.04em;line-height:1.1;margin-bottom:4px}
+.po-price sub{font-size:.85rem;font-weight:400;color:var(--text-3);letter-spacing:0}
+.po-desc{font-size:.82rem;color:var(--text-2);margin-bottom:16px;line-height:1.55}
+.po-features{list-style:none;margin-bottom:18px;display:flex;flex-direction:column;gap:5px}
+.po-features li{font-size:.8rem;color:var(--text-2);display:flex;gap:6px;align-items:flex-start}
+.po-features li::before{content:'✓';color:var(--emerald);font-weight:700;flex-shrink:0;font-size:.78rem}
+.po-features li.off::before{content:'—';color:var(--text-3)}
+.po-features li.off{color:var(--text-3)}
+.po-cta{width:100%;padding:9px;border:1px solid rgba(99,102,241,.3);background:rgba(99,102,241,.08);color:var(--primary-l);border-radius:8px;font-size:.83rem;font-weight:700;cursor:pointer;font-family:inherit;transition:all .18s}
+.po-cta:hover{background:rgba(99,102,241,.15);border-color:rgba(99,102,241,.5)}
+.po-cta.primary{background:var(--primary);color:#fff;border-color:transparent;box-shadow:0 4px 16px rgba(99,102,241,.3)}
+.po-cta.primary:hover{opacity:.9}
+.coming-soon-note{font-size:.73rem;color:var(--text-3);text-align:center;margin-top:10px;line-height:1.5}
+.coming-soon-badge{display:inline-block;font-size:.62rem;font-weight:700;padding:2px 8px;border-radius:4px;letter-spacing:.06em;text-transform:uppercase;background:rgba(245,158,11,.1);color:var(--amber);border:1px solid rgba(245,158,11,.2)}
+
+/* ── UPGRADE MODAL ── */
+.modal-overlay{position:fixed;inset:0;z-index:500;background:rgba(5,5,15,.92);display:flex;align-items:center;justify-content:center;padding:24px;opacity:0;pointer-events:none;transition:opacity .3s}
+.modal-overlay.open{opacity:1;pointer-events:all}
+.modal{background:#0d0d1e;border:1px solid rgba(99,102,241,.3);border-radius:24px;padding:40px;max-width:520px;width:100%;position:relative;transform:translateY(16px);transition:transform .35s .05s;box-shadow:0 40px 80px rgba(0,0,0,.7)}
+.modal-overlay.open .modal{transform:translateY(0)}
+.modal-close{position:absolute;top:18px;right:18px;background:rgba(255,255,255,.05);border:1px solid var(--border-hi);border-radius:7px;color:var(--text-3);padding:4px 10px;font-size:.8rem;cursor:pointer;font-family:inherit;transition:all .15s}
+.modal-close:hover{background:rgba(255,255,255,.09);color:var(--text-2)}
+.modal-icon{width:52px;height:52px;border-radius:14px;background:linear-gradient(135deg,rgba(99,102,241,.15),rgba(139,92,246,.15));border:1px solid rgba(99,102,241,.25);display:flex;align-items:center;justify-content:center;margin-bottom:20px}
+.modal-icon svg{width:22px;height:22px;stroke:var(--primary-l);stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.modal-title{font-size:1.4rem;font-weight:800;letter-spacing:-.03em;color:var(--text);margin-bottom:8px}
+.modal-sub{font-size:.9rem;color:var(--text-2);line-height:1.65;margin-bottom:24px}
+.modal-features{background:rgba(255,255,255,.03);border:1px solid var(--border);border-radius:var(--radius-sm);padding:16px 20px;margin-bottom:24px;display:flex;flex-direction:column;gap:8px}
+.modal-feat{display:flex;align-items:center;gap:9px;font-size:.85rem;color:var(--text-2)}
+.modal-feat::before{content:'✓';color:var(--emerald);font-weight:700;font-size:.82rem;flex-shrink:0}
+.modal-price{font-size:1.1rem;font-weight:800;color:var(--text);margin-bottom:6px}
+.modal-price-note{font-size:.78rem;color:var(--text-3);margin-bottom:22px;line-height:1.5}
+.modal-waitlist-form{display:flex;gap:8px;flex-wrap:wrap}
+.modal-input{flex:1;min-width:160px;padding:11px 14px;background:rgba(255,255,255,.05);border:1.5px solid var(--border-hi);border-radius:var(--radius-sm);color:var(--text);font-size:.88rem;font-family:inherit;outline:none;transition:border-color .2s}
+.modal-input:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(99,102,241,.1)}
+.modal-input::placeholder{color:var(--text-3)}
+.modal-submit{padding:11px 20px;background:linear-gradient(135deg,var(--primary),var(--violet));color:#fff;border:none;border-radius:var(--radius-sm);font-size:.88rem;font-weight:700;cursor:pointer;font-family:inherit;white-space:nowrap;transition:opacity .2s}
+.modal-submit:hover{opacity:.88}
+.modal-submit:disabled{opacity:.5;cursor:not-allowed}
+.modal-success{font-size:.82rem;color:var(--emerald);margin-top:8px;display:none}
+.modal-tag{display:inline-block;font-size:.65rem;font-weight:700;padding:2px 8px;border-radius:100px;letter-spacing:.07em;text-transform:uppercase;background:rgba(99,102,241,.1);color:var(--primary-l);border:1px solid rgba(99,102,241,.2);margin-bottom:20px}
+
+/* ── LOADING STATE ── */
+.skeleton{background:rgba(255,255,255,.04);border-radius:8px;animation:shimmer 1.5s infinite}
+@keyframes shimmer{0%{opacity:.5}50%{opacity:1}100%{opacity:.5}}
+
+/* ── COMMANDS CARD ── */
+.cmds{display:flex;flex-direction:column;gap:8px}
+.cmd-row{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border)}
+.cmd-row:last-child{border-bottom:none}
+.cmd-code{font-family:'SF Mono','Fira Code',monospace;font-size:.8rem;color:var(--primary-l);background:rgba(99,102,241,.08);padding:3px 8px;border-radius:4px;flex-shrink:0}
+.cmd-desc{font-size:.82rem;color:var(--text-2)}
+</style>
+</head>
+<body>
+
+<!-- UPGRADE MODAL -->
+<div class="modal-overlay" id="upgrade-modal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeUpgradeModal()">✕ Close</button>
+    <div class="modal-icon"><svg viewBox="0 0 24 24"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg></div>
+    <div class="modal-tag" id="modal-plan-tag">Workspace plan</div>
+    <div class="modal-title" id="modal-title">Upgrade to Workspace</div>
+    <div class="modal-sub" id="modal-sub">Flat rate for the whole team. Unlimited users, all features, from $29/month.</div>
+    <div class="modal-features" id="modal-features"></div>
+    <div class="modal-price" id="modal-price">$29 / month</div>
+    <div class="modal-price-note">Billed monthly. Cancel any time. Secured by Lemon Squeezy — we never see your card details.</div>
+    <button class="modal-submit" id="modal-submit" onclick="doRazorpayCheckout()" style="width:100%;margin-top:4px;padding:14px 20px;font-size:.95rem">
+      Pay with Lemon Squeezy →
+    </button>
+    <div class="modal-success" id="modal-success" style="text-align:center;margin-top:10px">✓ Payment confirmed! Refreshing your dashboard…</div>
+    <div id="modal-error" style="font-size:.82rem;color:#ef4444;margin-top:8px;display:none"></div>
+  </div>
+</div>
+
+<!-- HEADER -->
+<header class="header">
+  <a class="header-logo" href="/"><img src="/static/logo-act.png" alt="Commitment Crawler"/></a>
+  <div class="header-right">
+    <span class="header-email" id="h-email">loading…</span>
+    <span class="plan-badge sandbox" id="h-plan-badge">Sandbox</span>
+    <button class="sign-out-btn" onclick="signOut()">Sign out</button>
+  </div>
+</header>
+
+<!-- MAIN -->
+<main class="main" id="main">
+
+  <!-- Greeting -->
+  <div class="greeting">
+    <div class="greeting-name" id="g-name">Good to see you 👋</div>
+    <div class="greeting-sub" id="g-sub">Your workspace dashboard is loading…</div>
+  </div>
+
+  <!-- Loading skeleton -->
+  <div id="loading-state">
+    <div class="dash-grid">
+      <div class="card skeleton" style="height:100px"></div>
+      <div class="card skeleton" style="height:100px"></div>
+    </div>
+  </div>
+
+  <!-- Dashboard content (hidden until data loads) -->
+  <div id="dashboard-content" style="display:none">
+
+    <!-- Stats row -->
+    <div class="dash-grid-3">
+      <div class="card">
+        <div class="card-label">Commitments this month</div>
+        <div class="card-value" id="stat-commitments">—</div>
+        <div class="card-sub" id="stat-commitment-sub">Loading…</div>
+      </div>
+      <div class="card">
+        <div class="card-label">Team members active</div>
+        <div class="card-value" id="stat-users">—</div>
+        <div class="card-sub" id="stat-users-sub">Loading…</div>
+      </div>
+      <div class="card">
+        <div class="card-label">Current plan</div>
+        <div class="card-value" id="stat-plan-name" style="font-size:1.5rem">—</div>
+        <div class="card-sub" id="stat-plan-sub">Loading…</div>
+      </div>
+    </div>
+
+    <!-- Plan + Slack row -->
+    <div class="dash-grid">
+
+      <!-- Current Plan Card -->
+      <div id="plan-card" class="plan-card">
+        <div class="plan-card-header">
+          <div>
+            <div class="plan-card-name" id="pc-name">Sandbox</div>
+            <div class="plan-card-price" id="pc-price">Free</div>
+          </div>
+          <button class="plan-upgrade-btn" id="pc-upgrade-btn" style="display:none" onclick="scrollToPlans()">
+            Upgrade plan ↓
+          </button>
+        </div>
+
+        <!-- Usage meters (sandbox only) -->
+        <div id="pc-usage-wrap">
+          <div class="usage-wrap" id="pc-commit-usage" style="display:none">
+            <div class="usage-label">
+              <span>Commitments this month</span>
+              <span id="commit-usage-text">0 / 50</span>
+            </div>
+            <div class="usage-bar"><div class="usage-fill ok" id="commit-usage-fill" style="width:0%"></div></div>
+          </div>
+          <div class="usage-wrap" id="pc-user-usage" style="display:none">
+            <div class="usage-label">
+              <span>Team members using bot</span>
+              <span id="user-usage-text">0 / 3</span>
+            </div>
+            <div class="usage-bar"><div class="usage-fill ok" id="user-usage-fill" style="width:0%"></div></div>
+          </div>
+        </div>
+
+        <!-- Feature list -->
+        <div class="plan-feature-grid" id="pc-features"></div>
+      </div>
+
+      <!-- Slack connection card -->
+      <div class="connect-card" id="slack-card">
+        <div class="connect-icon slack">
+          <svg viewBox="0 0 24 24" fill="currentColor" style="color:#fff">
+            <path d="M5.042 15.165a2.528 2.528 0 0 1-2.52 2.523A2.528 2.528 0 0 1 0 15.165a2.527 2.527 0 0 1 2.522-2.52h2.52v2.52zm1.271 0a2.527 2.527 0 0 1 2.521-2.52 2.527 2.527 0 0 1 2.521 2.52v6.313A2.528 2.528 0 0 1 8.834 24a2.528 2.528 0 0 1-2.521-2.522v-6.313zm2.521-10.123a2.528 2.528 0 0 1-2.521-2.52A2.528 2.528 0 0 1 8.834 0a2.528 2.528 0 0 1 2.521 2.522v2.52H8.834zm0 1.271a2.528 2.528 0 0 1 2.521 2.521 2.528 2.528 0 0 1-2.521 2.521H2.522A2.528 2.528 0 0 1 0 8.834a2.528 2.528 0 0 1 2.522-2.521h6.312zm10.122 2.521a2.528 2.528 0 0 1 2.522-2.521A2.528 2.528 0 0 1 24 8.834a2.528 2.528 0 0 1-2.522 2.521h-2.522V8.834zm-1.271 0a2.528 2.528 0 0 1-2.523 2.521 2.527 2.527 0 0 1-2.52-2.521V2.522A2.527 2.527 0 0 1 15.165 0a2.528 2.528 0 0 1 2.523 2.522v6.312zm-2.523 10.122a2.528 2.528 0 0 1 2.523 2.522A2.528 2.528 0 0 1 15.165 24a2.527 2.527 0 0 1-2.52-2.522v-2.522h2.52zm0-1.271a2.527 2.527 0 0 1-2.52-2.523 2.526 2.526 0 0 1 2.52-2.52h6.313A2.527 2.527 0 0 1 24 15.165a2.528 2.528 0 0 1-2.522 2.523h-6.313z"/>
+          </svg>
+        </div>
+        <div class="connect-title" id="sc-title">Connect your Slack workspace</div>
+        <div class="connect-sub" id="sc-sub">Add the bot to your Slack in 30 seconds. It starts catching commitments immediately — no training, no onboarding for your team.</div>
+        <div id="sc-action"></div>
+      </div>
+
+    </div>
+
+    <!-- Slash commands -->
+    <div style="margin-bottom:24px">
+      <div class="section-title">Slack slash commands</div>
+      <div class="card">
+        <div class="cmds">
+          <div class="cmd-row"><span class="cmd-code">/cc status</span><span class="cmd-desc">See all your open commitments</span></div>
+          <div class="cmd-row"><span class="cmd-code">/cc week</span><span class="cmd-desc">Your integrity score for the past 7 days</span></div>
+          <div class="cmd-row"><span class="cmd-code">/cc connect</span><span class="cmd-desc">Connect Google Calendar for automatic time-blocking</span></div>
+          <div class="cmd-row"><span class="cmd-code">/cc privacy</span><span class="cmd-desc">See exactly what data we store about you</span></div>
+          <div class="cmd-row"><span class="cmd-code">/cc delete</span><span class="cmd-desc">Permanently delete all your commitment data</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Upgrade plans (shown for non-max plans) -->
+    <div id="upgrade-section" style="display:none">
+      <div class="section-title">Upgrade your plan</div>
+      <div class="plans-grid" id="plans-grid"></div>
+      <p class="coming-soon-note">
+        <span class="coming-soon-badge">Coming soon</span>
+        &nbsp;Paid plans are launching shortly — join the waitlist to be first.
+        <a href="/#waitlist" style="color:var(--primary-l);text-decoration:none;margin-left:4px">Join waitlist →</a>
+      </p>
+    </div>
+
+  </div>
+</main>
+
+<script>
+// ── Auth ──────────────────────────────────────────────────────────────────────
+const TOKEN = localStorage.getItem('cc_token');
+if(!TOKEN){ window.location.href='/auth'; }
+
+function signOut(){ localStorage.removeItem('cc_token'); window.location.href='/'; }
+
+// ── Load dashboard data ───────────────────────────────────────────────────────
+async function loadDashboard(){
+  let data;
+  try{
+    const res = await fetch('/api/me', {headers:{'Authorization':'Bearer '+TOKEN}});
+    if(res.status===401){ signOut(); return; }
+    data = await res.json();
+  }catch{
+    document.getElementById('g-sub').textContent = 'Failed to load dashboard. Please refresh.';
+    return;
+  }
+
+  const {user, org, plan} = data;
+  window._userEmail = user.email; // used to pre-fill the upgrade modal
+  document.getElementById('loading-state').style.display='none';
+  document.getElementById('dashboard-content').style.display='block';
+
+  // Greeting
+  const name = user.full_name ? user.full_name.split(' ')[0] : user.email.split('@')[0];
+  document.getElementById('g-name').textContent = `Welcome back, ${name} 👋`;
+  document.getElementById('g-sub').textContent = org
+    ? `Managing ${org.slack_team_name || 'your workspace'} · ${plan.display_name} plan`
+    : 'Your dashboard is ready — connect your Slack workspace to get started.';
+
+  // Header
+  document.getElementById('h-email').textContent = user.email;
+  const badge = document.getElementById('h-plan-badge');
+  badge.textContent = plan.display_name;
+  badge.className = 'plan-badge ' + plan.key;
+
+  // Stats
+  const monthly = org ? (org.monthly_commitments || 0) : 0;
+  const monthlyLimit = org ? org.monthly_limit : null;
+  const userCount = org ? (org.user_count || 0) : 0;
+  const userLimit = org ? org.user_limit : null;
+
+  document.getElementById('stat-commitments').textContent = monthly;
+  document.getElementById('stat-commitment-sub').textContent = monthlyLimit
+    ? `${monthlyLimit - monthly} remaining this month`
+    : 'Unlimited on your plan';
+  document.getElementById('stat-users').textContent = userCount;
+  document.getElementById('stat-users-sub').textContent = userLimit
+    ? `${userLimit - userCount} slots remaining`
+    : 'Unlimited on your plan';
+  document.getElementById('stat-plan-name').textContent = plan.display_name;
+  document.getElementById('stat-plan-sub').textContent = plan.price_display;
+
+  // Plan card
+  document.getElementById('pc-name').textContent = plan.display_name;
+  document.getElementById('pc-price').textContent = plan.price_display;
+  if(plan.key === 'workspace' || plan.key === 'professional'){
+    document.getElementById('plan-card').classList.add('workspace-card');
+  }
+
+  // Usage meters (sandbox only)
+  if(plan.key === 'sandbox' && monthlyLimit){
+    const cpct = Math.min((monthly/monthlyLimit)*100, 100);
+    const cel = document.getElementById('pc-commit-usage');
+    cel.style.display='block';
+    document.getElementById('commit-usage-text').textContent = `${monthly} / ${monthlyLimit}`;
+    const cfill = document.getElementById('commit-usage-fill');
+    cfill.className = 'usage-fill ' + (cpct>=90?'over':cpct>=70?'warn':'ok');
+    setTimeout(()=>cfill.style.width=cpct+'%', 100);
+  }
+  if(plan.key === 'sandbox' && userLimit){
+    const upct = Math.min((userCount/userLimit)*100, 100);
+    const uel = document.getElementById('pc-user-usage');
+    uel.style.display='block';
+    document.getElementById('user-usage-text').textContent = `${userCount} / ${userLimit}`;
+    const ufill = document.getElementById('user-usage-fill');
+    ufill.className = 'usage-fill ' + (upct>=90?'over':upct>=70?'warn':'ok');
+    setTimeout(()=>ufill.style.width=upct+'%', 120);
+  }
+
+  // Feature list
+  const FEATURES = [
+    {key:'slack', label:'Slack detection', always:true},
+    {key:'calendar_blocking', label:'Calendar blocking'},
+    {key:'follow_ups', label:'Accountability follow-ups'},
+    {key:'integrity_scores', label:'Weekly integrity scores'},
+    {key:'admin_dashboard', label:'Admin dashboard'},
+  ];
+  const featHtml = FEATURES.map(f=>{
+    const on = f.always || plan[f.key];
+    return `<div class="plan-feat ${on?'on':'off'}">
+      <div class="plan-feat-icon ${on?'on':'off'}">${on?'✓':'—'}</div>
+      <span class="plan-feat-label">${f.label}</span>
+    </div>`;
+  }).join('');
+  document.getElementById('pc-features').innerHTML = featHtml;
+
+  // Upgrade btn (sandbox/professional → show)
+  if(plan.key === 'sandbox' || plan.key === 'professional'){
+    document.getElementById('pc-upgrade-btn').style.display='block';
+  }
+
+  // Slack card
+  renderSlackCard(org, user);
+
+  // Upgrade section
+  if(plan.key !== 'workspace' && plan.key !== 'self_hosted'){
+    renderUpgradeSection(plan.key);
+  }
+}
+
+function renderSlackCard(org, user){
+  const card = document.getElementById('slack-card');
+  const title = document.getElementById('sc-title');
+  const sub   = document.getElementById('sc-sub');
+  const action= document.getElementById('sc-action');
+
+  if(org && org.slack_team_id){
+    card.className='connect-card connected';
+    title.textContent = org.slack_team_name || 'Slack connected';
+    sub.textContent = 'Your workspace is active. Invite the bot to any channel you want monitored.';
+    action.innerHTML = `<div class="connected-badge"><span class="connected-dot"></span>Connected</div>
+      <p style="margin-top:12px;font-size:.8rem;color:var(--text-3)">In Slack, type <code style="background:rgba(255,255,255,.06);padding:1px 5px;border-radius:3px;color:#818cf8">/invite @CommitmentCrawler</code> in any channel.</p>`;
+  } else {
+    card.className='connect-card disconnected';
+    title.textContent = 'Connect your Slack workspace';
+    sub.textContent = 'Add the bot to your Slack in 30 seconds. It starts catching commitments immediately.';
+    const SCOPE='app_mentions:read,channels:history,channels:read,chat:write,groups:history,groups:read,im:history,im:read,im:write,mpim:history,mpim:read,mpim:write,users:read,commands';
+    const origin = window.location.origin;
+    const slackUrl = `https://slack.com/oauth/v2/authorize?client_id=11147026449858.11140665275235&scope=${SCOPE}&redirect_uri=${encodeURIComponent(origin+'/oauth/callback')}&state=${encodeURIComponent(user.id)}`;
+    action.innerHTML = `<a class="slack-btn" href="${slackUrl}">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M5.042 15.165a2.528 2.528 0 0 1-2.52 2.523A2.528 2.528 0 0 1 0 15.165a2.527 2.527 0 0 1 2.522-2.52h2.52v2.52zm1.271 0a2.527 2.527 0 0 1 2.521-2.52 2.527 2.527 0 0 1 2.521 2.52v6.313A2.528 2.528 0 0 1 8.834 24a2.528 2.528 0 0 1-2.521-2.522v-6.313zm2.521-10.123a2.528 2.528 0 0 1-2.521-2.52A2.528 2.528 0 0 1 8.834 0a2.528 2.528 0 0 1 2.521 2.522v2.52H8.834zm0 1.271a2.528 2.528 0 0 1 2.521 2.521 2.528 2.528 0 0 1-2.521 2.521H2.522A2.528 2.528 0 0 1 0 8.834a2.528 2.528 0 0 1 2.522-2.521h6.312zm10.122 2.521a2.528 2.528 0 0 1 2.522-2.521A2.528 2.528 0 0 1 24 8.834a2.528 2.528 0 0 1-2.522 2.521h-2.522V8.834zm-1.271 0a2.528 2.528 0 0 1-2.523 2.521 2.527 2.527 0 0 1-2.52-2.521V2.522A2.527 2.527 0 0 1 15.165 0a2.528 2.528 0 0 1 2.523 2.522v6.312zm-2.523 10.122a2.528 2.528 0 0 1 2.523 2.522A2.528 2.528 0 0 1 15.165 24a2.527 2.527 0 0 1-2.52-2.522v-2.522h2.52zm0-1.271a2.527 2.527 0 0 1-2.52-2.523 2.526 2.526 0 0 1 2.52-2.52h6.313A2.527 2.527 0 0 1 24 15.165a2.528 2.528 0 0 1-2.522 2.523h-6.313z"/></svg>
+      Add to Slack — Free
+    </a>`;
+  }
+}
+
+function renderUpgradeSection(currentPlan){
+  const section = document.getElementById('upgrade-section');
+  section.style.display = 'block';
+  const grid = document.getElementById('plans-grid');
+
+  const PLANS = [
+    {
+      key:'professional', tier:'Professional', price:'$4.99', sub:'/user/mo',
+      desc:'For individuals who can\'t drop a single ball.',
+      features:['1 user','Unlimited commitments','Calendar blocking','Follow-ups','Weekly integrity score'],
+      noFeatures:['Team dashboard'],
+      cta:'Get started', primary:false,
+    },
+    {
+      key:'workspace', tier:'Workspace', price:'$29', sub:'/mo',
+      desc:'Flat rate for the whole team. 80% of teams choose this.',
+      features:['Unlimited users','Unlimited commitments','Calendar blocking for all','Accountability follow-ups','Weekly team scores','Admin dashboard','Priority support'],
+      noFeatures:[],
+      cta:'Start free trial', primary:true, badge:'Most popular',
+    },
+    {
+      key:'self_hosted', tier:'Self-Hosted', price:'$19', sub:'/mo',
+      desc:'Your data, your servers. For regulated teams.',
+      features:['Full source code','Unlimited users','Deploy on your infra','All Workspace features','Email support'],
+      noFeatures:['Managed hosting'],
+      cta:'Get license', primary:false,
+    },
+  ].filter(p=>p.key!==currentPlan);
+
+  grid.innerHTML = PLANS.map(p=>`
+    <div class="plan-option ${p.primary?'featured':''}">
+      ${p.badge?`<div class="plan-option-badge">${p.badge}</div>`:''}
+      <div class="po-tier">${p.tier}</div>
+      <div class="po-price">${p.price}<sub>${p.sub}</sub></div>
+      <div class="po-desc">${p.desc}</div>
+      <ul class="po-features">
+        ${p.features.map(f=>`<li>${f}</li>`).join('')}
+        ${p.noFeatures.map(f=>`<li class="off">${f}</li>`).join('')}
+      </ul>
+      <button class="po-cta ${p.primary?'primary':''}" onclick="showUpgradeModal('${p.key}','${p.tier}')">
+        ${p.cta} →
+      </button>
+    </div>
+  `).join('');
+}
+
+function scrollToPlans(){
+  document.getElementById('upgrade-section')?.scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+const PLAN_FEATURES_MAP = {
+  professional: ['1 user · unlimited commitments','Calendar auto-blocking','Accountability follow-ups','Weekly integrity score'],
+  workspace:    ['Unlimited users · flat rate','Calendar blocking for everyone','Accountability follow-ups','Weekly team + personal scores','Admin dashboard'],
+  self_hosted:  ['Full source code','Unlimited users','Deploy on your own infrastructure','All Workspace features included','Email support'],
+};
+const PLAN_PRICES = { professional:'$4.99 / user / month', workspace:'$29 / month', self_hosted:'$19 / month' };
+
+let _upgradePlanKey = null;
+
+function showUpgradeModal(planKey, planName){
+  _upgradePlanKey = planKey;
+  const modal = document.getElementById('upgrade-modal');
+  document.getElementById('modal-plan-tag').textContent = planName + ' plan';
+  document.getElementById('modal-title').textContent = 'Upgrade to ' + planName;
+  document.getElementById('modal-price').textContent = PLAN_PRICES[planKey] || '';
+  const feats = (PLAN_FEATURES_MAP[planKey] || []).map(f=>`<div class="modal-feat">${f}</div>`).join('');
+  document.getElementById('modal-features').innerHTML = feats;
+  document.getElementById('modal-success').style.display='none';
+  document.getElementById('modal-error').style.display='none';
+  const btn = document.getElementById('modal-submit');
+  btn.disabled=false; btn.textContent='Pay with Lemon Squeezy →';
+  modal.classList.add('open');
+  document.body.style.overflow='hidden';
+}
+
+function closeUpgradeModal(){
+  document.getElementById('upgrade-modal').classList.remove('open');
+  document.body.style.overflow='';
+}
+
+document.getElementById('upgrade-modal').addEventListener('click', e => {
+  if(e.target === e.currentTarget) closeUpgradeModal();
+});
+
+async function doRazorpayCheckout(){
+  if(!_upgradePlanKey) return;
+  const btn = document.getElementById('modal-submit');
+  const errEl = document.getElementById('modal-error');
+  btn.disabled=true; btn.textContent='Preparing checkout…';
+  errEl.style.display='none';
+
+  const token = localStorage.getItem('cc_token');
+
+  // Step 1: create order on backend
+  let data;
+  try{
+    const res = await fetch('/api/billing/create-order', {
+      method:'POST',
+      headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},
+      body: JSON.stringify({plan: _upgradePlanKey}),
+    });
+    data = await res.json();
+    if(!res.ok){
+      errEl.textContent = data.error || 'Could not start checkout. Please try again.';
+      errEl.style.display='block';
+      btn.disabled=false; btn.textContent='Pay with Lemon Squeezy →';
+      return;
+    }
+  }catch{
+    errEl.textContent='Network error. Please check your connection and try again.';
+    errEl.style.display='block';
+    btn.disabled=false; btn.textContent='Pay with Lemon Squeezy →';
+    return;
+  }
+
+  // Step 2: open Razorpay checkout modal with order_id
+  const options = {
+    key:         data.key_id,
+    order_id:    data.order_id,
+    amount:      data.amount,
+    currency:    data.currency,
+    name:        'Commitment Crawler',
+    description: data.plan_display + ' — ' + data.price_display,
+    image:       '/static/logo-act.png',
+    prefill:     { email: data.email, name: data.name },
+    theme:       { color: '#6366f1' },
+    modal:       { confirm_close: true },
+
+    // Step 3: on success, verify signature on backend then activate plan
+    handler: async function(response){
+      btn.disabled=true; btn.textContent='Activating plan…';
+      try{
+        const vRes = await fetch('/api/billing/verify-payment', {
+          method:'POST',
+          headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},
+          body: JSON.stringify({
+            razorpay_payment_id: response.razorpay_payment_id,
+            razorpay_order_id:   response.razorpay_order_id,
+            razorpay_signature:  response.razorpay_signature,
+            plan: _upgradePlanKey,
+          }),
+        });
+        const vData = await vRes.json();
+        if(vRes.ok && vData.ok){
+          document.getElementById('modal-success').style.display='block';
+          btn.style.display='none';
+          setTimeout(() => { closeUpgradeModal(); loadDashboard(); }, 2000);
+        } else {
+          errEl.textContent = vData.error || 'Payment verification failed. Contact support.';
+          errEl.style.display='block';
+          btn.disabled=false; btn.textContent='Try again →';
+        }
+      }catch{
+        errEl.textContent='Verification request failed. Contact support@commitmentcrawler.com.';
+        errEl.style.display='block';
+        btn.disabled=false; btn.textContent='Try again →';
+      }
+    },
+  };
+
+  try{
+    const rzp = new Razorpay(options);
+    rzp.on('payment.failed', function(resp){
+      errEl.textContent = 'Payment failed: ' + (resp.error?.description || 'unknown error. Please try a different card.');
+      errEl.style.display='block';
+      btn.disabled=false; btn.textContent='Try again →';
+    });
+    rzp.open();
+    btn.disabled=false; btn.textContent='Pay with Lemon Squeezy →';
+  }catch(e){
+    errEl.textContent='Could not open payment window. Disable ad-blockers and try again.';
+    errEl.style.display='block';
+    btn.disabled=false; btn.textContent='Pay with Lemon Squeezy →';
+  }
+}
+
+loadDashboard();
+</script>
+</body>
+</html>

@@ -506,6 +506,337 @@ async def save_waitlist_email(email: str, source: str = "landing") -> bool:
         return False
 
 
+# ════════════════════════════════════════════════════════════
+#  PLAN CONFIG  (single source of truth for feature limits)
+# ════════════════════════════════════════════════════════════
+
+PLAN_CONFIG: dict[str, dict] = {
+    "sandbox": {
+        "display_name": "Sandbox",
+        "price_display": "Free",
+        "user_limit": 3,
+        "monthly_commitment_limit": 5,
+        "calendar_blocking": False,
+        "follow_ups": False,
+        "integrity_scores": False,
+        "admin_dashboard": False,
+    },
+    "professional": {
+        "display_name": "Professional",
+        "price_display": "$4.99 / user / mo",
+        "user_limit": 1,
+        "monthly_commitment_limit": None,
+        "calendar_blocking": True,
+        "follow_ups": True,
+        "integrity_scores": True,
+        "admin_dashboard": False,
+    },
+    "workspace": {
+        "display_name": "Workspace",
+        "price_display": "$29 / mo",
+        "user_limit": None,
+        "monthly_commitment_limit": None,
+        "calendar_blocking": True,
+        "follow_ups": True,
+        "integrity_scores": True,
+        "admin_dashboard": True,
+    },
+    "self_hosted": {
+        "display_name": "Self-Hosted",
+        "price_display": "$19 / mo",
+        "user_limit": None,
+        "monthly_commitment_limit": None,
+        "calendar_blocking": True,
+        "follow_ups": True,
+        "integrity_scores": True,
+        "admin_dashboard": True,
+    },
+}
+
+
+# ════════════════════════════════════════════════════════════
+#  APP USER helpers  (web auth accounts, not Slack users)
+# ════════════════════════════════════════════════════════════
+
+async def create_app_user(email: str, full_name: str, hashed_password: str) -> Optional[dict]:
+    """Insert a new app_users row. Returns the row, or None if email already taken."""
+    client = _get_client()
+    try:
+        res = client.table("app_users").insert({
+            "email": email,
+            "full_name": full_name,
+            "hashed_password": hashed_password,
+        }).execute()
+        return res.data[0] if res.data else None
+    except Exception as exc:
+        err = str(exc)
+        if "duplicate" in err.lower() or "unique" in err.lower() or "23505" in err:
+            return None
+        print(f"[db] create_app_user FAILED email={email}: {exc}")
+        return None
+
+
+async def get_app_user_by_email(email: str) -> Optional[dict]:
+    """Fetch an app_users row by email."""
+    client = _get_client()
+    try:
+        res = client.table("app_users").select("*").eq("email", email).single().execute()
+        return res.data
+    except Exception as exc:
+        if "PGRST116" not in str(exc) and "no rows" not in str(exc).lower():
+            print(f"[db] get_app_user_by_email FAILED email={email}: {exc}")
+        return None
+
+
+async def get_app_user_by_id(user_id: str) -> Optional[dict]:
+    """Fetch an app_users row by UUID."""
+    client = _get_client()
+    try:
+        res = client.table("app_users").select("*").eq("id", user_id).single().execute()
+        return res.data
+    except Exception as exc:
+        if "PGRST116" not in str(exc) and "no rows" not in str(exc).lower():
+            print(f"[db] get_app_user_by_id FAILED id={user_id}: {exc}")
+        return None
+
+
+async def touch_app_user_login(user_id: str) -> None:
+    """Update last_login_at timestamp."""
+    client = _get_client()
+    try:
+        client.table("app_users").update(
+            {"last_login_at": datetime.now(timezone.utc).isoformat()}
+        ).eq("id", user_id).execute()
+    except Exception:
+        pass
+
+
+# ════════════════════════════════════════════════════════════
+#  PLAN / BILLING helpers
+# ════════════════════════════════════════════════════════════
+
+async def get_org_by_admin_user_id(admin_user_id: str) -> Optional[dict]:
+    """Find the org linked to a web auth user."""
+    client = _get_client()
+    try:
+        res = (
+            client.table("organizations")
+            .select("*")
+            .eq("admin_user_id", admin_user_id)
+            .single()
+            .execute()
+        )
+        return res.data
+    except Exception as exc:
+        if "PGRST116" not in str(exc) and "no rows" not in str(exc).lower():
+            print(f"[db] get_org_by_admin_user_id FAILED: {exc}")
+        return None
+
+
+async def get_org_by_admin_email(email: str) -> Optional[dict]:
+    """Find org by admin email (fallback when auth_user_id not yet linked)."""
+    client = _get_client()
+    try:
+        res = (
+            client.table("organizations")
+            .select("*")
+            .eq("admin_email", email)
+            .single()
+            .execute()
+        )
+        return res.data
+    except Exception:
+        return None
+
+
+async def link_org_to_auth_user(org_id: str, admin_user_id: str, admin_email: str = "") -> bool:
+    """Set admin_user_id on an org so /api/me can find it."""
+    client = _get_client()
+    try:
+        payload: dict = {"admin_user_id": admin_user_id}
+        if admin_email:
+            payload["admin_email"] = admin_email
+        client.table("organizations").update(payload).eq("id", org_id).execute()
+        return True
+    except Exception as exc:
+        print(f"[db] link_org_to_auth_user FAILED org_id={org_id}: {exc}")
+        return False
+
+
+def get_effective_plan(org: dict) -> str:
+    """
+    Return the plan that should actually be enforced for this org right now.
+
+    Downgrades to 'sandbox' if any of these are true:
+      1. plan_status is 'canceled' or 'past_due'
+      2. plan_expires_at is set and the date has passed
+
+    This is the single source of truth used by the Slack pipeline,
+    scheduler, and integrity score service. When Razorpay webhooks land,
+    they set plan_status and plan_expires_at — no other
+    code needs to change.
+    """
+    plan = org.get("plan") or "sandbox"
+    if plan == "sandbox":
+        return "sandbox"
+
+    # Status-based downgrade (set by Razorpay webhook or manual admin action)
+    status = org.get("plan_status") or "active"
+    if status in ("canceled", "past_due"):
+        return "sandbox"
+
+    # Time-based downgrade — Razorpay billing period lapsed without renewal
+    expires_raw = org.get("plan_expires_at")
+    if expires_raw:
+        try:
+            from dateutil import parser as dp
+            exp = dp.parse(str(expires_raw))
+            if exp.tzinfo is None:
+                exp = exp.replace(tzinfo=timezone.utc)
+            if exp < datetime.now(timezone.utc):
+                return "sandbox"
+        except Exception:
+            pass
+
+    return plan
+
+
+async def update_org_plan(
+    org_id: str,
+    plan: str,
+    plan_status: str = "active",
+    plan_expires_at: Optional[datetime] = None,
+) -> bool:
+    """Update an org's plan tier and optionally set when it expires."""
+    client = _get_client()
+    payload: dict = {"plan": plan, "plan_status": plan_status}
+    if plan_expires_at is not None:
+        payload["plan_expires_at"] = plan_expires_at.isoformat()
+    try:
+        client.table("organizations").update(payload).eq("id", org_id).execute()
+        return True
+    except Exception as exc:
+        print(f"[db] update_org_plan FAILED org_id={org_id}: {exc}")
+        return False
+
+
+async def downgrade_expired_orgs() -> list[str]:
+    """
+    Find all orgs whose plan_expires_at has passed and downgrade them to sandbox.
+    Called by the daily scheduler job.
+    Returns list of org_ids that were downgraded.
+    """
+    client = _get_client()
+    now = datetime.now(timezone.utc).isoformat()
+    try:
+        res = (
+            client.table("organizations")
+            .select("id, slack_team_name, plan, bot_token, admin_slack_user_id")
+            .neq("plan", "sandbox")
+            .not_.is_("plan_expires_at", "null")
+            .lt("plan_expires_at", now)
+            .execute()
+        )
+        expired_orgs = res.data or []
+    except Exception as exc:
+        print(f"[db] downgrade_expired_orgs query FAILED: {exc}")
+        return []
+
+    downgraded = []
+    for org in expired_orgs:
+        org_id = org["id"]
+        try:
+            client.table("organizations").update(
+                {"plan": "sandbox", "plan_status": "canceled"}
+            ).eq("id", org_id).execute()
+            downgraded.append(org_id)
+            print(f"[billing] Downgraded {org.get('slack_team_name')} (org {org_id}) to sandbox — plan expired")
+        except Exception as exc:
+            print(f"[db] downgrade_expired_orgs update FAILED org_id={org_id}: {exc}")
+
+    return downgraded
+
+
+async def get_org_user_count(org_id: str) -> int:
+    """Count distinct Slack users in an org (from the users table)."""
+    client = _get_client()
+    try:
+        res = (
+            client.table("users")
+            .select("id", count="exact")
+            .eq("org_id", org_id)
+            .execute()
+        )
+        return res.count or 0
+    except Exception:
+        return 0
+
+
+async def get_org_monthly_commitment_count(org_id: str) -> int:
+    """Count commitments inserted this calendar month for an org."""
+    client = _get_client()
+    from datetime import timezone
+    now = datetime.now(timezone.utc)
+    month_start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0).isoformat()
+    try:
+        res = (
+            client.table("commitments")
+            .select("id", count="exact")
+            .eq("org_id", org_id)
+            .gte("created_at", month_start)
+            .execute()
+        )
+        return res.count or 0
+    except Exception:
+        return 0
+
+
+async def get_plan_notified_at(org_id: str) -> Optional[datetime]:
+    """Return the last time admin was DM'd about a plan limit."""
+    client = _get_client()
+    try:
+        res = (
+            client.table("organizations")
+            .select("plan_notified_at")
+            .eq("id", org_id)
+            .single()
+            .execute()
+        )
+        if res.data and res.data.get("plan_notified_at"):
+            from dateutil import parser as dp
+            return dp.parse(res.data["plan_notified_at"])
+        return None
+    except Exception:
+        return None
+
+
+async def set_plan_notified_now(org_id: str) -> None:
+    """Record that admin was just DM'd about a plan limit."""
+    client = _get_client()
+    try:
+        client.table("organizations").update(
+            {"plan_notified_at": datetime.now(timezone.utc).isoformat()}
+        ).eq("id", org_id).execute()
+    except Exception:
+        pass
+
+
+async def get_org_by_subscription_id(sub_id: str) -> Optional[dict]:
+    """Find an org by its Razorpay subscription ID (fallback when webhook notes are missing)."""
+    client = _get_client()
+    try:
+        res = (
+            client.table("organizations")
+            .select("*")
+            .eq("razorpay_subscription_id", sub_id)
+            .single()
+            .execute()
+        )
+        return res.data
+    except Exception:
+        return None
+
+
 async def save_gmail_token(user_id: str, org_id: str, token_data: dict) -> bool:
     client = _get_client()
     try:
