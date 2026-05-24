@@ -235,10 +235,10 @@ async def _run_pipeline(
         #    an affirmative reply to a request or just casual chat.
         context = ""
         words = text.split()
-        if len(words) <= 6:
+        if len(words) <= 15:
             context = await _fetch_channel_context(channel_id, message_ts, bot_token)
             if context:
-                print(f"[pipeline] short reply — context: {context[:80]!r}")
+                print(f"[pipeline] fetched context ({len(words)} words): {context[:80]!r}")
 
         extraction = await extract_commitment(text, sender_name=display_name, conversation_context=context)
         print(f"[pipeline] extraction result: is_commitment={extraction.is_commitment} confidence={extraction.confidence_score:.2f}")

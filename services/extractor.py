@@ -60,6 +60,12 @@ CONFIDENCE:
   0.00–0.49  not ownership — set is_commitment=false
 
 IS_MEETING: true only for synchronous events (call, sync, standup, demo, "baat karte hain").
+If prior context shows a meeting and the current message is a rescheduling/correction, set is_meeting=true.
+
+TASK_SUMMARY: When context is available and the current message is a short rescheduling or correction
+("make it 5pm", "change to tomorrow", "move to Friday"), derive the task_summary from the original
+topic in the context — not from the rescheduling action itself. A calendar event titled
+"Meet to review roadmap" is far more useful than "Update to 5PM".
 
 DEADLINE: Copy the sender's exact time/date words ONLY — e.g. "9PM", "tomorrow", "EOD",
 "Friday 3pm", "aaj sham tak". A deadline MUST be a time or date expression.
@@ -105,8 +111,9 @@ Context: "- can you handle the deployment tonight?"
 Input: "haan kar deta hun"
 Output: {"is_commitment":true,"task_summary":"Handle deployment tonight","deadline":"tonight","recipient_identity":"message recipient","urgency_classification":"high","raw_context_snippet":"haan kar deta hun","confidence_score":0.87,"is_meeting":false}
 
-Input: "Make it 9PM thanks for reminding and picking out that mistake"
-Output: {"is_commitment":true,"task_summary":"Reschedule meeting to 9PM","deadline":"9PM","recipient_identity":"message recipient","urgency_classification":"high","raw_context_snippet":"Make it 9PM thanks for reminding and picking out that mistake","confidence_score":0.88,"is_meeting":true}
+Context: "- Let's meet tomorrow at 3pm to go over the product roadmap"
+Input: "actually make it 5pm, something came up"
+Output: {"is_commitment":true,"task_summary":"Meet to go over the product roadmap","deadline":"5pm","recipient_identity":"message recipient","urgency_classification":"high","raw_context_snippet":"actually make it 5pm, something came up","confidence_score":0.91,"is_meeting":true}
 
 Input: "Can you send me the report?"
 Output: {"is_commitment":false,"task_summary":"","deadline":null,"recipient_identity":"","urgency_classification":"low","raw_context_snippet":"","confidence_score":0.05,"is_meeting":false}
