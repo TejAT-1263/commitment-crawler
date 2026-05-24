@@ -15,6 +15,7 @@ from db.client import (
     get_weekly_stats,
     get_org_by_team_id,
     get_effective_plan,
+    save_integrity_score,
     PLAN_CONFIG,
 )
 from config import settings
@@ -28,8 +29,9 @@ async def send_user_integrity_digest(
     bot_token: str,
 ) -> None:
     """
-    Send the weekly integrity score DM to a single user.
+    Send the weekly integrity score DM to a single user and persist the snapshot.
     """
+    from datetime import datetime, timezone, timedelta
     stats = await get_weekly_stats(user_id=slack_user_id, org_id=org_id)
     total     = stats["total"]
     completed = stats["completed"]
@@ -39,6 +41,17 @@ async def send_user_integrity_digest(
         return   # No commitments this week — don't send noise
 
     score = round((completed / total) * 100)
+
+    # Persist snapshot for trend tracking
+    now = datetime.now(timezone.utc)
+    week_start = (now - timedelta(days=now.weekday() + 1)).strftime("%Y-%m-%d")  # last Sunday
+    await save_integrity_score(
+        org_id=org_id,
+        user_id=slack_user_id,
+        week_start=week_start,
+        total=total,
+        completed=completed,
+    )
 
     if score >= 95:
         headline_emoji = "🏆"

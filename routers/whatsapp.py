@@ -26,7 +26,7 @@ from fastapi import APIRouter, Request, Response, BackgroundTasks, HTTPException
 
 from config import settings
 from services.extractor import extract_commitment
-from db.client import insert_commitment
+from db.client import insert_commitment, update_commitment_status
 from schemas.commitment import CommitmentRecord
 
 router = APIRouter(tags=["whatsapp"])
@@ -92,23 +92,33 @@ async def whatsapp_events(request: Request, background_tasks: BackgroundTasks):
 
             for message in messages:
                 msg_type = message.get("type")
-                if msg_type != "text":
-                    continue  # Only process text messages for now
-
-                wa_id      = message.get("from")       # WhatsApp phone number (sender)
-                msg_id     = message.get("id")          # Unique message ID
-                text       = message.get("text", {}).get("body", "")
+                wa_id = message.get("from")
+                msg_id = message.get("id")
                 phone_meta = value.get("contacts", [{}])[0]
                 sender_name = phone_meta.get("profile", {}).get("name", wa_id)
 
-                if wa_id and text and msg_id:
-                    background_tasks.add_task(
-                        _process_whatsapp_message,
-                        wa_id=wa_id,
-                        msg_id=msg_id,
-                        text=text,
-                        sender_name=sender_name,
-                    )
+                if msg_type == "text":
+                    text = message.get("text", {}).get("body", "")
+                    if wa_id and text and msg_id:
+                        background_tasks.add_task(
+                            _process_whatsapp_message,
+                            wa_id=wa_id,
+                            msg_id=msg_id,
+                            text=text,
+                            sender_name=sender_name,
+                        )
+
+                elif msg_type == "interactive":
+                    # User tapped a quick-reply button (confirm / dismiss)
+                    interactive = message.get("interactive", {})
+                    if interactive.get("type") == "button_reply":
+                        button_id = interactive.get("button_reply", {}).get("id", "")
+                        if button_id and wa_id:
+                            background_tasks.add_task(
+                                _handle_whatsapp_button,
+                                wa_id=wa_id,
+                                button_id=button_id,
+                            )
 
     # Always return 200 immediately — Meta retries if it doesn't get one
     return Response(status_code=200)
@@ -219,3 +229,44 @@ async def _send_whatsapp_confirmation(
             logfire.error("WhatsApp reply failed", status=resp.status_code, body=resp.text)
     except Exception as exc:  # noqa: BLE001
         logfire.error("WhatsApp reply error", error=str(exc))
+
+
+# ── Button reply handler ───────────────────────────────────────────────────────
+
+async def _handle_whatsapp_button(wa_id: str, button_id: str) -> None:
+    """Handle confirm/dismiss button taps from WhatsApp interactive messages."""
+    if button_id.startswith("confirm_"):
+        record_id = button_id[len("confirm_"):]
+        await update_commitment_status(record_id, confirmed=True)
+        logfire.info("WhatsApp commitment confirmed", record_id=record_id, wa_id=wa_id)
+        await _send_whatsapp_text(wa_id, "✅ Got it! Commitment confirmed and tracked.")
+
+    elif button_id.startswith("dismiss_"):
+        record_id = button_id[len("dismiss_"):]
+        await update_commitment_status(record_id, completed=True)
+        logfire.info("WhatsApp commitment dismissed", record_id=record_id, wa_id=wa_id)
+        await _send_whatsapp_text(wa_id, "👍 Dismissed. I won't track this one.")
+
+
+async def _send_whatsapp_text(wa_id: str, text: str) -> None:
+    """Send a plain text WhatsApp message."""
+    payload = {
+        "messaging_product": "whatsapp",
+        "recipient_type": "individual",
+        "to": wa_id,
+        "type": "text",
+        "text": {"body": text},
+    }
+    try:
+        async with httpx.AsyncClient() as client:
+            await client.post(
+                f"{WHATSAPP_API_BASE}/{settings.whatsapp_phone_number_id}/messages",
+                headers={
+                    "Authorization": f"Bearer {settings.whatsapp_access_token}",
+                    "Content-Type": "application/json",
+                },
+                json=payload,
+                timeout=10,
+            )
+    except Exception as exc:  # noqa: BLE001
+        logfire.error("WhatsApp text send error", error=str(exc))

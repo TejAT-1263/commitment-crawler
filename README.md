@@ -454,7 +454,7 @@ All tables have Row-Level Security enabled. The service role key used by the app
 |---|---|
 | `/cc status` | Your open (unresolved) commitments |
 | `/cc week` | Your integrity score for the current week |
-| `/cc calendar` | Get a new Google Calendar connect link (signed, 24h expiry) |
+| `/cc connect` | Get a new Google Calendar connect link (signed, 24h expiry) |
 | `/cc upgrade` | Your current plan + upgrade options |
 | `/cc help` | All available commands |
 

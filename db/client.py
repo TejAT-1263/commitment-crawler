@@ -47,6 +47,24 @@ async def get_org_by_team_id(slack_team_id: str) -> Optional[dict]:
         return None
 
 
+async def get_org_by_id(org_id: str) -> Optional[dict]:
+    """Fetch an organisation record by its UUID primary key."""
+    client = _get_client()
+    try:
+        res = (
+            client.table("organizations")
+            .select("*")
+            .eq("id", org_id)
+            .single()
+            .execute()
+        )
+        return res.data
+    except Exception as exc:  # noqa: BLE001
+        print(f"[db] get_org_by_id FAILED org_id={org_id}: {exc}")
+        logfire.error("get_org_by_id failed", org_id=org_id, error=str(exc))
+        return None
+
+
 async def upsert_organization(
     slack_team_id: str,
     slack_team_name: str,
@@ -180,10 +198,16 @@ async def insert_commitment(record: CommitmentRecord) -> Optional[str]:
     Insert a new commitment record into Supabase.
     Returns the new UUID string, or None on failure.
     Silently ignores duplicate (platform, message_ts) pairs.
+    On message edits, updates extraction fields only — never overwrites
+    confirmed/completed/calendar_event_id, which are set by user actions.
     """
     client = _get_client()
     # mode='json' makes Pydantic v2 serialize enums → string values, datetimes → ISO strings
-    data = record.model_dump(mode="json", exclude={"id", "created_at"})
+    # Exclude user-action fields so a message edit never resets a confirmed commitment
+    data = record.model_dump(
+        mode="json",
+        exclude={"id", "created_at", "confirmed", "completed", "calendar_event_id"},
+    )
     # Remove any None org_id to avoid NOT NULL constraint errors (org_id is always set by pipeline)
     if data.get("org_id") is None:
         data.pop("org_id", None)
@@ -191,10 +215,10 @@ async def insert_commitment(record: CommitmentRecord) -> Optional[str]:
 
     try:
         # Upsert on (message_ts, user_id) — if the user edits a message, update
-        # the existing record instead of creating a duplicate
+        # extraction fields only; confirmed/completed/calendar_event_id are untouched
         response = (
             client.table("commitments")
-            .upsert(data, on_conflict="message_ts,user_id")
+            .upsert(data, on_conflict="message_ts,user_id", ignoreDuplicates=False)
             .execute()
         )
         return response.data[0]["id"] if response.data else None
@@ -211,6 +235,7 @@ async def update_commitment_status(
     confirmed: Optional[bool] = None,
     completed: Optional[bool] = None,
     calendar_event_id: Optional[str] = None,
+    deadline: Optional[datetime] = None,
 ) -> bool:
     client = _get_client()
     updates: dict = {}
@@ -220,6 +245,8 @@ async def update_commitment_status(
         updates["completed"] = completed
     if calendar_event_id is not None:
         updates["calendar_event_id"] = calendar_event_id
+    if deadline is not None:
+        updates["deadline"] = deadline.isoformat()
 
     if not updates:
         return False
@@ -335,6 +362,33 @@ async def get_weekly_stats(user_id: str, org_id: str) -> dict:
         print(f"[db] get_weekly_stats FAILED user_id={user_id}: {exc}")
         logfire.error("DB stats failed", user_id=user_id, error=str(exc))
         return {"total": 0, "completed": 0, "open_loops": []}
+
+
+async def save_integrity_score(
+    org_id: str,
+    user_id: str,
+    week_start: str,
+    total: int,
+    completed: int,
+) -> bool:
+    """Upsert a weekly integrity score snapshot. week_start is ISO date string (YYYY-MM-DD)."""
+    client = _get_client()
+    try:
+        client.table("integrity_scores").upsert(
+            {
+                "org_id": org_id,
+                "user_id": user_id,
+                "week_start": week_start,
+                "total": total,
+                "completed": completed,
+            },
+            on_conflict="org_id,user_id,week_start",
+        ).execute()
+        return True
+    except Exception as exc:  # noqa: BLE001
+        print(f"[db] save_integrity_score FAILED user={user_id}: {exc}")
+        logfire.error("save_integrity_score failed", user=user_id, error=str(exc))
+        return False
 
 
 async def delete_user_commitments(user_id: str, org_id: str) -> int:
@@ -906,11 +960,16 @@ async def save_gmail_token(user_id: str, org_id: str, token_data: dict) -> bool:
 
 
 async def get_all_gmail_tokens() -> list[dict]:
-    """Fetch all Gmail tokens for scheduled polling."""
+    """Fetch all Gmail tokens for scheduled polling, with slack_user_id joined from users."""
     client = _get_client()
     try:
-        res = client.table("gmail_tokens").select("*").execute()
-        return res.data or []
+        res = client.table("gmail_tokens").select("*, users(slack_user_id)").execute()
+        rows = res.data or []
+        # Flatten the joined users object into the token record for easy access
+        for row in rows:
+            user_join = row.pop("users", None) or {}
+            row["slack_user_id"] = user_join.get("slack_user_id", "")
+        return rows
     except Exception:  # noqa: BLE001
         return []
 

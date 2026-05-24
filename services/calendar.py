@@ -306,7 +306,14 @@ async def reschedule_to_tomorrow(
         outer = result if isinstance(result, dict) else (result.data if hasattr(result, "data") else {})
         event_id = outer.get("data", {}).get("response_data", {}).get("id") or outer.get("data", {}).get("id")
         if event_id and record.id:
-            await update_commitment_status(record_id=record.id, calendar_event_id=event_id)
+            # Update both calendar_event_id AND deadline so the accountability loop
+            # uses the rescheduled time and doesn't re-fire on the old deadline
+            new_deadline = start_time.replace(hour=9, minute=0, second=0, microsecond=0)
+            await update_commitment_status(
+                record_id=record.id,
+                calendar_event_id=event_id,
+                deadline=new_deadline,
+            )
         return event_id
     except Exception as exc:  # noqa: BLE001
         print(f"[calendar] reschedule_to_tomorrow failed: {exc}")

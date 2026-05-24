@@ -4,9 +4,14 @@ routers/admin.py — Unified admin dashboard.
 GET /admin?token=TOKEN        — traffic + waitlist overview
 GET /admin/users?token=TOKEN  — all workspaces + users + plan breakdown
 """
+import html as _html
 from datetime import datetime, timezone, timedelta
 from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse
+
+# Shorthand for HTML-escaping any user-supplied value before injection into HTML
+def _h(v: object) -> str:
+    return _html.escape(str(v or ""))
 
 
 def _get_admin_token(request: Request) -> str:
@@ -86,8 +91,8 @@ async def admin_dashboard(request: Request):
 
     signups_rows = "".join(
         f'<tr>'
-        f'<td class="td">{s.get("email","")}</td>'
-        f'<td class="td">{src_badge(s.get("source",""))}</td>'
+        f'<td class="td">{_h(s.get("email",""))}</td>'
+        f'<td class="td">{src_badge(_h(s.get("source","")))}</td>'
         f'<td class="td tgray">{(s.get("created_at","")[:19] or "").replace("T"," ")}</td>'
         f'</tr>'
         for s in signups
@@ -369,8 +374,8 @@ async def admin_users(request: Request):
             user_rows += f"""
               <tr style="background:rgba(255,255,255,.012)">
                 <td class="td" style="padding:10px 20px 10px 44px;font-size:.82rem;color:#94a3b8">
-                  <span style="color:#f8fafc;font-weight:500">{dname}</span>
-                  <span style="color:#334155;margin-left:8px;font-size:.72rem">{uid}</span>
+                  <span style="color:#f8fafc;font-weight:500">{_h(dname)}</span>
+                  <span style="color:#334155;margin-left:8px;font-size:.72rem">{_h(uid)}</span>
                 </td>
                 <td class="td" style="font-size:.82rem">{cal_badge(cal)}</td>
                 <td class="td tgray" style="font-size:.78rem">{joined}</td>
@@ -382,8 +387,8 @@ async def admin_users(request: Request):
         <tr class="org-row" onclick="toggle('{toggle_id}')" style="cursor:pointer">
           <td class="td">
             <span style="color:#475569;font-size:.75rem;margin-right:6px" id="arr-{toggle_id}">▶</span>
-            <strong style="color:#f8fafc">{name}</strong>
-            <span style="color:#334155;font-size:.72rem;margin-left:6px">{o.get('slack_team_id','')}</span>
+            <strong style="color:#f8fafc">{_h(name)}</strong>
+            <span style="color:#334155;font-size:.72rem;margin-left:6px">{_h(o.get('slack_team_id',''))}</span>
           </td>
           <td class="td">{plan_badge(plan_key)}</td>
           <td class="td">{status_badge(status)}</td>
@@ -391,7 +396,7 @@ async def admin_users(request: Request):
             {'<span style="color:#34d399;font-size:.75rem;margin-left:4px">(' + str(cal_count) + ' cal)</span>' if cal_count else ''}
           </td>
           <td class="td"><strong style="color:#818cf8">{ccount}</strong></td>
-          <td class="td tgray" style="font-size:.8rem">{admin_em}</td>
+          <td class="td tgray" style="font-size:.8rem">{_h(admin_em)}</td>
           <td class="td tgray" style="font-size:.8rem">{created}</td>
         </tr>
         <tr id="{toggle_id}" style="display:none">

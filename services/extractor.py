@@ -1,13 +1,12 @@
 """
 services/extractor.py — The core intelligence engine.
 
-Uses the OpenAI-compatible client pointed at OpenRouter (free-tier LLMs)
-to parse raw messages and return structured CommitmentExtraction objects.
+Uses the OpenAI-compatible client pointed at Groq to parse raw messages
+and return structured CommitmentExtraction objects.
 
-Model fallback chain (all free on OpenRouter):
-  1. meta-llama/llama-3.1-8b-instruct:free   ← primary
-  2. mistralai/mistral-7b-instruct:free       ← fallback 1
-  3. google/gemma-2-9b-it:free               ← fallback 2
+Model fallback chain (all on Groq):
+  1. llama-3.3-70b-versatile   ← primary (set via GROQ_MODEL env var)
+  2. llama-3.1-8b-instant      ← fallback 1
 
 If all models fail (rate limits, outage), returns a safe default.
 """

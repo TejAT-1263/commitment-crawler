@@ -297,6 +297,12 @@ async def _run_pipeline(
         record_id = await insert_commitment(record)
         print(f"[pipeline] insert result: record_id={record_id}")
         if record_id:
+            # Skip DM if this is a message edit and the commitment is already confirmed
+            existing = await get_commitment(record_id)
+            if existing and getattr(existing, "confirmed", False):
+                print(f"[pipeline] message edit on already-confirmed commitment — skipping DM")
+                logfire.info("Skipped DM: commitment already confirmed", record_id=record_id)
+                return
             print(f"[pipeline] sending ephemeral notification to user={user_id} in channel={channel_id}")
             client = AsyncWebClient(token=bot_token)
             dm_result = await send_confirmation_dm(
@@ -620,10 +626,22 @@ async def slack_commands(request: Request):
 async def _handle_confirm(record_id: str, user_id: str, team_id: str, channel_id: str = "", response_url: str = "") -> None:
     from services.calendar import schedule_commitment_block
 
+    # Mutable context so _finish can fall back to DM after bot_token is known
+    _ctx: dict = {"bot_token": ""}
+
     async def _finish(text: str) -> None:
-        """Update the Slack message with the final result via response_url."""
+        """Update the Slack message via response_url, or fall back to DM."""
         if response_url:
             await _replace_ephemeral(response_url, text)
+        elif _ctx.get("bot_token"):
+            logfire.warn("response_url empty — falling back to DM", user=user_id, record=record_id)
+            try:
+                _client = AsyncWebClient(token=_ctx["bot_token"])
+                await _client.chat_postMessage(channel=user_id, text=text)
+            except Exception as _exc:
+                logfire.error("Fallback DM failed", user=user_id, error=str(_exc))
+        else:
+            logfire.warn("response_url empty and no bot_token — could not notify user", user=user_id, record=record_id)
 
     # Idempotency guard — if already confirmed+blocked (double-tap / retry),
     # report success immediately without touching the calendar API again.
@@ -641,6 +659,9 @@ async def _handle_confirm(record_id: str, user_id: str, team_id: str, channel_id
     if not org:
         await _finish("❌ Something went wrong — couldn't find your workspace.")
         return
+
+    # Make bot_token available to _finish for DM fallback
+    _ctx["bot_token"] = org.get("bot_token", "")
 
     # Calendar blocking is a paid feature — re-evaluate effective plan here
     plan_key = get_effective_plan(org)

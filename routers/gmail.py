@@ -29,15 +29,18 @@ from fastapi.responses import RedirectResponse, HTMLResponse
 from datetime import datetime, timezone
 
 from config import settings
+from security import make_calendar_token, verify_calendar_token
 from db.client import (
     get_org_by_team_id,
+    get_org_by_id,
     get_user,
     save_gmail_token,
     get_all_gmail_tokens,
     update_gmail_history_id,
+    insert_commitment,
 )
 from services.extractor import extract_commitment
-from db.client import insert_commitment
+from services.notifier import send_confirmation_dm
 from schemas.commitment import CommitmentRecord
 
 router = APIRouter(tags=["gmail"])
@@ -49,11 +52,16 @@ GMAIL_API_BASE   = "https://gmail.googleapis.com/gmail/v1"
 # ── OAuth flow ─────────────────────────────────────────────────────────────────
 
 @router.get("/connect-gmail", summary="Initiate Gmail OAuth")
-async def connect_gmail(user: str, org: str):
+async def connect_gmail(user: str, org: str, token: str = ""):
     """
     Redirects the user to Google's OAuth consent screen.
-    Called from a link in the onboarding DM.
+    Called from a signed link in the onboarding DM.
     """
+    if not user or not org:
+        raise HTTPException(status_code=400, detail="Missing user or org parameter")
+    if not verify_calendar_token(token, user, org):
+        raise HTTPException(status_code=403, detail="Invalid or expired Gmail link. Please request a new one from Slack.")
+
     redirect_uri = f"{settings.app_base_url}/connect-gmail/callback"
     scope = "https://www.googleapis.com/auth/gmail.readonly"
     state = f"{user}|{org}"   # passed through OAuth to identify the user on callback
@@ -227,9 +235,10 @@ async def _process_gmail_message(
     if not extraction.is_commitment or extraction.confidence_score < 0.60:
         return
 
+    slack_user_id = token_record.get("slack_user_id") or token_record.get("user_id", "gmail_user")
     record = CommitmentRecord(
         **extraction.model_dump(),
-        user_id=token_record.get("org_id", "gmail_user"),
+        user_id=slack_user_id,
         channel_id="gmail",
         message_ts=msg_id,
         source_platform="gmail",
@@ -238,8 +247,22 @@ async def _process_gmail_message(
     record_id = await insert_commitment(record)
     if record_id:
         logfire.info("Gmail commitment extracted", record_id=record_id, msg_id=msg_id)
-        # Note: Gmail confirmations are sent via Slack DM (the user's linked account)
-        # This cross-channel notification is a Phase 3 enhancement.
+        # Send a Slack DM to the user so they can confirm or dismiss the Gmail commitment
+        org_id_str = token_record.get("org_id")
+        if slack_user_id and org_id_str:
+            org = await get_org_by_id(str(org_id_str))
+            bot_token = org.get("bot_token", "") if org else ""
+            if bot_token:
+                from slack_sdk.web.async_client import AsyncWebClient
+                slack_client = AsyncWebClient(token=bot_token)
+                await send_confirmation_dm(
+                    slack_user_id,
+                    extraction,
+                    record_id,
+                    channel_id="",  # DM, not ephemeral channel
+                    slack_client=slack_client,
+                    calendar_available=False,  # Gmail commitments don't trigger calendar blocking yet
+                )
 
 
 # ── Token refresh ──────────────────────────────────────────────────────────────
