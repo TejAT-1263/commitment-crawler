@@ -19,6 +19,7 @@ from fastapi.responses import JSONResponse, HTMLResponse
 from db.client import save_waitlist_email, get_waitlist_signups
 from config import settings
 from security import rate_check, record_attempt
+from services.emailer import send_waitlist_confirmation
 
 router = APIRouter()
 
@@ -43,7 +44,10 @@ async def join_waitlist(request: Request):
     if not _EMAIL_RE.match(email):
         return JSONResponse({"error": "Invalid email address"}, status_code=400)
 
-    await save_waitlist_email(email, source)
+    saved = await save_waitlist_email(email, source)
+    if saved:
+        import asyncio
+        asyncio.create_task(send_waitlist_confirmation(to=email))
     return JSONResponse({"ok": True, "message": "You're on the list! We'll reach out soon."})
 
 

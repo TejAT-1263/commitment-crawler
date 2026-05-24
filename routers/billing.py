@@ -32,6 +32,7 @@ Webhook events handled:
 import hashlib
 import hmac
 import json
+import logfire
 from datetime import datetime, timezone, timedelta
 from typing import Optional
 
@@ -44,9 +45,11 @@ from db.client import (
     update_org_plan,
     get_org_by_admin_user_id,
     get_org_by_admin_email,
+    get_org_by_id,
     PLAN_CONFIG,
 )
 from routers.auth_api import _require_user
+from services.emailer import send_plan_upgrade_email
 
 router = APIRouter(tags=["billing"])
 
@@ -407,6 +410,17 @@ async def _handle_subscription_activated(payload: dict) -> None:
 
     await update_org_plan(org_id, plan_key, plan_status="active", plan_expires_at=expires_at)
     print(f"[billing] {org_id} activated on plan={plan_key}, expires={expires_at.date()}")
+
+    # Send upgrade confirmation email to admin
+    try:
+        org = await get_org_by_id(org_id)
+        admin_email = org.get("admin_email", "") if org else ""
+        workspace   = org.get("slack_team_name", "your workspace") if org else "your workspace"
+        plan_name   = PLAN_CONFIG.get(plan_key, {}).get("display_name", plan_key.title())
+        if admin_email:
+            await send_plan_upgrade_email(to=admin_email, plan_name=plan_name, workspace_name=workspace)
+    except Exception as exc:
+        logfire.error("Plan upgrade email failed", org_id=org_id, error=str(exc))
 
 
 async def _handle_subscription_charged(payload: dict) -> None:

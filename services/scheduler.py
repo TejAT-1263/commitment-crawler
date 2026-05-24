@@ -152,35 +152,46 @@ async def _downgrade_expired_plans() -> None:
 
         logfire.info("Plan expiry check", downgraded=len(downgraded_ids))
 
-        # Fetch the full org record to get bot_token and admin Slack user ID
+        # Fetch the full org record to get bot_token, admin Slack user ID, and admin email
+        from services.emailer import send_plan_expiry_email
         db = create_client(settings.supabase_url, settings.supabase_service_key)
         for org_id in downgraded_ids:
             try:
                 res = db.table("organizations").select(
-                    "bot_token, admin_slack_user_id, slack_team_name"
+                    "bot_token, admin_slack_user_id, slack_team_name, admin_email"
                 ).eq("id", org_id).single().execute()
                 org = res.data
                 if not org:
                     continue
-                bot_token = org.get("bot_token", "")
-                admin_id  = org.get("admin_slack_user_id", "")
-                name      = org.get("slack_team_name", "your workspace")
-                if not bot_token or not admin_id:
-                    continue
+                bot_token  = org.get("bot_token", "")
+                admin_id   = org.get("admin_slack_user_id", "")
+                admin_email = org.get("admin_email", "")
+                name       = org.get("slack_team_name", "your workspace")
+                renew_url  = f"{settings.app_base_url}/auth?mode=signup"
 
-                signup_url = f"{settings.app_base_url}/auth?mode=signup"
-                client = AsyncWebClient(token=bot_token)
-                await client.chat_postMessage(
-                    channel=admin_id,
-                    text=(
-                        f"⚠️ *Your Commitment Crawler plan for {name} has expired.*\n\n"
-                        f"Your workspace has been moved back to the Sandbox plan "
-                        f"(3 users · 50 commitments/month · no calendar blocking).\n\n"
-                        f"To restore full access, renew your plan: <{signup_url}|Re-activate →>"
-                    ),
-                )
+                # Slack DM (existing)
+                if bot_token and admin_id:
+                    client = AsyncWebClient(token=bot_token)
+                    await client.chat_postMessage(
+                        channel=admin_id,
+                        text=(
+                            f"⚠️ *Your Commitment Crawler plan for {name} has expired.*\n\n"
+                            f"Your workspace has been moved back to the Sandbox plan "
+                            f"(3 users · 50 commitments/month · no calendar blocking).\n\n"
+                            f"To restore full access, renew your plan: <{renew_url}|Re-activate →>"
+                        ),
+                    )
+
+                # Email notification (new — catches admins who don't check Slack)
+                if admin_email:
+                    await send_plan_expiry_email(
+                        to=admin_email,
+                        workspace_name=name,
+                        renew_url=renew_url,
+                    )
+
             except Exception as exc:
-                logfire.error("Expiry DM failed", org_id=org_id, error=str(exc))
+                logfire.error("Expiry notification failed", org_id=org_id, error=str(exc))
 
     except Exception as exc:
         logfire.error("Plan expiry check job failed", error=str(exc))

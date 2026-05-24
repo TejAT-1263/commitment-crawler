@@ -23,6 +23,9 @@ supabase>=2.10.0
 # ── Background scheduler ──────────────────────────────────────
 apscheduler>=3.10.4
 
+# ── HTTP client (Gmail, WhatsApp, Resend) ─────────────────────
+httpx>=0.27.0
+
 # ── Gmail API ─────────────────────────────────────────────────
 google-auth>=2.37.0
 google-auth-oauthlib>=1.2.1

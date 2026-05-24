@@ -75,6 +75,10 @@ class Settings(BaseSettings):
     razorpay_plan_workspace: str = ""
     razorpay_plan_self_hosted: str = ""
 
+    # ── Email (Resend) ─────────────────────────────────────────────────────────
+    resend_api_key: str = ""
+    from_email: str = "Commitment Crawler <noreply@commitmentcrawler.com>"
+
     # ── App ────────────────────────────────────────────────────────────────────
     app_env: str = "development"
     app_base_url: str = "http://localhost:8000"

@@ -982,3 +982,79 @@ async def update_gmail_history_id(token_id: str, history_id: str) -> None:
         ).eq("id", token_id).execute()
     except Exception:  # noqa: BLE001
         pass
+
+
+# ════════════════════════════════════════════════════════════
+#  PASSWORD RESET helpers
+# ════════════════════════════════════════════════════════════
+
+async def create_password_reset_token(email: str) -> Optional[str]:
+    """
+    Generate a secure random token, store it (expires in 1 hour), return the token.
+    Old unused tokens for the same email are invalidated first.
+    """
+    import secrets
+    client = _get_client()
+    token = secrets.token_urlsafe(32)
+    expires_at = (datetime.now(timezone.utc) + timedelta(hours=1)).isoformat()
+    try:
+        # Invalidate any existing unused tokens for this email
+        client.table("password_reset_tokens").update(
+            {"used_at": datetime.now(timezone.utc).isoformat()}
+        ).eq("email", email).is_("used_at", "null").execute()
+
+        client.table("password_reset_tokens").insert({
+            "email": email,
+            "token": token,
+            "expires_at": expires_at,
+        }).execute()
+        return token
+    except Exception as exc:  # noqa: BLE001
+        print(f"[db] create_password_reset_token FAILED email={email}: {exc}")
+        logfire.error("create_password_reset_token failed", error=str(exc))
+        return None
+
+
+async def get_password_reset_token(token: str) -> Optional[dict]:
+    """Return the token record if it exists, is unexpired, and hasn't been used."""
+    client = _get_client()
+    try:
+        now = datetime.now(timezone.utc).isoformat()
+        res = (
+            client.table("password_reset_tokens")
+            .select("*")
+            .eq("token", token)
+            .is_("used_at", "null")
+            .gt("expires_at", now)
+            .single()
+            .execute()
+        )
+        return res.data
+    except Exception:  # noqa: BLE001
+        return None
+
+
+async def consume_password_reset_token(token: str) -> bool:
+    """Mark a token as used so it can't be replayed."""
+    client = _get_client()
+    try:
+        client.table("password_reset_tokens").update(
+            {"used_at": datetime.now(timezone.utc).isoformat()}
+        ).eq("token", token).execute()
+        return True
+    except Exception:  # noqa: BLE001
+        return False
+
+
+async def update_app_user_password(email: str, hashed_password: str) -> bool:
+    """Update the hashed password for a web app user."""
+    client = _get_client()
+    try:
+        client.table("app_users").update(
+            {"hashed_password": hashed_password}
+        ).eq("email", email).execute()
+        return True
+    except Exception as exc:  # noqa: BLE001
+        print(f"[db] update_app_user_password FAILED email={email}: {exc}")
+        logfire.error("update_app_user_password failed", error=str(exc))
+        return False

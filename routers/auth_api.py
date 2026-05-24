@@ -39,8 +39,13 @@ from db.client import (
     get_org_by_admin_email,
     get_org_user_count,
     get_org_monthly_commitment_count,
+    create_password_reset_token,
+    get_password_reset_token,
+    consume_password_reset_token,
+    update_app_user_password,
     PLAN_CONFIG,
 )
+from services.emailer import send_password_reset_email, send_welcome_email
 
 router = APIRouter(tags=["auth"])
 
@@ -135,6 +140,11 @@ async def signup(request: Request):
     if user is None:
         return JSONResponse({"error": "An account with this email already exists."}, status_code=409)
 
+    # Fire-and-forget welcome email — don't block the signup response
+    from fastapi import BackgroundTasks
+    import asyncio
+    asyncio.create_task(send_welcome_email(to=email, full_name=full_name))
+
     token = _create_token(str(user["id"]), email)
     return JSONResponse({"token": token, "user": {"id": str(user["id"]), "email": email, "full_name": full_name}})
 
@@ -176,10 +186,8 @@ async def login(request: Request):
 @router.post("/api/auth/forgot-password")
 async def forgot_password(request: Request):
     """
-    Password reset request. Currently logs the request and tells the user
-    to contact support — email sending will be wired when a mail provider
-    is added (SendGrid / SES). The response is intentionally ambiguous to
-    prevent email enumeration.
+    Send a password reset email. Response is intentionally ambiguous
+    (always 200) to prevent email enumeration.
     """
     ip = request.client.host if request.client else "unknown"
     record_attempt(ip, "forgot_password")
@@ -195,19 +203,50 @@ async def forgot_password(request: Request):
     if not _EMAIL_RE.match(email):
         return JSONResponse({"error": "Please enter a valid email address."}, status_code=400)
 
-    import logfire
-    logfire.info("Password reset requested", email=email)
-    print(f"[auth] Password reset requested for: {email}")
+    # Only send if the account exists — but always return the same response
+    user = await get_app_user_by_email(email)
+    if user:
+        token = await create_password_reset_token(email)
+        if token:
+            reset_url = f"{settings.app_base_url}/reset-password?token={token}"
+            await send_password_reset_email(to=email, reset_url=reset_url)
 
-    # Automated email reset is not yet available — direct user to support.
     return JSONResponse({
         "ok": True,
-        "message": (
-            "Password resets are handled manually right now. "
-            "Email us at support@commitmentcrawler.com with your registered address "
-            "and we'll reset it within a few hours."
-        ),
+        "message": "If that email is registered, you'll receive a reset link shortly.",
     })
+
+
+@router.post("/api/auth/reset-password")
+async def reset_password(request: Request):
+    """Verify a password reset token and set a new password."""
+    ip = request.client.host if request.client else "unknown"
+    if rate_check(ip, "reset_password", 5, 900):
+        return JSONResponse({"error": "Too many attempts. Please try again later."}, status_code=429)
+    record_attempt(ip, "reset_password")
+
+    try:
+        body = await request.json()
+    except Exception:
+        return JSONResponse({"error": "Invalid JSON"}, status_code=400)
+
+    token    = (body.get("token") or "").strip()
+    password = (body.get("password") or "").strip()
+
+    if not token:
+        return JSONResponse({"error": "Reset token is required."}, status_code=400)
+    if len(password) < 8:
+        return JSONResponse({"error": "Password must be at least 8 characters."}, status_code=400)
+
+    record = await get_password_reset_token(token)
+    if not record:
+        return JSONResponse({"error": "This reset link is invalid or has expired."}, status_code=400)
+
+    hashed = _hash_password(password)
+    await update_app_user_password(record["email"], hashed)
+    await consume_password_reset_token(token)
+
+    return JSONResponse({"ok": True, "message": "Password updated successfully. You can now log in."})
 
 
 @router.get("/api/me")
