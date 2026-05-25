@@ -672,11 +672,40 @@ async def _handle_confirm(record_id: str, user_id: str, team_id: str, channel_id
         # ── Step 3: Calendar as follow-up DM (never blocks confirmation) ───────
         plan_key = get_effective_plan(org)
         plan_cfg = PLAN_CONFIG.get(plan_key, PLAN_CONFIG["sandbox"])
-        if not plan_cfg["calendar_blocking"]:
-            # Sandbox — no calendar, commitment is saved. Nothing more to do.
-            return
-
         dm = AsyncWebClient(token=bot_token)
+
+        if not plan_cfg["calendar_blocking"]:
+            upgrade_url = f"{settings.app_base_url}/app"
+            await dm.chat_postMessage(
+                channel=user_id,
+                text="Upgrade your plan to unlock automatic calendar blocking.",
+                blocks=[
+                    {
+                        "type": "section",
+                        "text": {
+                            "type": "mrkdwn",
+                            "text": (
+                                f"📅 *Calendar blocking is a paid feature.*\n"
+                                f"Your commitment _{task}_ is saved — upgrade to Professional "
+                                f"and I'll automatically block focus time on your calendar every time you confirm."
+                            ),
+                        },
+                    },
+                    {
+                        "type": "actions",
+                        "elements": [
+                            {
+                                "type": "button",
+                                "text": {"type": "plain_text", "text": "Upgrade plan →", "emoji": False},
+                                "url": upgrade_url,
+                                "action_id": "open_upgrade",
+                                "style": "primary",
+                            }
+                        ],
+                    },
+                ],
+            )
+            return
 
         user = await get_user(user_id, org["id"])
         calendar_connected = user.get("calendar_connected") if user else False
