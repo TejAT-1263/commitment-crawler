@@ -378,7 +378,7 @@ async def slack_events(request: Request, background_tasks: BackgroundTasks):
 # ── Interactivity endpoint ─────────────────────────────────────────────────────
 
 @router.post("/interact")
-async def slack_interact(request: Request, background_tasks: BackgroundTasks):
+async def slack_interact(request: Request):
     body = await request.body()
     _require_valid_signature(request, body)
 
@@ -419,22 +419,21 @@ async def slack_interact(request: Request, background_tasks: BackgroundTasks):
     # Final success/failure is also posted via response_url once the calendar
     # API call completes.
     if action_id == "confirm_commitment":
-        background_tasks.add_task(
-            _handle_confirm,
+        asyncio.create_task(_handle_confirm(
             record_id=record_id, user_id=user_id, team_id=team_id,
             channel_id=channel_id, response_url=response_url,
-        )
+        ))
         return Response(status_code=200)
 
     # All other actions are fast — replace message immediately in this response.
     if action_id == "confirm_commitment_free":
-        background_tasks.add_task(_handle_confirm, record_id=record_id, user_id=user_id, team_id=team_id, channel_id=channel_id)
+        asyncio.create_task(_handle_confirm(record_id=record_id, user_id=user_id, team_id=team_id, channel_id=channel_id))
     elif action_id == "dismiss_commitment":
-        background_tasks.add_task(update_commitment_status, record_id=record_id, confirmed=False, completed=True)
+        asyncio.create_task(update_commitment_status(record_id=record_id, confirmed=False, completed=True))
     elif action_id == "mark_completed":
-        background_tasks.add_task(update_commitment_status, record_id=record_id, confirmed=True, completed=True)
+        asyncio.create_task(update_commitment_status(record_id=record_id, confirmed=True, completed=True))
     elif action_id == "delay_commitment":
-        background_tasks.add_task(_handle_delay, record_id=record_id, user_id=user_id, team_id=team_id)
+        asyncio.create_task(_handle_delay(record_id=record_id, user_id=user_id, team_id=team_id))
 
     return {
         "response_type": "ephemeral",
