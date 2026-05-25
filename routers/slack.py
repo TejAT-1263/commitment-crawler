@@ -396,6 +396,7 @@ async def slack_interact(request: Request, background_tasks: BackgroundTasks):
     team_id    = payload.get("team", {}).get("id", "")
     channel_id = payload.get("channel", {}).get("id", "")
 
+    print(f"[interact] action={action_id} record={record_id} user={user_id}")
     logfire.info("Button tapped", action=action_id, record=record_id, user=user_id)
 
     # Map action → response text and DB update to run in background
@@ -658,8 +659,11 @@ def _friendly_deadline(deadline) -> str:
 async def _handle_confirm(record_id: str, user_id: str, team_id: str, channel_id: str = "", response_url: str = "") -> None:
     from services.calendar import schedule_commitment_block
 
+    print(f"[confirm] START record={record_id} user={user_id} team={team_id}")
+
     try:
         record = await get_commitment(record_id)
+        print(f"[confirm] got record={record_id} confirmed={getattr(record, 'confirmed', None)} cal={getattr(record, 'calendar_event_id', None)}")
 
         # Idempotency — already confirmed and blocked
         if record and getattr(record, "confirmed", False) and getattr(record, "calendar_event_id", None):
@@ -668,7 +672,6 @@ async def _handle_confirm(record_id: str, user_id: str, team_id: str, channel_id
             return
 
         # ── Step 1: Immediate confirmation — user sees this within ~100ms ─────
-        # Build a human-readable summary line
         task = record.task_summary if record else "Your commitment"
         dl   = _friendly_deadline(record.deadline if record else None)
         summary_line = f"*{task}*" + (f" · due {dl}" if dl else "")
@@ -681,9 +684,11 @@ async def _handle_confirm(record_id: str, user_id: str, team_id: str, channel_id
 
         # ── Step 2: Save confirmed=True ────────────────────────────────────────
         await update_commitment_status(record_id=record_id, confirmed=True)
+        print(f"[confirm] confirmed=True saved")
 
         org = await get_org_by_team_id(team_id)
         if not org:
+            print(f"[confirm] no org for team={team_id} — aborting")
             return
         bot_token = org.get("bot_token", "") or settings.slack_bot_token
         if not bot_token:
@@ -693,11 +698,13 @@ async def _handle_confirm(record_id: str, user_id: str, team_id: str, channel_id
         # ── Step 3: Calendar as follow-up DM (never blocks confirmation) ───────
         plan_key = get_effective_plan(org)
         plan_cfg = PLAN_CONFIG.get(plan_key, PLAN_CONFIG["sandbox"])
+        print(f"[confirm] plan={plan_key} calendar_blocking={plan_cfg['calendar_blocking']}")
         dm = AsyncWebClient(token=bot_token)
 
         _FREE_CALENDAR_BLOCKS = 10
         if not plan_cfg["calendar_blocking"]:
             blocks_used = await count_calendar_blocks_this_month(user_id, org["id"])
+            print(f"[confirm] sandbox blocks_used={blocks_used}/{_FREE_CALENDAR_BLOCKS}")
             if blocks_used >= _FREE_CALENDAR_BLOCKS:
                 upgrade_url = f"{settings.app_base_url}/app"
                 await dm.chat_postMessage(
@@ -734,9 +741,12 @@ async def _handle_confirm(record_id: str, user_id: str, team_id: str, channel_id
 
         user = await get_user(user_id, org["id"])
         calendar_connected = user.get("calendar_connected") if user else False
+        print(f"[confirm] calendar_connected={calendar_connected}")
         if calendar_connected:
             from db.client import get_google_tokens as _get_tokens
-            if not await _get_tokens(user_id):
+            tokens = await _get_tokens(user_id)
+            print(f"[confirm] google_tokens={'found' if tokens else 'MISSING'}")
+            if not tokens:
                 calendar_connected = False
 
         if not calendar_connected:
