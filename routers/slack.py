@@ -16,6 +16,10 @@ import json
 import time
 from datetime import datetime, timezone
 import logfire
+
+# ── Org TTL cache (saves one DB round-trip per message in active workspaces) ──
+_ORG_CACHE: dict[str, tuple[dict, float]] = {}
+_ORG_TTL = 120  # seconds — org config rarely changes
 import aiohttp
 from fastapi import APIRouter, Request, Response, HTTPException, BackgroundTasks
 from slack_sdk.web.async_client import AsyncWebClient
@@ -44,6 +48,7 @@ from db.client import (
     get_plan_notified_at,
     set_plan_notified_now,
     get_effective_plan,
+    set_user_opted_out,
     PLAN_CONFIG,
 )
 from schemas.commitment import CommitmentRecord
@@ -143,12 +148,14 @@ async def _process_slack_message(
     4. Extract commitment via LLM
     5. If valid → insert DB record → send confirmation DM
     """
-    print(f"[pipeline] START team={team_id} user={user_id} text={text[:60]!r}")
+    import uuid
+    trace_id = uuid.uuid4().hex[:12]
+    print(f"[pipeline] START trace={trace_id} team={team_id} user={user_id} text={text[:60]!r}")
     try:
-        await _run_pipeline(team_id, user_id, channel_id, message_ts, text)
+        await _run_pipeline(team_id, user_id, channel_id, message_ts, text, trace_id=trace_id)
     except Exception as exc:
         import traceback
-        print(f"[pipeline] UNCAUGHT ERROR: {exc}")
+        print(f"[pipeline] UNCAUGHT ERROR trace={trace_id}: {exc}")
         traceback.print_exc()
 
 
@@ -158,12 +165,20 @@ async def _run_pipeline(
     channel_id: str,
     message_ts: str,
     text: str,
+    trace_id: str = "",
 ) -> None:
-    with logfire.span("process_slack_message", team=team_id, user=user_id):
+    with logfire.span("process_slack_message", team=team_id, user=user_id, trace_id=trace_id):
 
-        # ① Org lookup
+        # ① Org lookup (cached — most messages come from the same org)
         print(f"[pipeline] looking up org for team_id={team_id}")
-        org = await get_org_by_team_id(team_id)
+        _now = time.time()
+        _cached = _ORG_CACHE.get(team_id)
+        if _cached and _now < _cached[1]:
+            org = _cached[0]
+        else:
+            org = await get_org_by_team_id(team_id)
+            if org:
+                _ORG_CACHE[team_id] = (org, _now + _ORG_TTL)
         if not org:
             print(f"[pipeline] ORG NOT FOUND for team_id={team_id}")
             logfire.warn("Message from unregistered org", team_id=team_id)
@@ -172,7 +187,7 @@ async def _run_pipeline(
         bot_token = org["bot_token"]
         org_id = org["id"]
         threshold = org.get("confidence_threshold", 0.50)
-        print(f"[pipeline] org found org_id={org_id} threshold={threshold}")
+        print(f"[pipeline] org found trace={trace_id} org_id={org_id} threshold={threshold}")
 
         # ── Plan enforcement ──────────────────────────────────────────────────
         # get_effective_plan checks plan_status AND plan_expires_at so a
@@ -180,46 +195,62 @@ async def _run_pipeline(
         plan_key = get_effective_plan(org)
         plan_cfg = PLAN_CONFIG.get(plan_key, PLAN_CONFIG["sandbox"])
 
+        # ── Channel scope enforcement ─────────────────────────────────────────
+        # If monitor_all_channels is off, only process DMs (channel_id starts with D)
+        if not org.get("monitor_all_channels", True) and not channel_id.startswith("D"):
+            print(f"[pipeline] SKIPPED: monitor_all_channels=false and channel={channel_id} is not a DM")
+            return
+
         # Check existing user BEFORE limit enforcement — existing users are
         # always allowed through; the limit only blocks new users from joining.
         user = await get_user(user_id, org_id)
         is_new_user = user is None
 
-        # User-limit check: only block NEW users when org is at capacity
-        if is_new_user and plan_cfg["user_limit"] is not None:
-            user_count = await get_org_user_count(org_id)
-            if user_count >= plan_cfg["user_limit"]:
-                print(f"[pipeline] PLAN LIMIT user_count={user_count} limit={plan_cfg['user_limit']}")
-                await _notify_plan_limit(org, bot_token, "user_limit", plan_cfg)
-                return
+        # ── Opt-out check ─────────────────────────────────────────────────────
+        if user and user.get("opted_out"):
+            print(f"[pipeline] SKIPPED: user={user_id} has opted out of monitoring")
+            return
 
-        # Monthly commitment-limit check
-        if plan_cfg["monthly_commitment_limit"] is not None:
+        # User-limit + monthly-limit checks — run both DB queries in parallel
+        # when both limits apply (sandbox plan hits both), halving the wait time.
+        need_user_count    = is_new_user and plan_cfg["user_limit"] is not None
+        need_monthly_count = plan_cfg["monthly_commitment_limit"] is not None
+
+        if need_user_count and need_monthly_count:
+            user_count, monthly = await asyncio.gather(
+                get_org_user_count(org_id),
+                get_org_monthly_commitment_count(org_id),
+            )
+        elif need_user_count:
+            user_count = await get_org_user_count(org_id)
+            monthly = 0
+        elif need_monthly_count:
             monthly = await get_org_monthly_commitment_count(org_id)
-            if monthly >= plan_cfg["monthly_commitment_limit"]:
-                print(f"[pipeline] PLAN LIMIT monthly={monthly} limit={plan_cfg['monthly_commitment_limit']}")
-                await _notify_plan_limit(org, bot_token, "commitment_limit", plan_cfg)
-                return
+            user_count = 0
+        else:
+            user_count = monthly = 0
+
+        if need_user_count and user_count >= plan_cfg["user_limit"]:
+            print(f"[pipeline] PLAN LIMIT user_count={user_count} limit={plan_cfg['user_limit']}")
+            await _notify_plan_limit(org, bot_token, "user_limit", plan_cfg)
+            return
+
+        if need_monthly_count and monthly >= plan_cfg["monthly_commitment_limit"]:
+            print(f"[pipeline] PLAN LIMIT monthly={monthly} limit={plan_cfg['monthly_commitment_limit']}")
+            await _notify_plan_limit(org, bot_token, "commitment_limit", plan_cfg)
+            return
         # ─────────────────────────────────────────────────────────────────────
 
-        # ② Resolve real name + channel name in parallel (saves ~200ms)
-        display_name, channel_name = await asyncio.gather(
-            _resolve_display_name(user_id, bot_token),
-            _resolve_channel_name(channel_id, bot_token),
-        )
-        print(f"[pipeline] resolved name={display_name!r}")
-
-        # ③ Create user record if first time
-        if is_new_user:
-            await upsert_user(slack_user_id=user_id, org_id=org_id, display_name=display_name)
-            user = await get_user(user_id, org_id)
-
-        # ④ Skip only provably empty/emoji-only messages — everything with words → LLM.
-        #    Human language is too varied to pre-filter with regex without missing things.
+        # ② Skip provably empty/emoji-only messages early — saves a Slack API round-trip.
         print(f"[pipeline] extracting commitment from: {text[:60]!r}")
         if should_skip(text):
             print(f"[pipeline] skip: no letter characters")
+            # Still need name + channel for the intro DM if first-time user
             if is_new_user:
+                display_name, channel_name = await asyncio.gather(
+                    _resolve_display_name(user_id, bot_token),
+                    _resolve_channel_name(channel_id, bot_token),
+                )
                 await send_employee_intro_dm(
                     user_id=user_id, team_id=team_id,
                     channel_name=channel_name, commitment_snippet=text,
@@ -228,18 +259,30 @@ async def _run_pipeline(
                 )
             return
 
-        # ⑤ For short messages that aren't questions, fetch conversation context.
-        #    Covers any reply pattern ("ok", "sure", "sending now", "on it",
-        #    "absolutely", or anything the person uses to agree to a request).
-        #    We don't hardcode what an affirmative looks like — the LLM decides.
-        # ⑤ For short messages fetch prior context — the LLM decides if it's
-        #    an affirmative reply to a request or just casual chat.
-        context = ""
+        # ③ Fire name resolution + context fetch in parallel — the two biggest
+        #    serial waits before the LLM call. Context is only fetched for short
+        #    messages (≤15 words) where prior context disambiguates affirmatives.
         words = text.split()
-        if len(words) <= 15:
-            context = await _fetch_channel_context(channel_id, message_ts, bot_token)
-            if context:
-                print(f"[pipeline] fetched context ({len(words)} words): {context[:80]!r}")
+
+        async def _maybe_fetch_ctx() -> str:
+            if len(words) <= 15:
+                ctx = await _fetch_channel_context(channel_id, message_ts, bot_token)
+                if ctx:
+                    print(f"[pipeline] fetched context ({len(words)} words): {ctx[:80]!r}")
+                return ctx
+            return ""
+
+        display_name, channel_name, context = await asyncio.gather(
+            _resolve_display_name(user_id, bot_token),
+            _resolve_channel_name(channel_id, bot_token),
+            _maybe_fetch_ctx(),
+        )
+        print(f"[pipeline] resolved name={display_name!r}")
+
+        # ④ Create user record if first time (needs display_name from above)
+        if is_new_user:
+            await upsert_user(slack_user_id=user_id, org_id=org_id, display_name=display_name)
+            user = await get_user(user_id, org_id)
 
         extraction = await extract_commitment(text, sender_name=display_name, conversation_context=context)
         print(f"[pipeline] extraction result: is_commitment={extraction.is_commitment} confidence={extraction.confidence_score:.2f}")
@@ -579,6 +622,8 @@ async def slack_commands(request: Request):
                 "• `/cc connect` — connect your Google Calendar\n"
                 "• `/cc upgrade` — see plan options and pricing\n"
                 "• `/cc privacy` — see exactly what data we store\n"
+                "• `/cc off` — pause monitoring for your messages\n"
+                "• `/cc on` — resume monitoring\n"
                 "• `/cc delete` — permanently delete all your data\n"
                 "• `/cc help` — show this message\n\n"
                 "Everything else happens automatically in the channel."
@@ -615,6 +660,26 @@ async def slack_commands(request: Request):
             "text": (
                 f"✅ Done. {count} commitment record(s) deleted. "
                 "All your data has been removed from Commitment Crawler."
+            ),
+        }
+
+    elif text == "off":
+        await set_user_opted_out(user_id, org_id, opted_out=True)
+        return {
+            "response_type": "ephemeral",
+            "text": (
+                "🔕 *Monitoring paused.* Commitment Crawler will no longer track your messages.\n"
+                "Type `/cc on` any time to resume."
+            ),
+        }
+
+    elif text == "on":
+        await set_user_opted_out(user_id, org_id, opted_out=False)
+        return {
+            "response_type": "ephemeral",
+            "text": (
+                "🔔 *Monitoring resumed.* Commitment Crawler is tracking your commitments again.\n"
+                "Type `/cc off` to pause at any time."
             ),
         }
 
@@ -716,9 +781,16 @@ async def _handle_confirm(record_id: str, user_id: str, team_id: str, channel_id
     if event_id:
         await _finish("✅ Done — I've blocked time on your calendar.")
     else:
+        # Give the user something actionable, not just a generic error.
+        # If calendar_connected=True but event_id is None, most likely the
+        # Composio token needs to be refreshed — reconnecting fixes it.
+        _cal_tok = make_calendar_token(user_id, team_id)
+        _reconnect = f"{settings.app_base_url}/connect-calendar?user={user_id}&org={team_id}&token={_cal_tok}"
         await _finish(
-            "❌ Couldn't block your calendar — something went wrong with the calendar API. "
-            "Please try reconnecting your Google Calendar and confirm again."
+            "⚠️ *Couldn't create the calendar block.*\n"
+            "This usually means your Google Calendar connection needs to be refreshed.\n\n"
+            f"<{_reconnect}|Reconnect Google Calendar →>\n\n"
+            "_Your commitment is saved — you can confirm again once reconnected._"
         )
 
 

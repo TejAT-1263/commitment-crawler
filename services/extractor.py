@@ -145,6 +145,52 @@ FALLBACK_MODELS = [
 
 CONFIDENCE_THRESHOLD = 0.75
 
+# ── Circuit breaker (per model) ───────────────────────────────────────────────
+# After 3 consecutive failures within 60 seconds, skip a model for 5 minutes.
+# Prevents one Groq outage from exhausting all workers with 90-second timeouts.
+import time as _time
+
+_CB_FAILURE_THRESHOLD = 3    # failures before opening
+_CB_FAILURE_WINDOW    = 60   # seconds in which failures are counted
+_CB_COOLDOWN          = 300  # seconds to wait before retrying (circuit open)
+
+# Per-model state: {"model_name": {"failures": [timestamps], "open_until": float}}
+_cb_state: dict[str, dict] = {}
+
+
+def _cb_should_skip(model: str) -> bool:
+    """Return True if the circuit is open and the model should be skipped."""
+    state = _cb_state.get(model)
+    if not state:
+        return False
+    open_until = state.get("open_until", 0)
+    if open_until and _time.time() < open_until:
+        return True
+    return False
+
+
+def _cb_record_failure(model: str) -> None:
+    """Record a failure. Open the circuit if threshold is crossed."""
+    now = _time.time()
+    state = _cb_state.setdefault(model, {"failures": [], "open_until": 0})
+    # Prune old failures outside the window
+    state["failures"] = [t for t in state["failures"] if now - t < _CB_FAILURE_WINDOW]
+    state["failures"].append(now)
+    if len(state["failures"]) >= _CB_FAILURE_THRESHOLD:
+        state["open_until"] = now + _CB_COOLDOWN
+        logfire.warn(
+            "Circuit breaker opened for Groq model",
+            model=model,
+            cooldown_secs=_CB_COOLDOWN,
+        )
+        print(f"[extractor] CIRCUIT OPEN: {model} — skipping for {_CB_COOLDOWN}s")
+
+
+def _cb_record_success(model: str) -> None:
+    """Reset circuit state after a successful call."""
+    if model in _cb_state:
+        _cb_state[model] = {"failures": [], "open_until": 0}
+
 # ── Minimal skip filter — only skips what is CERTAINLY not a commitment ────────
 # Human language is too varied to pre-filter with regex without missing things.
 # We skip only: empty messages and messages with zero letter characters
@@ -168,11 +214,16 @@ def should_skip(text: str) -> bool:
     return not bool(_HAS_LETTERS.search(stripped))
 
 
-def _make_client() -> AsyncOpenAI:
-    return AsyncOpenAI(
-        base_url="https://api.groq.com/openai/v1",
-        api_key=settings.groq_api_key,
-    )
+_groq_client: AsyncOpenAI | None = None
+
+def _get_client() -> AsyncOpenAI:
+    global _groq_client
+    if _groq_client is None:
+        _groq_client = AsyncOpenAI(
+            base_url="https://api.groq.com/openai/v1",
+            api_key=settings.groq_api_key,
+        )
+    return _groq_client
 
 
 def _parse_json(text: str) -> dict:
@@ -427,9 +478,14 @@ async def extract_commitment(
 
     print(f"[extractor] prompt_len={len(prompt)} context={'yes' if conversation_context else 'no'}")
     for model_name in model_order:
+        # Circuit breaker: skip models that have been failing repeatedly
+        if _cb_should_skip(model_name):
+            print(f"[extractor] CIRCUIT OPEN — skipping {model_name}")
+            continue
+
         try:
             print(f"[extractor] calling model={model_name}")
-            client = _make_client()
+            client = _get_client()
             response = await client.chat.completions.create(
                 model=model_name,
                 messages=[
@@ -438,6 +494,7 @@ async def extract_commitment(
                 ],
                 temperature=0,
                 max_tokens=200,
+                response_format={"type": "json_object"},
             )
 
             raw_text = response.choices[0].message.content or ""
@@ -445,6 +502,8 @@ async def extract_commitment(
             data = _parse_json(raw_text)
             extraction = _build_extraction(data)
             print(f"[extractor] parsed: is_commitment={extraction.is_commitment} confidence={extraction.confidence_score:.2f}")
+
+            _cb_record_success(model_name)
 
             if extraction.is_commitment and extraction.confidence_score < CONFIDENCE_THRESHOLD:
                 logfire.warn(
@@ -462,6 +521,7 @@ async def extract_commitment(
                 model=model_name,
                 error=str(exc)[:200],
             )
+            _cb_record_failure(model_name)
             continue
 
     print(f"[extractor] ALL models failed — returning safe default")

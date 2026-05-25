@@ -4,7 +4,12 @@ db/client.py — Supabase async query helpers.
 All database interactions go through these functions.
 Every query that touches commitments or users is scoped by org_id
 to guarantee multi-tenant data isolation.
+
+All supabase-py calls are wrapped with _exec() which runs them in a
+thread-pool executor. The synchronous supabase-py client blocks on network I/O;
+running it off the event loop keeps FastAPI responsive under concurrent load.
 """
+import asyncio
 import logfire
 from supabase import create_client, Client
 from typing import Optional
@@ -14,7 +19,7 @@ from config import settings
 from schemas.commitment import CommitmentRecord
 
 
-# ── Singleton client ───────────────────────────────────────────────────────────
+# ── Singleton sync client ──────────────────────────────────────────────────────
 _client: Client | None = None
 
 
@@ -25,6 +30,16 @@ def _get_client() -> Client:
     return _client
 
 
+async def _exec(fn):
+    """
+    Run a blocking supabase-py call in the default thread-pool executor so it
+    never stalls the async event loop. Usage:
+        res = await _exec(lambda: client.table("x").select("*").execute())
+    """
+    loop = asyncio.get_running_loop()
+    return await loop.run_in_executor(None, fn)
+
+
 # ════════════════════════════════════════════════════════════
 #  ORGANISATION helpers
 # ════════════════════════════════════════════════════════════
@@ -33,13 +48,13 @@ async def get_org_by_team_id(slack_team_id: str) -> Optional[dict]:
     """Fetch the organisation record for a given Slack team_id."""
     client = _get_client()
     try:
-        res = (
+        res = await _exec(lambda: (
             client.table("organizations")
             .select("*")
             .eq("slack_team_id", slack_team_id)
             .single()
             .execute()
-        )
+        ))
         return res.data
     except Exception as exc:  # noqa: BLE001
         print(f"[db] get_org_by_team_id FAILED team_id={slack_team_id}: {exc}")
@@ -51,13 +66,13 @@ async def get_org_by_id(org_id: str) -> Optional[dict]:
     """Fetch an organisation record by its UUID primary key."""
     client = _get_client()
     try:
-        res = (
+        res = await _exec(lambda: (
             client.table("organizations")
             .select("*")
             .eq("id", org_id)
             .single()
             .execute()
-        )
+        ))
         return res.data
     except Exception as exc:  # noqa: BLE001
         print(f"[db] get_org_by_id FAILED org_id={org_id}: {exc}")
@@ -77,7 +92,7 @@ async def upsert_organization(
     """
     client = _get_client()
     try:
-        res = (
+        res = await _exec(lambda: (
             client.table("organizations")
             .upsert(
                 {
@@ -89,7 +104,7 @@ async def upsert_organization(
                 on_conflict="slack_team_id",
             )
             .execute()
-        )
+        ))
         return res.data[0]["id"] if res.data else None
     except Exception as exc:  # noqa: BLE001
         print(f"[db] upsert_organization FAILED team_id={slack_team_id}: {exc}")
@@ -101,7 +116,9 @@ async def get_all_org_user_ids(org_id: str) -> list[str]:
     """Return all Slack user IDs that belong to an org. Used for integrity score batch."""
     client = _get_client()
     try:
-        res = client.table("users").select("slack_user_id").eq("org_id", org_id).execute()
+        res = await _exec(lambda: (
+            client.table("users").select("slack_user_id").eq("org_id", org_id).execute()
+        ))
         return [r["slack_user_id"] for r in (res.data or [])]
     except Exception as exc:  # noqa: BLE001
         print(f"[db] get_all_org_user_ids FAILED org_id={org_id}: {exc}")
@@ -116,14 +133,14 @@ async def get_user(slack_user_id: str, org_id: str) -> Optional[dict]:
     """Fetch a user record scoped to an org."""
     client = _get_client()
     try:
-        res = (
+        res = await _exec(lambda: (
             client.table("users")
             .select("*")
             .eq("slack_user_id", slack_user_id)
             .eq("org_id", org_id)
             .single()
             .execute()
-        )
+        ))
         return res.data
     except Exception as exc:  # noqa: BLE001
         err = str(exc)
@@ -141,7 +158,7 @@ async def upsert_user(
     """Create a user record if not exists. Returns user UUID."""
     client = _get_client()
     try:
-        res = (
+        res = await _exec(lambda: (
             client.table("users")
             .upsert(
                 {
@@ -153,7 +170,7 @@ async def upsert_user(
                 on_conflict="slack_user_id,org_id",
             )
             .execute()
-        )
+        ))
         return res.data[0]["id"] if res.data else None
     except Exception as exc:  # noqa: BLE001
         print(f"[db] upsert_user FAILED user={slack_user_id}: {exc}")
@@ -165,12 +182,14 @@ async def mark_calendar_connected(slack_user_id: str, org_id: str, composio_enti
     """Called after successful Google OAuth — marks the user's calendar as connected."""
     client = _get_client()
     try:
-        client.table("users").update(
-            {
-                "calendar_connected": True,
-                "composio_entity_id": composio_entity_id,
-            }
-        ).eq("slack_user_id", slack_user_id).eq("org_id", org_id).execute()
+        await _exec(lambda: (
+            client.table("users").update(
+                {
+                    "calendar_connected": True,
+                    "composio_entity_id": composio_entity_id,
+                }
+            ).eq("slack_user_id", slack_user_id).eq("org_id", org_id).execute()
+        ))
         return True
     except Exception as exc:  # noqa: BLE001
         print(f"[db] mark_calendar_connected FAILED user={slack_user_id}: {exc}")
@@ -182,11 +201,29 @@ async def update_last_reminded(slack_user_id: str, org_id: str) -> None:
     """Throttle calendar re-prompts — record when we last asked."""
     client = _get_client()
     try:
-        client.table("users").update(
-            {"last_reminded_at": datetime.now(timezone.utc).isoformat()}
-        ).eq("slack_user_id", slack_user_id).eq("org_id", org_id).execute()
+        await _exec(lambda: (
+            client.table("users").update(
+                {"last_reminded_at": datetime.now(timezone.utc).isoformat()}
+            ).eq("slack_user_id", slack_user_id).eq("org_id", org_id).execute()
+        ))
     except Exception:  # noqa: BLE001
         pass
+
+
+async def set_user_opted_out(slack_user_id: str, org_id: str, opted_out: bool) -> bool:
+    """Flip the opted_out flag for a user. Returns True on success."""
+    client = _get_client()
+    try:
+        await _exec(lambda: (
+            client.table("users").update({"opted_out": opted_out}).eq(
+                "slack_user_id", slack_user_id
+            ).eq("org_id", org_id).execute()
+        ))
+        return True
+    except Exception as exc:  # noqa: BLE001
+        print(f"[db] set_user_opted_out FAILED user={slack_user_id}: {exc}")
+        logfire.error("set_user_opted_out failed", user=slack_user_id, error=str(exc))
+        return False
 
 
 # ════════════════════════════════════════════════════════════
@@ -215,18 +252,20 @@ async def insert_commitment(record: CommitmentRecord) -> Optional[str]:
 
     try:
         # Upsert on (message_ts, user_id) — if the user edits a message, update
-        # extraction fields only; confirmed/completed/calendar_event_id are untouched
-        response = (
+        # extraction fields only; confirmed/completed/calendar_event_id are untouched.
+        # The on_conflict key matches the UNIQUE(message_ts, user_id) index added in migration 007.
+        response = await _exec(lambda: (
             client.table("commitments")
-            .upsert(data, on_conflict="message_ts,user_id", ignoreDuplicates=False)
+            .upsert(data, on_conflict="message_ts,user_id")
             .execute()
-        )
+        ))
         return response.data[0]["id"] if response.data else None
     except Exception as exc:  # noqa: BLE001
         err = str(exc)
         if "duplicate" in err.lower() or "unique" in err.lower() or "23505" in err:
             return None
         print(f"[db] INSERT FAILED: {exc}")
+        logfire.error("DB insert failed", error=str(exc))
         return None
 
 
@@ -253,7 +292,9 @@ async def update_commitment_status(
 
     try:
         with logfire.span("db_update_commitment", record_id=record_id):
-            client.table("commitments").update(updates).eq("id", record_id).execute()
+            await _exec(lambda: (
+                client.table("commitments").update(updates).eq("id", record_id).execute()
+            ))
         return True
     except Exception as exc:  # noqa: BLE001
         print(f"[db] update_commitment_status FAILED record_id={record_id}: {exc}")
@@ -264,9 +305,9 @@ async def update_commitment_status(
 async def get_commitment(record_id: str) -> Optional[CommitmentRecord]:
     client = _get_client()
     try:
-        response = (
+        response = await _exec(lambda: (
             client.table("commitments").select("*").eq("id", record_id).single().execute()
-        )
+        ))
         return CommitmentRecord(**response.data) if response.data else None
     except Exception as exc:  # noqa: BLE001
         print(f"[db] get_commitment FAILED record_id={record_id}: {exc}")
@@ -278,7 +319,7 @@ async def get_open_commitments_for_user(user_id: str, org_id: str) -> list[Commi
     """All confirmed-but-not-completed commitments for a user within an org."""
     client = _get_client()
     try:
-        response = (
+        response = await _exec(lambda: (
             client.table("commitments")
             .select("*")
             .eq("user_id", user_id)
@@ -287,7 +328,7 @@ async def get_open_commitments_for_user(user_id: str, org_id: str) -> list[Commi
             .eq("completed", False)
             .order("created_at", desc=False)
             .execute()
-        )
+        ))
         return [CommitmentRecord(**row) for row in (response.data or [])]
     except Exception as exc:  # noqa: BLE001
         print(f"[db] get_open_commitments FAILED user_id={user_id}: {exc}")
@@ -299,7 +340,7 @@ async def get_unblocked_confirmed_commitments(user_id: str, org_id: str) -> list
     """Confirmed commitments that have no calendar block yet. Used after calendar connect."""
     client = _get_client()
     try:
-        response = (
+        response = await _exec(lambda: (
             client.table("commitments")
             .select("*")
             .eq("user_id", user_id)
@@ -309,7 +350,7 @@ async def get_unblocked_confirmed_commitments(user_id: str, org_id: str) -> list
             .is_("calendar_event_id", "null")
             .order("created_at", desc=False)
             .execute()
-        )
+        ))
         return [CommitmentRecord(**row) for row in (response.data or [])]
     except Exception as exc:  # noqa: BLE001
         print(f"[db] get_unblocked_confirmed_commitments FAILED user_id={user_id}: {exc}")
@@ -324,7 +365,7 @@ async def get_expired_unresolved_commitments() -> list[dict]:
     client = _get_client()
     cutoff = (datetime.now(timezone.utc) - timedelta(hours=1)).isoformat()
     try:
-        res = (
+        res = await _exec(lambda: (
             client.table("commitments")
             .select("id, user_id, org_id, task_summary, deadline")
             .eq("confirmed", True)
@@ -332,7 +373,7 @@ async def get_expired_unresolved_commitments() -> list[dict]:
             .lt("deadline", cutoff)
             .not_.is_("calendar_event_id", "null")
             .execute()
-        )
+        ))
         return res.data or []
     except Exception as exc:  # noqa: BLE001
         print(f"[db] get_expired_unresolved_commitments FAILED: {exc}")
@@ -344,7 +385,7 @@ async def get_weekly_stats(user_id: str, org_id: str) -> dict:
     """Weekly commitment stats for the integrity score digest."""
     client = _get_client()
     try:
-        response = (
+        response = await _exec(lambda: (
             client.table("commitments")
             .select("completed, confirmed, task_summary")
             .eq("user_id", user_id)
@@ -352,7 +393,7 @@ async def get_weekly_stats(user_id: str, org_id: str) -> dict:
             .eq("confirmed", True)
             .gte("created_at", (datetime.now(timezone.utc) - timedelta(days=7)).isoformat())
             .execute()
-        )
+        ))
         rows = response.data or []
         total = len(rows)
         completed = sum(1 for r in rows if r.get("completed"))
@@ -374,16 +415,18 @@ async def save_integrity_score(
     """Upsert a weekly integrity score snapshot. week_start is ISO date string (YYYY-MM-DD)."""
     client = _get_client()
     try:
-        client.table("integrity_scores").upsert(
-            {
-                "org_id": org_id,
-                "user_id": user_id,
-                "week_start": week_start,
-                "total": total,
-                "completed": completed,
-            },
-            on_conflict="org_id,user_id,week_start",
-        ).execute()
+        await _exec(lambda: (
+            client.table("integrity_scores").upsert(
+                {
+                    "org_id": org_id,
+                    "user_id": user_id,
+                    "week_start": week_start,
+                    "total": total,
+                    "completed": completed,
+                },
+                on_conflict="org_id,user_id,week_start",
+            ).execute()
+        ))
         return True
     except Exception as exc:  # noqa: BLE001
         print(f"[db] save_integrity_score FAILED user={user_id}: {exc}")
@@ -395,13 +438,13 @@ async def delete_user_commitments(user_id: str, org_id: str) -> int:
     """Delete all commitment records for a user within an org. Returns count deleted."""
     client = _get_client()
     try:
-        res = (
+        res = await _exec(lambda: (
             client.table("commitments")
             .delete()
             .eq("user_id", user_id)
             .eq("org_id", org_id)
             .execute()
-        )
+        ))
         count = len(res.data or [])
         logfire.info("delete_user_commitments", user=user_id, count=count)
         return count
@@ -416,14 +459,14 @@ async def get_org_weekly_stats(org_id: str) -> list[dict]:
     client = _get_client()
     since = (datetime.now(timezone.utc) - timedelta(days=7)).isoformat()
     try:
-        res = (
+        res = await _exec(lambda: (
             client.table("commitments")
             .select("user_id, completed, confirmed, task_summary, deadline, recipient_identity")
             .eq("org_id", org_id)
             .eq("confirmed", True)
             .gte("created_at", since)
             .execute()
-        )
+        ))
         return res.data or []
     except Exception as exc:  # noqa: BLE001
         print(f"[db] get_org_weekly_stats FAILED org_id={org_id}: {exc}")
@@ -432,18 +475,20 @@ async def get_org_weekly_stats(org_id: str) -> list[dict]:
 
 
 # ════════════════════════════════════════════════════════════
-#  GMAIL TOKEN helpers
+#  PAGE VIEW / ANALYTICS helpers
 # ════════════════════════════════════════════════════════════
 
 async def log_page_view(page: str, referrer: str = "", ua: str = "") -> None:
     """Log a page visit. Fire-and-forget — never raises."""
     client = _get_client()
     try:
-        client.table("page_views").insert({
-            "page": page[:200],
-            "referrer": referrer[:500],
-            "ua": ua[:300],
-        }).execute()
+        await _exec(lambda: (
+            client.table("page_views").insert({
+                "page": page[:200],
+                "referrer": referrer[:500],
+                "ua": ua[:300],
+            }).execute()
+        ))
     except Exception:  # noqa: BLE001
         pass
 
@@ -452,7 +497,7 @@ async def get_referrer_breakdown() -> list[dict]:
     """Top referrers from page_views, grouped and counted."""
     client = _get_client()
     try:
-        res = client.table("page_views").select("referrer").execute()
+        res = await _exec(lambda: client.table("page_views").select("referrer").execute())
         rows = res.data or []
         counts: dict[str, int] = {}
         for r in rows:
@@ -478,7 +523,6 @@ async def get_referrer_breakdown() -> list[dict]:
             elif "news.ycombinator.com" in ref:
                 label = "Hacker News"
             else:
-                # strip to domain only
                 import re
                 m = re.search(r"https?://([^/]+)", ref)
                 label = m.group(1) if m else ref[:40]
@@ -502,12 +546,16 @@ async def get_page_view_stats() -> dict:
         week  = now - timedelta(days=7)
         two_w = now - timedelta(days=14)
 
-        res = client.table("page_views").select("created_at").gte(
-            "created_at", two_w.isoformat()
-        ).execute()
+        res = await _exec(lambda: (
+            client.table("page_views").select("created_at").gte(
+                "created_at", two_w.isoformat()
+            ).execute()
+        ))
         rows = res.data or []
 
-        total_res = client.table("page_views").select("id", count="exact").execute()
+        total_res = await _exec(lambda: (
+            client.table("page_views").select("id", count="exact").execute()
+        ))
         total = total_res.count or 0
 
         today_count = sum(1 for r in rows if r["created_at"] >= today.isoformat())
@@ -529,16 +577,20 @@ async def get_page_view_stats() -> dict:
         return {"total": 0, "today": 0, "week": 0, "daily": {}}
 
 
+# ════════════════════════════════════════════════════════════
+#  WAITLIST helpers
+# ════════════════════════════════════════════════════════════
+
 async def get_waitlist_signups() -> list[dict]:
     """Fetch all waitlist signups sorted newest first."""
     client = _get_client()
     try:
-        res = (
+        res = await _exec(lambda: (
             client.table("waitlist")
             .select("email, source, created_at")
             .order("created_at", desc=True)
             .execute()
-        )
+        ))
         return res.data or []
     except Exception as exc:  # noqa: BLE001
         print(f"[db] get_waitlist_signups FAILED: {exc}")
@@ -549,10 +601,12 @@ async def save_waitlist_email(email: str, source: str = "landing") -> bool:
     """Store an email address on the waitlist. Silently ignores duplicates."""
     client = _get_client()
     try:
-        client.table("waitlist").upsert(
-            {"email": email, "source": source},
-            on_conflict="email",
-        ).execute()
+        await _exec(lambda: (
+            client.table("waitlist").upsert(
+                {"email": email, "source": source},
+                on_conflict="email",
+            ).execute()
+        ))
         return True
     except Exception as exc:  # noqa: BLE001
         print(f"[db] save_waitlist_email FAILED email={email}: {exc}")
@@ -616,11 +670,13 @@ async def create_app_user(email: str, full_name: str, hashed_password: str) -> O
     """Insert a new app_users row. Returns the row, or None if email already taken."""
     client = _get_client()
     try:
-        res = client.table("app_users").insert({
-            "email": email,
-            "full_name": full_name,
-            "hashed_password": hashed_password,
-        }).execute()
+        res = await _exec(lambda: (
+            client.table("app_users").insert({
+                "email": email,
+                "full_name": full_name,
+                "hashed_password": hashed_password,
+            }).execute()
+        ))
         return res.data[0] if res.data else None
     except Exception as exc:
         err = str(exc)
@@ -634,7 +690,9 @@ async def get_app_user_by_email(email: str) -> Optional[dict]:
     """Fetch an app_users row by email."""
     client = _get_client()
     try:
-        res = client.table("app_users").select("*").eq("email", email).single().execute()
+        res = await _exec(lambda: (
+            client.table("app_users").select("*").eq("email", email).single().execute()
+        ))
         return res.data
     except Exception as exc:
         if "PGRST116" not in str(exc) and "no rows" not in str(exc).lower():
@@ -646,7 +704,9 @@ async def get_app_user_by_id(user_id: str) -> Optional[dict]:
     """Fetch an app_users row by UUID."""
     client = _get_client()
     try:
-        res = client.table("app_users").select("*").eq("id", user_id).single().execute()
+        res = await _exec(lambda: (
+            client.table("app_users").select("*").eq("id", user_id).single().execute()
+        ))
         return res.data
     except Exception as exc:
         if "PGRST116" not in str(exc) and "no rows" not in str(exc).lower():
@@ -658,9 +718,11 @@ async def touch_app_user_login(user_id: str) -> None:
     """Update last_login_at timestamp."""
     client = _get_client()
     try:
-        client.table("app_users").update(
-            {"last_login_at": datetime.now(timezone.utc).isoformat()}
-        ).eq("id", user_id).execute()
+        await _exec(lambda: (
+            client.table("app_users").update(
+                {"last_login_at": datetime.now(timezone.utc).isoformat()}
+            ).eq("id", user_id).execute()
+        ))
     except Exception:
         pass
 
@@ -673,13 +735,13 @@ async def get_org_by_admin_user_id(admin_user_id: str) -> Optional[dict]:
     """Find the org linked to a web auth user."""
     client = _get_client()
     try:
-        res = (
+        res = await _exec(lambda: (
             client.table("organizations")
             .select("*")
             .eq("admin_user_id", admin_user_id)
             .single()
             .execute()
-        )
+        ))
         return res.data
     except Exception as exc:
         if "PGRST116" not in str(exc) and "no rows" not in str(exc).lower():
@@ -691,13 +753,13 @@ async def get_org_by_admin_email(email: str) -> Optional[dict]:
     """Find org by admin email (fallback when auth_user_id not yet linked)."""
     client = _get_client()
     try:
-        res = (
+        res = await _exec(lambda: (
             client.table("organizations")
             .select("*")
             .eq("admin_email", email)
             .single()
             .execute()
-        )
+        ))
         return res.data
     except Exception:
         return None
@@ -710,7 +772,9 @@ async def link_org_to_auth_user(org_id: str, admin_user_id: str, admin_email: st
         payload: dict = {"admin_user_id": admin_user_id}
         if admin_email:
             payload["admin_email"] = admin_email
-        client.table("organizations").update(payload).eq("id", org_id).execute()
+        await _exec(lambda: (
+            client.table("organizations").update(payload).eq("id", org_id).execute()
+        ))
         return True
     except Exception as exc:
         print(f"[db] link_org_to_auth_user FAILED org_id={org_id}: {exc}")
@@ -726,20 +790,16 @@ def get_effective_plan(org: dict) -> str:
       2. plan_expires_at is set and the date has passed
 
     This is the single source of truth used by the Slack pipeline,
-    scheduler, and integrity score service. When Razorpay webhooks land,
-    they set plan_status and plan_expires_at — no other
-    code needs to change.
+    scheduler, and integrity score service.
     """
     plan = org.get("plan") or "sandbox"
     if plan == "sandbox":
         return "sandbox"
 
-    # Status-based downgrade (set by Razorpay webhook or manual admin action)
     status = org.get("plan_status") or "active"
     if status in ("canceled", "past_due"):
         return "sandbox"
 
-    # Time-based downgrade — Razorpay billing period lapsed without renewal
     expires_raw = org.get("plan_expires_at")
     if expires_raw:
         try:
@@ -767,7 +827,9 @@ async def update_org_plan(
     if plan_expires_at is not None:
         payload["plan_expires_at"] = plan_expires_at.isoformat()
     try:
-        client.table("organizations").update(payload).eq("id", org_id).execute()
+        await _exec(lambda: (
+            client.table("organizations").update(payload).eq("id", org_id).execute()
+        ))
         return True
     except Exception as exc:
         print(f"[db] update_org_plan FAILED org_id={org_id}: {exc}")
@@ -783,14 +845,14 @@ async def downgrade_expired_orgs() -> list[str]:
     client = _get_client()
     now = datetime.now(timezone.utc).isoformat()
     try:
-        res = (
+        res = await _exec(lambda: (
             client.table("organizations")
             .select("id, slack_team_name, plan, bot_token, admin_slack_user_id")
             .neq("plan", "sandbox")
             .not_.is_("plan_expires_at", "null")
             .lt("plan_expires_at", now)
             .execute()
-        )
+        ))
         expired_orgs = res.data or []
     except Exception as exc:
         print(f"[db] downgrade_expired_orgs query FAILED: {exc}")
@@ -800,9 +862,11 @@ async def downgrade_expired_orgs() -> list[str]:
     for org in expired_orgs:
         org_id = org["id"]
         try:
-            client.table("organizations").update(
-                {"plan": "sandbox", "plan_status": "canceled"}
-            ).eq("id", org_id).execute()
+            await _exec(lambda oid=org_id: (
+                client.table("organizations").update(
+                    {"plan": "sandbox", "plan_status": "canceled"}
+                ).eq("id", oid).execute()
+            ))
             downgraded.append(org_id)
             print(f"[billing] Downgraded {org.get('slack_team_name')} (org {org_id}) to sandbox — plan expired")
         except Exception as exc:
@@ -815,12 +879,12 @@ async def get_org_user_count(org_id: str) -> int:
     """Count distinct Slack users in an org (from the users table)."""
     client = _get_client()
     try:
-        res = (
+        res = await _exec(lambda: (
             client.table("users")
             .select("id", count="exact")
             .eq("org_id", org_id)
             .execute()
-        )
+        ))
         return res.count or 0
     except Exception:
         return 0
@@ -829,17 +893,16 @@ async def get_org_user_count(org_id: str) -> int:
 async def get_org_monthly_commitment_count(org_id: str) -> int:
     """Count commitments inserted this calendar month for an org."""
     client = _get_client()
-    from datetime import timezone
     now = datetime.now(timezone.utc)
     month_start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0).isoformat()
     try:
-        res = (
+        res = await _exec(lambda: (
             client.table("commitments")
             .select("id", count="exact")
             .eq("org_id", org_id)
             .gte("created_at", month_start)
             .execute()
-        )
+        ))
         return res.count or 0
     except Exception:
         return 0
@@ -849,13 +912,13 @@ async def get_plan_notified_at(org_id: str) -> Optional[datetime]:
     """Return the last time admin was DM'd about a plan limit."""
     client = _get_client()
     try:
-        res = (
+        res = await _exec(lambda: (
             client.table("organizations")
             .select("plan_notified_at")
             .eq("id", org_id)
             .single()
             .execute()
-        )
+        ))
         if res.data and res.data.get("plan_notified_at"):
             from dateutil import parser as dp
             return dp.parse(res.data["plan_notified_at"])
@@ -868,9 +931,11 @@ async def set_plan_notified_now(org_id: str) -> None:
     """Record that admin was just DM'd about a plan limit."""
     client = _get_client()
     try:
-        client.table("organizations").update(
-            {"plan_notified_at": datetime.now(timezone.utc).isoformat()}
-        ).eq("id", org_id).execute()
+        await _exec(lambda: (
+            client.table("organizations").update(
+                {"plan_notified_at": datetime.now(timezone.utc).isoformat()}
+            ).eq("id", org_id).execute()
+        ))
     except Exception:
         pass
 
@@ -879,12 +944,12 @@ async def get_all_organizations_admin() -> list[dict]:
     """Superadmin: every org row, newest first."""
     client = _get_client()
     try:
-        res = (
+        res = await _exec(lambda: (
             client.table("organizations")
             .select("id,slack_team_id,slack_team_name,plan,plan_status,plan_expires_at,admin_email,created_at")
             .order("created_at", desc=True)
             .execute()
-        )
+        ))
         return res.data or []
     except Exception as exc:
         print(f"[db] get_all_organizations_admin FAILED: {exc}")
@@ -895,12 +960,12 @@ async def get_all_slack_users_admin() -> list[dict]:
     """Superadmin: every Slack user row across all orgs, newest first."""
     client = _get_client()
     try:
-        res = (
+        res = await _exec(lambda: (
             client.table("users")
             .select("slack_user_id,org_id,display_name,calendar_connected,created_at")
             .order("created_at", desc=True)
             .execute()
-        )
+        ))
         return res.data or []
     except Exception as exc:
         print(f"[db] get_all_slack_users_admin FAILED: {exc}")
@@ -911,7 +976,7 @@ async def get_commitment_counts_by_org() -> dict[str, int]:
     """Total all-time commitment count keyed by org_id."""
     client = _get_client()
     try:
-        res = client.table("commitments").select("org_id").execute()
+        res = await _exec(lambda: client.table("commitments").select("org_id").execute())
         counts: dict[str, int] = {}
         for row in (res.data or []):
             oid = str(row.get("org_id") or "")
@@ -927,31 +992,37 @@ async def get_org_by_subscription_id(sub_id: str) -> Optional[dict]:
     """Find an org by its Razorpay subscription ID (fallback when webhook notes are missing)."""
     client = _get_client()
     try:
-        res = (
+        res = await _exec(lambda: (
             client.table("organizations")
             .select("*")
             .eq("razorpay_subscription_id", sub_id)
             .single()
             .execute()
-        )
+        ))
         return res.data
     except Exception:
         return None
 
 
+# ════════════════════════════════════════════════════════════
+#  GMAIL TOKEN helpers
+# ════════════════════════════════════════════════════════════
+
 async def save_gmail_token(user_id: str, org_id: str, token_data: dict) -> bool:
     client = _get_client()
     try:
-        client.table("gmail_tokens").upsert(
-            {
-                "user_id": user_id,
-                "org_id": org_id,
-                "refresh_token": token_data.get("refresh_token", ""),
-                "access_token": token_data.get("access_token", ""),
-                "gmail_address": token_data.get("email", ""),
-            },
-            on_conflict="user_id",
-        ).execute()
+        await _exec(lambda: (
+            client.table("gmail_tokens").upsert(
+                {
+                    "user_id": user_id,
+                    "org_id": org_id,
+                    "refresh_token": token_data.get("refresh_token", ""),
+                    "access_token": token_data.get("access_token", ""),
+                    "gmail_address": token_data.get("email", ""),
+                },
+                on_conflict="user_id",
+            ).execute()
+        ))
         return True
     except Exception as exc:  # noqa: BLE001
         print(f"[db] save_gmail_token FAILED user_id={user_id}: {exc}")
@@ -960,10 +1031,15 @@ async def save_gmail_token(user_id: str, org_id: str, token_data: dict) -> bool:
 
 
 async def get_all_gmail_tokens() -> list[dict]:
-    """Fetch all Gmail tokens for scheduled polling, with slack_user_id joined from users."""
+    """Fetch all valid Gmail tokens for scheduled polling, with slack_user_id joined from users."""
     client = _get_client()
     try:
-        res = client.table("gmail_tokens").select("*, users(slack_user_id)").execute()
+        res = await _exec(lambda: (
+            client.table("gmail_tokens")
+            .select("*, users(slack_user_id)")
+            .eq("is_valid", True)
+            .execute()
+        ))
         rows = res.data or []
         # Flatten the joined users object into the token record for easy access
         for row in rows:
@@ -974,12 +1050,25 @@ async def get_all_gmail_tokens() -> list[dict]:
         return []
 
 
+async def invalidate_gmail_token(token_id: str) -> None:
+    """Mark a Gmail token as invalid (e.g. after invalid_grant error). Stops future polling."""
+    client = _get_client()
+    try:
+        await _exec(lambda: (
+            client.table("gmail_tokens").update({"is_valid": False}).eq("id", token_id).execute()
+        ))
+    except Exception:  # noqa: BLE001
+        pass
+
+
 async def update_gmail_history_id(token_id: str, history_id: str) -> None:
     client = _get_client()
     try:
-        client.table("gmail_tokens").update(
-            {"last_history_id": history_id}
-        ).eq("id", token_id).execute()
+        await _exec(lambda: (
+            client.table("gmail_tokens").update(
+                {"last_history_id": history_id}
+            ).eq("id", token_id).execute()
+        ))
     except Exception:  # noqa: BLE001
         pass
 
@@ -999,15 +1088,18 @@ async def create_password_reset_token(email: str) -> Optional[str]:
     expires_at = (datetime.now(timezone.utc) + timedelta(hours=1)).isoformat()
     try:
         # Invalidate any existing unused tokens for this email
-        client.table("password_reset_tokens").update(
-            {"used_at": datetime.now(timezone.utc).isoformat()}
-        ).eq("email", email).is_("used_at", "null").execute()
-
-        client.table("password_reset_tokens").insert({
-            "email": email,
-            "token": token,
-            "expires_at": expires_at,
-        }).execute()
+        await _exec(lambda: (
+            client.table("password_reset_tokens").update(
+                {"used_at": datetime.now(timezone.utc).isoformat()}
+            ).eq("email", email).is_("used_at", "null").execute()
+        ))
+        await _exec(lambda: (
+            client.table("password_reset_tokens").insert({
+                "email": email,
+                "token": token,
+                "expires_at": expires_at,
+            }).execute()
+        ))
         return token
     except Exception as exc:  # noqa: BLE001
         print(f"[db] create_password_reset_token FAILED email={email}: {exc}")
@@ -1020,7 +1112,7 @@ async def get_password_reset_token(token: str) -> Optional[dict]:
     client = _get_client()
     try:
         now = datetime.now(timezone.utc).isoformat()
-        res = (
+        res = await _exec(lambda: (
             client.table("password_reset_tokens")
             .select("*")
             .eq("token", token)
@@ -1028,7 +1120,7 @@ async def get_password_reset_token(token: str) -> Optional[dict]:
             .gt("expires_at", now)
             .single()
             .execute()
-        )
+        ))
         return res.data
     except Exception:  # noqa: BLE001
         return None
@@ -1038,9 +1130,11 @@ async def consume_password_reset_token(token: str) -> bool:
     """Mark a token as used so it can't be replayed."""
     client = _get_client()
     try:
-        client.table("password_reset_tokens").update(
-            {"used_at": datetime.now(timezone.utc).isoformat()}
-        ).eq("token", token).execute()
+        await _exec(lambda: (
+            client.table("password_reset_tokens").update(
+                {"used_at": datetime.now(timezone.utc).isoformat()}
+            ).eq("token", token).execute()
+        ))
         return True
     except Exception:  # noqa: BLE001
         return False
@@ -1050,9 +1144,11 @@ async def update_app_user_password(email: str, hashed_password: str) -> bool:
     """Update the hashed password for a web app user."""
     client = _get_client()
     try:
-        client.table("app_users").update(
-            {"hashed_password": hashed_password}
-        ).eq("email", email).execute()
+        await _exec(lambda: (
+            client.table("app_users").update(
+                {"hashed_password": hashed_password}
+            ).eq("email", email).execute()
+        ))
         return True
     except Exception as exc:  # noqa: BLE001
         print(f"[db] update_app_user_password FAILED email={email}: {exc}")

@@ -11,7 +11,8 @@ python-dateutil>=2.9.0
 pydantic-ai[openai]>=1.0.0
 
 # ── Calendar (Composio) ────────────────────────────────────────
-composio-openai>=0.7.0
+# Pinned: Composio API is not semver-stable. Test calendar blocking before upgrading.
+composio-openai==0.13.1
 
 # ── Slack ─────────────────────────────────────────────────────
 slack-sdk>=3.33.4
