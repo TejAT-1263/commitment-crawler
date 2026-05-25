@@ -147,12 +147,6 @@ async def connect_calendar(token: str, user: str = "", org: str = ""):
     org_record = await get_org_by_team_id(org)
     if not org_record:
         raise HTTPException(status_code=404, detail="Organisation not found")
-    plan_cfg = PLAN_CONFIG.get(get_effective_plan(org_record), PLAN_CONFIG["sandbox"])
-    if not plan_cfg["calendar_blocking"]:
-        raise HTTPException(
-            status_code=403,
-            detail="Calendar blocking is available on paid plans. Upgrade to connect your calendar.",
-        )
 
     if not settings.google_client_id or not settings.google_client_secret:
         raise HTTPException(status_code=503, detail="Calendar integration not configured yet.")

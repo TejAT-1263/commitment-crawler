@@ -530,22 +530,14 @@ async def slack_commands(request: Request):
         return {"response_type": "ephemeral", "text": msg}
 
     elif text == "connect":
-        plan_cfg = PLAN_CONFIG.get(get_effective_plan(org), PLAN_CONFIG["sandbox"])
-        if not plan_cfg["calendar_blocking"]:
-            return {
-                "response_type": "ephemeral",
-                "text": (
-                    "📅 *Calendar blocking is available on paid plans.*\n"
-                    f"Upgrade to Professional or Workspace to auto-block time for every commitment you confirm.\n\n"
-                    f"<{settings.app_base_url}/app|View upgrade options →>"
-                ),
-            }
         user_record = await get_user(user_id, org_id)
         if user_record and user_record.get("calendar_connected"):
-            return {
-                "response_type": "ephemeral",
-                "text": "✅ Your Google Calendar is already connected! Every commitment you confirm automatically gets a calendar block.",
-            }
+            from db.client import get_google_tokens as _chk_tokens
+            if await _chk_tokens(user_id):
+                return {
+                    "response_type": "ephemeral",
+                    "text": "✅ Your Google Calendar is already connected! Every commitment you confirm automatically gets a calendar block.",
+                }
         _cal_tok = make_calendar_token(user_id, team_id)
         calendar_link = f"{settings.app_base_url}/connect-calendar?token={_cal_tok}"
         return {
