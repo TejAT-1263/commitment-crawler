@@ -674,17 +674,22 @@ async def _handle_confirm(record_id: str, user_id: str, team_id: str, channel_id
             return
 
         # ── Step 1: Immediate confirmation — user sees this within ~100ms ─────
+        print(f"[confirm] step1 building summary")
         task = record.task_summary if record else "Your commitment"
         dl   = _friendly_deadline(record.deadline if record else None)
         summary_line = f"*{task}*" + (f" · due {dl}" if dl else "")
+        print(f"[confirm] step1 summary built, response_url={'yes' if response_url else 'NO'}")
 
         if response_url:
+            print(f"[confirm] step1 calling _replace_ephemeral")
             await _replace_ephemeral(
                 response_url,
                 f"✅ Logged: {summary_line}\nI'll follow up after the deadline.",
             )
+            print(f"[confirm] step1 _replace_ephemeral done")
 
         # ── Step 2: Save confirmed=True ────────────────────────────────────────
+        print(f"[confirm] step2 calling update_commitment_status")
         await update_commitment_status(record_id=record_id, confirmed=True)
         print(f"[confirm] confirmed=True saved")
 
@@ -831,9 +836,9 @@ async def _handle_confirm(record_id: str, user_id: str, team_id: str, channel_id
                 ],
             )
 
-    except Exception as exc:
+    except BaseException as exc:
         import traceback
-        print(f"[confirm] UNCAUGHT ERROR: {exc}")
+        print(f"[confirm] UNCAUGHT ERROR ({type(exc).__name__}): {exc}")
         traceback.print_exc()
         logfire.error("_handle_confirm unhandled error", user=user_id, record=record_id, error=str(exc))
 
