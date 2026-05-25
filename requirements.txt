@@ -10,9 +10,6 @@ python-dateutil>=2.9.0
 # ── AI Extraction ─────────────────────────────────────────────
 pydantic-ai[openai]>=1.0.0
 
-# ── Calendar (Composio) ────────────────────────────────────────
-composio-openai>=0.7.0
-
 # ── Slack ─────────────────────────────────────────────────────
 slack-sdk>=3.33.4
 aiohttp>=3.9.0

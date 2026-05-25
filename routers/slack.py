@@ -673,7 +673,6 @@ async def _handle_confirm(record_id: str, user_id: str, team_id: str, channel_id
 
         user = await get_user(user_id, org["id"])
         calendar_connected = user.get("calendar_connected") if user else False
-        entity_id = user.get("composio_entity_id", "default") if user else "default"
 
         record = await get_commitment(record_id)
         if record and getattr(record, "is_meeting", False) and record.deadline:
@@ -725,7 +724,6 @@ async def _handle_confirm(record_id: str, user_id: str, team_id: str, channel_id
         event_id = await schedule_commitment_block(
             record_id=record_id,
             user_id=user_id,
-            entity_id=entity_id,
             bot_token=org.get("bot_token", ""),
         )
 
@@ -784,9 +782,8 @@ async def _handle_delay(record_id: str, user_id: str, team_id: str) -> None:
         # Calendar not connected — nothing to reschedule; silently skip
         print(f"[delay] user={user_id} has no calendar connected, skipping reschedule")
         return
-    entity_id = user.get("composio_entity_id", "default") if user else "default"
     bot_token = org.get("bot_token", "")
-    await reschedule_to_tomorrow(record, user_id, entity_id=entity_id, bot_token=bot_token)
+    await reschedule_to_tomorrow(record, user_id, bot_token=bot_token)
 
 
 async def _notify_plan_limit(org: dict, bot_token: str, limit_type: str, plan_cfg: dict) -> None:

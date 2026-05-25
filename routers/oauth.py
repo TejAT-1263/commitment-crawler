@@ -2,13 +2,14 @@
 routers/oauth.py — Three endpoints that handle identity and monitoring.
 
 GET  /oauth/callback              Admin installs the Slack app → org registered
-GET  /connect-calendar            Employee links Google Calendar via Composio OAuth
-GET  /connect-calendar/callback   Composio redirects here after user authorises
+GET  /connect-calendar            Employee links Google Calendar via OAuth
+GET  /connect-calendar/callback   Google redirects here after user authorises
 GET  /dashboard/{team_id}         Admin monitoring dashboard (HTML)
 """
 import asyncio
 import httpx
 import logfire
+from urllib.parse import urlencode
 from fastapi import APIRouter, Request, HTTPException
 from fastapi.responses import HTMLResponse, RedirectResponse
 
@@ -19,6 +20,7 @@ from db.client import (
     get_org_by_team_id,
     get_user,
     mark_calendar_connected,
+    save_google_tokens,
     get_org_weekly_stats,
     get_all_org_user_ids,
     get_unblocked_confirmed_commitments,
@@ -104,22 +106,35 @@ async def slack_oauth_callback(request: Request):
 
 # ── Employee Google Calendar connect ─────────────────────────────────────────
 
+def _google_oauth_url(state: str, redirect_uri: str) -> str:
+    """Build the Google OAuth consent URL."""
+    params = {
+        "client_id":     settings.google_client_id,
+        "redirect_uri":  redirect_uri,
+        "response_type": "code",
+        "scope":         "https://www.googleapis.com/auth/calendar.events",
+        "access_type":   "offline",
+        "prompt":        "consent",  # always ask so we get a refresh_token
+        "state":         state,
+    }
+    return "https://accounts.google.com/o/oauth2/v2/auth?" + urlencode(params)
+
+
+def _base_url() -> str:
+    """Return app base URL with https:// prefix."""
+    base = settings.app_base_url
+    if not base.startswith("http"):
+        base = "https://" + base
+    return base.rstrip("/")
+
+
 @router.get("/connect-calendar", summary="Employee Google Calendar OAuth")
 async def connect_calendar(token: str, user: str = "", org: str = ""):
     """
-    The employee clicks "Connect Google Calendar" in their onboarding DM.
-    URL format: /connect-calendar?token=TOKEN  (token encodes user+org+expiry)
-
-    Flow:
-      1. We build a unique entity_id for this user (slack_USERID_TEAMID)
-      2. We ask Composio to initiate a Google Calendar OAuth connection for that entity
-      3. Composio gives us a Google OAuth URL — we redirect the employee there
-      4. Employee clicks "Allow" on Google's screen (30 seconds)
-      5. Google redirects back to Composio, then Composio calls our /callback
-      6. We mark the user as calendar_connected=True in the DB
-      7. Every future 👍 tap creates a calendar event on THEIR personal calendar
+    Employee clicks "Connect Google Calendar" in their Slack DM.
+    URL: /connect-calendar?token=TOKEN  (token encodes user+org+expiry, no & needed)
+    Redirects to Google's OAuth consent screen.
     """
-    # Decode user/org from token (new single-param URLs) or fall back to explicit params
     decoded = decode_calendar_token(token)
     if decoded:
         user, org = decoded
@@ -129,7 +144,6 @@ async def connect_calendar(token: str, user: str = "", org: str = ""):
     if not verify_calendar_token(token, user, org):
         raise HTTPException(status_code=403, detail="Invalid or expired calendar link. Please request a new one from Slack.")
 
-    # Calendar blocking is a paid feature — block sandbox orgs at the door
     org_record = await get_org_by_team_id(org)
     if not org_record:
         raise HTTPException(status_code=404, detail="Organisation not found")
@@ -137,89 +151,96 @@ async def connect_calendar(token: str, user: str = "", org: str = ""):
     if not plan_cfg["calendar_blocking"]:
         raise HTTPException(
             status_code=403,
-            detail="Calendar blocking is available on paid plans. Upgrade to Professional or Workspace to connect your calendar.",
+            detail="Calendar blocking is available on paid plans. Upgrade to connect your calendar.",
         )
 
-    if not settings.composio_api_key:
+    if not settings.google_client_id or not settings.google_client_secret:
         raise HTTPException(status_code=503, detail="Calendar integration not configured yet.")
 
-    entity_id = f"slack_{user}_{org}"
-    redirect_url = f"{settings.app_base_url}/connect-calendar/callback?user={user}&org={org}"
-
-    try:
-        # Composio SDK is synchronous — run in thread pool so we don't block FastAPI
-        from composio import Composio
-
-        def _initiate():
-            client = Composio(api_key=settings.composio_api_key)
-
-            # Find the Google Calendar auth config
-            configs = client.auth_configs.list(toolkit_slug="googlecalendar")
-            if not configs.items:
-                raise ValueError(
-                    "No Google Calendar auth config found. "
-                    "Visit app.composio.dev → Integrations → Google Calendar to enable it."
-                )
-            auth_config_id = configs.items[0].id
-
-            # Create an OAuth link for this user and redirect them to Google
-            conn_request = client.connected_accounts.link(
-                user_id=entity_id,
-                auth_config_id=auth_config_id,
-                callback_url=redirect_url,
-                allow_multiple=True,
-            )
-            return conn_request.redirect_url
-
-        oauth_url = await asyncio.get_event_loop().run_in_executor(None, _initiate)
-        logfire.info("Calendar OAuth initiated", user=user, org=org, entity=entity_id)
-        return RedirectResponse(url=oauth_url)
-
-    except Exception as exc:
-        print(f"[calendar-oauth] Composio initiation failed: {exc}")
-        logfire.error("Composio OAuth failed", user=user, error=str(exc))
-        raise HTTPException(status_code=500, detail="Could not initiate calendar connection. Please try again.")
+    redirect_uri = f"{_base_url()}/connect-calendar/callback"
+    auth_url = _google_oauth_url(state=token, redirect_uri=redirect_uri)
+    logfire.info("Calendar OAuth initiated", user=user, org=org)
+    return RedirectResponse(url=auth_url)
 
 
 @router.get("/connect-calendar/callback", summary="Google Calendar OAuth callback")
-async def connect_calendar_callback(user: str, org: str):
+async def connect_calendar_callback(request: Request, code: str = "", state: str = "", error: str = ""):
     """
-    Composio calls this after the employee authorises Google Calendar access.
-    We mark the user as calendar-connected in the DB.
+    Google redirects here after the employee authorises Calendar access.
+    Exchanges code for tokens, stores them, marks user as connected.
     """
+    if error:
+        raise HTTPException(status_code=400, detail=f"Google OAuth error: {error}")
+    if not code or not state:
+        raise HTTPException(status_code=400, detail="Missing code or state")
+
+    # Recover user + org from the signed state token
+    decoded = decode_calendar_token(state)
+    if not decoded:
+        raise HTTPException(status_code=403, detail="Invalid or expired state token")
+    user, org = decoded
+
     org_record = await get_org_by_team_id(org)
     if not org_record:
         raise HTTPException(status_code=404, detail="Organisation not found")
 
-    entity_id = f"slack_{user}_{org}"
-    await mark_calendar_connected(
-        slack_user_id=user,
-        org_id=org_record["id"],
-        composio_entity_id=entity_id,
-    )
-    logfire.info("Calendar connected", user=user, org=org)
+    redirect_uri = f"{_base_url()}/connect-calendar/callback"
 
-    # Notify the user in Slack that their calendar is now connected
+    # Exchange auth code for access + refresh tokens
+    try:
+        async with httpx.AsyncClient() as client:
+            resp = await client.post(
+                "https://oauth2.googleapis.com/token",
+                data={
+                    "code":          code,
+                    "client_id":     settings.google_client_id,
+                    "client_secret": settings.google_client_secret,
+                    "redirect_uri":  redirect_uri,
+                    "grant_type":    "authorization_code",
+                },
+            )
+            resp.raise_for_status()
+            tokens = resp.json()
+    except Exception as exc:
+        print(f"[calendar-callback] token exchange failed: {exc}")
+        logfire.error("Google token exchange failed", user=user, error=str(exc))
+        raise HTTPException(status_code=500, detail="Could not exchange auth code. Please try again.")
+
+    access_token  = tokens.get("access_token", "")
+    refresh_token = tokens.get("refresh_token", "")
+    if not access_token or not refresh_token:
+        raise HTTPException(status_code=500, detail="Google did not return a refresh token. Please try connecting again.")
+
+    from datetime import datetime, timezone, timedelta
+    expiry = datetime.now(timezone.utc) + timedelta(seconds=tokens.get("expires_in", 3600))
+
+    await save_google_tokens(
+        user_id=user,
+        org_id=org_record["id"],
+        access_token=access_token,
+        refresh_token=refresh_token,
+        token_expiry=expiry,
+    )
+    await mark_calendar_connected(slack_user_id=user, org_id=org_record["id"])
+    logfire.info("Calendar connected via Google OAuth", user=user, org=org)
+
     bot_token = org_record.get("bot_token", "")
     if bot_token:
         await send_calendar_connected_dm(user_id=user, bot_token=bot_token)
 
-    # Retroactively block commitments confirmed before calendar was connected —
-    # only on paid plans; sandbox orgs should never reach here anyway (the
-    # /connect-calendar endpoint now rejects them), but double-check to be safe.
+    # Retroactively block any commitments confirmed before calendar was connected
     plan_cfg = PLAN_CONFIG.get(get_effective_plan(org_record), PLAN_CONFIG["sandbox"])
     if plan_cfg["calendar_blocking"]:
         pending = await get_unblocked_confirmed_commitments(user, org_record["id"])
         if pending:
             from services.calendar import schedule_commitment_block
-            print(f"[calendar-callback] Blocking {len(pending)} unblocked commitment(s) for {user}")
+            print(f"[calendar-callback] Blocking {len(pending)} pending commitment(s) for {user}")
             for record in pending:
                 if record.id:
                     await schedule_commitment_block(
                         record_id=record.id,
                         user_id=user,
-                        entity_id=entity_id,
-                        bot_token=org_record.get("bot_token", ""),
+                        bot_token=bot_token,
                     )
 
     return HTMLResponse(content=_calendar_success_page(), status_code=200)

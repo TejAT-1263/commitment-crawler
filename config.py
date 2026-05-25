@@ -45,8 +45,9 @@ class Settings(BaseSettings):
     supabase_url: str = ""
     supabase_service_key: str = ""
 
-    # ── Composio ───────────────────────────────────────────────────────────────
-    composio_api_key: str = ""
+    # ── Google Calendar OAuth ──────────────────────────────────────────────────
+    google_client_id: str = ""
+    google_client_secret: str = ""
 
     # ── WhatsApp Cloud API ─────────────────────────────────────────────────────
     whatsapp_access_token: str = ""

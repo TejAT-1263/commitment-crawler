@@ -161,21 +161,77 @@ async def upsert_user(
         return None
 
 
-async def mark_calendar_connected(slack_user_id: str, org_id: str, composio_entity_id: str) -> bool:
+async def mark_calendar_connected(slack_user_id: str, org_id: str, composio_entity_id: str = "") -> bool:
     """Called after successful Google OAuth — marks the user's calendar as connected."""
     client = _get_client()
     try:
         client.table("users").update(
-            {
-                "calendar_connected": True,
-                "composio_entity_id": composio_entity_id,
-            }
+            {"calendar_connected": True}
         ).eq("slack_user_id", slack_user_id).eq("org_id", org_id).execute()
         return True
     except Exception as exc:  # noqa: BLE001
         print(f"[db] mark_calendar_connected FAILED user={slack_user_id}: {exc}")
         logfire.error("mark_calendar_connected failed", user=slack_user_id, error=str(exc))
         return False
+
+
+async def save_google_tokens(
+    user_id: str,
+    org_id: str,
+    access_token: str,
+    refresh_token: str,
+    token_expiry=None,
+) -> bool:
+    """Upsert Google OAuth tokens for a user."""
+    client = _get_client()
+    try:
+        data: dict = {
+            "user_id": user_id,
+            "org_id": org_id,
+            "access_token": access_token,
+            "refresh_token": refresh_token,
+            "updated_at": datetime.now(timezone.utc).isoformat(),
+        }
+        if token_expiry:
+            data["token_expiry"] = token_expiry.isoformat() if hasattr(token_expiry, "isoformat") else str(token_expiry)
+        client.table("google_tokens").upsert(data, on_conflict="user_id,org_id").execute()
+        return True
+    except Exception as exc:  # noqa: BLE001
+        print(f"[db] save_google_tokens FAILED user={user_id}: {exc}")
+        logfire.error("save_google_tokens failed", user=user_id, error=str(exc))
+        return False
+
+
+async def get_google_tokens(user_id: str) -> Optional[dict]:
+    """Return Google OAuth tokens for a user, or None if not connected."""
+    client = _get_client()
+    try:
+        resp = (
+            client.table("google_tokens")
+            .select("access_token,refresh_token,token_expiry")
+            .eq("user_id", user_id)
+            .limit(1)
+            .execute()
+        )
+        return resp.data[0] if resp.data else None
+    except Exception as exc:  # noqa: BLE001
+        print(f"[db] get_google_tokens FAILED user={user_id}: {exc}")
+        return None
+
+
+async def update_google_token_access(user_id: str, access_token: str, token_expiry=None) -> None:
+    """Refresh only the access token after an automatic token refresh."""
+    client = _get_client()
+    try:
+        data: dict = {
+            "access_token": access_token,
+            "updated_at": datetime.now(timezone.utc).isoformat(),
+        }
+        if token_expiry:
+            data["token_expiry"] = token_expiry.isoformat() if hasattr(token_expiry, "isoformat") else str(token_expiry)
+        client.table("google_tokens").update(data).eq("user_id", user_id).execute()
+    except Exception:  # noqa: BLE001
+        pass
 
 
 async def update_last_reminded(slack_user_id: str, org_id: str) -> None:
