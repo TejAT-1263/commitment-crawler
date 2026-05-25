@@ -162,7 +162,6 @@ def _build_event_description(record: CommitmentRecord) -> str:
 
 
 def _build_google_creds(tokens: dict) -> Credentials:
-    """Build a Credentials object from stored tokens."""
     expiry = None
     if tokens.get("token_expiry"):
         raw = tokens["token_expiry"]
@@ -173,6 +172,9 @@ def _build_google_creds(tokens: dict) -> Credentials:
                 pass
         elif isinstance(raw, datetime):
             expiry = raw
+    # google-auth compares expiry with datetime.utcnow() (naive) — strip tzinfo
+    if expiry is not None and expiry.tzinfo is not None:
+        expiry = expiry.replace(tzinfo=None)
 
     return Credentials(
         token=tokens["access_token"],
