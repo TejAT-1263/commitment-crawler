@@ -575,11 +575,31 @@ async def slack_commands(request: Request):
         calendar_link = f"{settings.app_base_url}/connect-calendar?user={user_id}&org={team_id}&token={_cal_tok}"
         return {
             "response_type": "ephemeral",
-            "text": (
-                f"📅 *Connect your Google Calendar*\n"
-                f"Tap the link below to connect in 30 seconds — after that, every commitment you confirm will automatically block time on your calendar.\n\n"
-                f"<{calendar_link}|Connect Google Calendar →>"
-            ),
+            "text": "📅 Connect your Google Calendar",
+            "blocks": [
+                {
+                    "type": "section",
+                    "text": {
+                        "type": "mrkdwn",
+                        "text": (
+                            "📅 *Connect your Google Calendar*\n"
+                            "Takes 30 seconds — after that, every commitment you confirm will automatically block time on your calendar."
+                        ),
+                    },
+                },
+                {
+                    "type": "actions",
+                    "elements": [
+                        {
+                            "type": "button",
+                            "text": {"type": "plain_text", "text": "Connect Google Calendar →", "emoji": False},
+                            "url": calendar_link,
+                            "action_id": "open_calendar_connect",
+                            "style": "primary",
+                        }
+                    ],
+                },
+            ],
         }
 
     elif text in ("upgrade", "plans", "pricing"):
@@ -694,15 +714,18 @@ async def _handle_confirm(record_id: str, user_id: str, team_id: str, channel_id
     # Mutable context so _finish can fall back to DM after bot_token is known
     _ctx: dict = {"bot_token": ""}
 
-    async def _finish(text: str) -> None:
+    async def _finish(text: str, blocks: list | None = None) -> None:
         """Update the Slack message via response_url, or fall back to DM."""
         if response_url:
-            await _replace_ephemeral(response_url, text)
+            await _replace_ephemeral(response_url, text, blocks=blocks)
         elif _ctx.get("bot_token"):
             logfire.warn("response_url empty — falling back to DM", user=user_id, record=record_id)
             try:
                 _client = AsyncWebClient(token=_ctx["bot_token"])
-                await _client.chat_postMessage(channel=user_id, text=text)
+                kw: dict = {"channel": user_id, "text": text}
+                if blocks:
+                    kw["blocks"] = blocks
+                await _client.chat_postMessage(**kw)
             except Exception as _exc:
                 logfire.error("Fallback DM failed", user=user_id, error=str(_exc))
         else:
@@ -759,14 +782,34 @@ async def _handle_confirm(record_id: str, user_id: str, team_id: str, channel_id
             )
             return
 
-    # If calendar not connected, tell the user via the existing message
+    # If calendar not connected, tell the user via the existing message.
+    # Use Block Kit button with url — mrkdwn <URL|text> encodes & → &amp; and breaks the link.
     if not calendar_connected:
         _cal_tok = make_calendar_token(user_id, team_id)
         calendar_link = f"{settings.app_base_url}/connect-calendar?user={user_id}&org={team_id}&token={_cal_tok}"
         await _finish(
-            f"📅 *Connect your Google Calendar to block time automatically.*\n"
-            f"Your commitment is confirmed. Takes 30 seconds:\n\n"
-            f"<{calendar_link}|👉 Connect Google Calendar>"
+            "📅 Connect your Google Calendar to block time automatically. Takes 30 seconds.",
+            blocks=[
+                {
+                    "type": "section",
+                    "text": {
+                        "type": "mrkdwn",
+                        "text": "📅 *Connect your Google Calendar to block time automatically.*\nYour commitment is confirmed. Takes 30 seconds.",
+                    },
+                },
+                {
+                    "type": "actions",
+                    "elements": [
+                        {
+                            "type": "button",
+                            "text": {"type": "plain_text", "text": "👉 Connect Google Calendar", "emoji": True},
+                            "url": calendar_link,
+                            "action_id": "open_calendar_connect",
+                            "style": "primary",
+                        }
+                    ],
+                },
+            ],
         )
         print(f"[confirm] Sent calendar connect nudge to {user_id}")
         return
@@ -787,10 +830,31 @@ async def _handle_confirm(record_id: str, user_id: str, team_id: str, channel_id
         _cal_tok = make_calendar_token(user_id, team_id)
         _reconnect = f"{settings.app_base_url}/connect-calendar?user={user_id}&org={team_id}&token={_cal_tok}"
         await _finish(
-            "⚠️ *Couldn't create the calendar block.*\n"
-            "This usually means your Google Calendar connection needs to be refreshed.\n\n"
-            f"<{_reconnect}|Reconnect Google Calendar →>\n\n"
-            "_Your commitment is saved — you can confirm again once reconnected._"
+            "⚠️ Couldn't create the calendar block. Reconnect Google Calendar to fix this.",
+            blocks=[
+                {
+                    "type": "section",
+                    "text": {
+                        "type": "mrkdwn",
+                        "text": (
+                            "⚠️ *Couldn't create the calendar block.*\n"
+                            "This usually means your Google Calendar connection needs to be refreshed.\n\n"
+                            "_Your commitment is saved — you can confirm again once reconnected._"
+                        ),
+                    },
+                },
+                {
+                    "type": "actions",
+                    "elements": [
+                        {
+                            "type": "button",
+                            "text": {"type": "plain_text", "text": "Reconnect Google Calendar →", "emoji": False},
+                            "url": _reconnect,
+                            "action_id": "open_calendar_reconnect",
+                        }
+                    ],
+                },
+            ],
         )
 
 
@@ -858,22 +922,26 @@ async def _notify_plan_limit(org: dict, bot_token: str, limit_type: str, plan_cf
         print(f"[plan-limit] Failed to DM admin: {exc}")
 
 
-async def _replace_ephemeral(response_url: str, text: str) -> None:
+async def _replace_ephemeral(response_url: str, text: str, blocks: list | None = None) -> None:
     """
-    POST to Slack's response_url to replace the original ephemeral message
-    with a single confirmation line. This makes the popup disappear cleanly
-    after the user clicks a button rather than leaving stale buttons behind.
+    POST to Slack's response_url to replace the original ephemeral message.
+    Pass `blocks` to use Block Kit (e.g. for buttons with URL fields).
+    Without blocks, `text` is rendered as mrkdwn — but avoid putting URLs
+    with query params in mrkdwn <URL|text> links: Slack encodes & → &amp;
+    which breaks the URL when clicked. Use a Block Kit button with `url`
+    instead (the url field is never mrkdwn-escaped by Slack).
     """
     try:
         async with aiohttp.ClientSession() as session:
-            await session.post(
-                response_url,
-                json={
-                    "replace_original": True,
-                    "response_type": "ephemeral",
-                    "text": text,
-                    "blocks": [],   # clear original Block Kit blocks + buttons
-                },
-            )
+            payload: dict = {
+                "replace_original": True,
+                "response_type": "ephemeral",
+                "text": text,
+            }
+            if blocks is not None:
+                payload["blocks"] = blocks
+            else:
+                payload["blocks"] = []  # clear original Block Kit blocks + buttons
+            await session.post(response_url, json=payload)
     except Exception as exc:  # noqa: BLE001
         print(f"[interact] _replace_ephemeral failed: {exc}")
