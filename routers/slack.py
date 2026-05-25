@@ -685,7 +685,10 @@ async def _handle_confirm(record_id: str, user_id: str, team_id: str, channel_id
         org = await get_org_by_team_id(team_id)
         if not org:
             return
-        bot_token = org.get("bot_token", "")
+        bot_token = org.get("bot_token", "") or settings.slack_bot_token
+        if not bot_token:
+            print(f"[confirm] no bot_token for team={team_id} — skipping follow-up DM")
+            return
 
         # ── Step 3: Calendar as follow-up DM (never blocks confirmation) ───────
         plan_key = get_effective_plan(org)
