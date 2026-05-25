@@ -529,7 +529,7 @@ async def slack_commands(request: Request):
                 "text": "✅ Your Google Calendar is already connected! Every commitment you confirm automatically gets a calendar block.",
             }
         _cal_tok = make_calendar_token(user_id, team_id)
-        calendar_link = f"{settings.app_base_url}/connect-calendar?user={user_id}&org={team_id}&token={_cal_tok}"
+        calendar_link = f"{settings.app_base_url}/connect-calendar?token={_cal_tok}"
         return {
             "response_type": "ephemeral",
             "text": (
@@ -694,7 +694,7 @@ async def _handle_confirm(record_id: str, user_id: str, team_id: str, channel_id
         # Use Block Kit button — mrkdwn <URL|text> encodes & → &amp; and breaks the link.
         if not calendar_connected:
             _cal_tok = make_calendar_token(user_id, team_id)
-            calendar_link = f"{settings.app_base_url}/connect-calendar?user={user_id}&org={team_id}&token={_cal_tok}"
+            calendar_link = f"{settings.app_base_url}/connect-calendar?token={_cal_tok}"
             await _finish(
                 "📅 Connect your Google Calendar to block time automatically. Takes 30 seconds.",
                 blocks=[
@@ -733,7 +733,7 @@ async def _handle_confirm(record_id: str, user_id: str, team_id: str, channel_id
             await _finish("✅ Done — I've blocked time on your calendar.")
         else:
             _cal_tok = make_calendar_token(user_id, team_id)
-            _reconnect = f"{settings.app_base_url}/connect-calendar?user={user_id}&org={team_id}&token={_cal_tok}"
+            _reconnect = f"{settings.app_base_url}/connect-calendar?token={_cal_tok}"
             await _finish(
                 "⚠️ Couldn't create the calendar block. Reconnect Google Calendar to fix this.",
                 blocks=[

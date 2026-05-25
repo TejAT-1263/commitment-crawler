@@ -13,7 +13,7 @@ from fastapi import APIRouter, Request, HTTPException
 from fastapi.responses import HTMLResponse, RedirectResponse
 
 from config import settings
-from security import verify_calendar_token
+from security import verify_calendar_token, decode_calendar_token
 from db.client import (
     upsert_organization,
     get_org_by_team_id,
@@ -105,9 +105,10 @@ async def slack_oauth_callback(request: Request):
 # ── Employee Google Calendar connect ─────────────────────────────────────────
 
 @router.get("/connect-calendar", summary="Employee Google Calendar OAuth")
-async def connect_calendar(user: str, org: str, token: str = ""):
+async def connect_calendar(token: str, user: str = "", org: str = ""):
     """
     The employee clicks "Connect Google Calendar" in their onboarding DM.
+    URL format: /connect-calendar?token=TOKEN  (token encodes user+org+expiry)
 
     Flow:
       1. We build a unique entity_id for this user (slack_USERID_TEAMID)
@@ -118,8 +119,12 @@ async def connect_calendar(user: str, org: str, token: str = ""):
       6. We mark the user as calendar_connected=True in the DB
       7. Every future 👍 tap creates a calendar event on THEIR personal calendar
     """
-    if not user or not org:
-        raise HTTPException(status_code=400, detail="Missing user or org parameter")
+    # Decode user/org from token (new single-param URLs) or fall back to explicit params
+    decoded = decode_calendar_token(token)
+    if decoded:
+        user, org = decoded
+    elif not user or not org:
+        raise HTTPException(status_code=400, detail="Missing or invalid token")
 
     if not verify_calendar_token(token, user, org):
         raise HTTPException(status_code=403, detail="Invalid or expired calendar link. Please request a new one from Slack.")

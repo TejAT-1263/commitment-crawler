@@ -151,9 +151,7 @@ async def send_employee_intro_dm(
     """
     client = AsyncWebClient(token=bot_token)
     token = make_calendar_token(user_id, team_id)
-    calendar_link = (
-        f"{settings.app_base_url}/connect-calendar?user={user_id}&org={team_id}&token={token}"
-    )
+    calendar_link = f"{settings.app_base_url}/connect-calendar?token={token}"
     snippet = commitment_snippet[:120] + "…" if len(commitment_snippet) > 120 else commitment_snippet
 
     intro_text = (

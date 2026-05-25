@@ -102,3 +102,26 @@ def verify_calendar_token(token: str, user_id: str, team_id: str) -> bool:
         return hmac.compare_digest(_sign(expected_payload), t_sig)
     except Exception:
         return False
+
+
+def decode_calendar_token(token: str) -> tuple[str, str] | None:
+    """
+    Decode and verify a calendar token without knowing user_id/team_id upfront.
+    Returns (user_id, team_id) if valid and unexpired, else None.
+    Lets callers build URLs with only ?token= (no &user= &org= needed).
+    """
+    try:
+        padded = token + "=" * (-len(token) % 4)
+        raw = base64.urlsafe_b64decode(padded).decode()
+        parts = raw.split(_SEP)
+        if len(parts) != 4:
+            return None
+        t_user, t_team, t_exp, t_sig = parts
+        if int(t_exp) < int(time.time()):
+            return None
+        expected_payload = f"{t_user}{_SEP}{t_team}{_SEP}{t_exp}"
+        if not hmac.compare_digest(_sign(expected_payload), t_sig):
+            return None
+        return t_user, t_team
+    except Exception:
+        return None
