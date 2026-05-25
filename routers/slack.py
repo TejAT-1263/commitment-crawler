@@ -45,6 +45,7 @@ from db.client import (
     set_plan_notified_now,
     get_effective_plan,
     PLAN_CONFIG,
+    count_calendar_blocks_this_month,
 )
 from schemas.commitment import CommitmentRecord
 
@@ -674,38 +675,42 @@ async def _handle_confirm(record_id: str, user_id: str, team_id: str, channel_id
         plan_cfg = PLAN_CONFIG.get(plan_key, PLAN_CONFIG["sandbox"])
         dm = AsyncWebClient(token=bot_token)
 
+        _FREE_CALENDAR_BLOCKS = 10
         if not plan_cfg["calendar_blocking"]:
-            upgrade_url = f"{settings.app_base_url}/app"
-            await dm.chat_postMessage(
-                channel=user_id,
-                text="Upgrade your plan to unlock automatic calendar blocking.",
-                blocks=[
-                    {
-                        "type": "section",
-                        "text": {
-                            "type": "mrkdwn",
-                            "text": (
-                                f"📅 *Calendar blocking is a paid feature.*\n"
-                                f"Your commitment _{task}_ is saved — upgrade to Professional "
-                                f"and I'll automatically block focus time on your calendar every time you confirm."
-                            ),
+            blocks_used = await count_calendar_blocks_this_month(user_id, org["id"])
+            if blocks_used >= _FREE_CALENDAR_BLOCKS:
+                upgrade_url = f"{settings.app_base_url}/app"
+                await dm.chat_postMessage(
+                    channel=user_id,
+                    text=f"You've used all {_FREE_CALENDAR_BLOCKS} free calendar blocks this month.",
+                    blocks=[
+                        {
+                            "type": "section",
+                            "text": {
+                                "type": "mrkdwn",
+                                "text": (
+                                    f"📅 *You've used all {_FREE_CALENDAR_BLOCKS} free calendar blocks for this month.*\n"
+                                    f"Your commitment _{task}_ is saved — upgrade to Professional "
+                                    f"to keep blocking time automatically every month."
+                                ),
+                            },
                         },
-                    },
-                    {
-                        "type": "actions",
-                        "elements": [
-                            {
-                                "type": "button",
-                                "text": {"type": "plain_text", "text": "Upgrade plan →", "emoji": False},
-                                "url": upgrade_url,
-                                "action_id": "open_upgrade",
-                                "style": "primary",
-                            }
-                        ],
-                    },
-                ],
-            )
-            return
+                        {
+                            "type": "actions",
+                            "elements": [
+                                {
+                                    "type": "button",
+                                    "text": {"type": "plain_text", "text": "Upgrade plan →", "emoji": False},
+                                    "url": upgrade_url,
+                                    "action_id": "open_upgrade",
+                                    "style": "primary",
+                                }
+                            ],
+                        },
+                    ],
+                )
+                return
+            # Under free limit — fall through to calendar blocking below
 
         user = await get_user(user_id, org["id"])
         calendar_connected = user.get("calendar_connected") if user else False

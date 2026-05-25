@@ -472,6 +472,28 @@ async def save_integrity_score(
         return False
 
 
+async def count_calendar_blocks_this_month(user_id: str, org_id: str) -> int:
+    """Count calendar-blocked commitments for a user in the current calendar month."""
+    from datetime import datetime, timezone
+    client = _get_client()
+    try:
+        now = datetime.now(timezone.utc)
+        month_start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0).isoformat()
+        res = (
+            client.table("commitments")
+            .select("id", count="exact")
+            .eq("user_id", user_id)
+            .eq("org_id", org_id)
+            .not_.is_("calendar_event_id", "null")
+            .gte("created_at", month_start)
+            .execute()
+        )
+        return res.count or 0
+    except Exception as exc:
+        print(f"[db] count_calendar_blocks_this_month FAILED user={user_id}: {exc}")
+        return 0
+
+
 async def delete_user_commitments(user_id: str, org_id: str) -> int:
     """Delete all commitment records for a user within an org. Returns count deleted."""
     client = _get_client()
