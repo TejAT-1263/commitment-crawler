@@ -291,17 +291,22 @@ async def schedule_commitment_block(
         client = _get_client()
         # Composio SDK is synchronous and blocks for 3–15 seconds.
         # Run it in the thread pool so the event loop stays responsive.
+        # Wrap with wait_for so a stalled Composio connection doesn't leave
+        # the spinner showing forever — 30s is generous; normal calls take 3–8s.
         loop = asyncio.get_running_loop()
         _eid = entity_id  # capture for lambda
         _ea  = event_args
         with logfire.span("create_calendar_event", record_id=record_id, user=user_id):
-            result = await loop.run_in_executor(
-                None,
-                lambda: client.tools.execute(
-                    GCAL_CREATE_EVENT,
-                    arguments=_ea,
-                    user_id=_eid,
+            result = await asyncio.wait_for(
+                loop.run_in_executor(
+                    None,
+                    lambda: client.tools.execute(
+                        GCAL_CREATE_EVENT,
+                        arguments=_ea,
+                        user_id=_eid,
+                    ),
                 ),
+                timeout=30.0,
             )
 
         outer = result if isinstance(result, dict) else (result.data if hasattr(result, "data") else {})
