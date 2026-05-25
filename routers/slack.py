@@ -674,6 +674,14 @@ async def _handle_confirm(record_id: str, user_id: str, team_id: str, channel_id
         user = await get_user(user_id, org["id"])
         calendar_connected = user.get("calendar_connected") if user else False
 
+        # Even if the flag says connected, verify tokens actually exist in DB.
+        # Users previously connected via Composio have the flag set but no
+        # Google tokens — treat them as disconnected so they get the connect prompt.
+        if calendar_connected:
+            from db.client import get_google_tokens as _get_tokens
+            if not await _get_tokens(user_id):
+                calendar_connected = False
+
         record = await get_commitment(record_id)
         if record and getattr(record, "is_meeting", False) and record.deadline:
             from services.calendar import _get_user_timezone
