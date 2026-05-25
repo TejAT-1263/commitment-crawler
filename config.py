@@ -20,12 +20,13 @@ def _certifi_ssl_context(*args, **kwargs):
 
 ssl.create_default_context = _certifi_ssl_context
 
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from functools import lru_cache
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8")
+    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
     # ── Slack ──────────────────────────────────────────────────────────────────
     slack_bot_token: str = ""          # Default/dev token (single-workspace mode)
@@ -84,6 +85,13 @@ class Settings(BaseSettings):
     app_env: str = "development"
     app_base_url: str = "http://localhost:8000"
     dashboard_token: str = "change-me-in-production"   # Simple token for dashboard access
+
+    @field_validator("app_base_url")
+    @classmethod
+    def _ensure_scheme(cls, v: str) -> str:
+        if v and not v.startswith(("http://", "https://")):
+            return f"https://{v}"
+        return v
 
     @property
     def is_production(self) -> bool:
