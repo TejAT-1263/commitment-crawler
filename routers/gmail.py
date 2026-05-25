@@ -20,7 +20,6 @@ User flow:
   3. We store the refresh token in gmail_tokens table
   4. Scheduler polls every 15 min for new emails from that account
 """
-import asyncio
 import base64
 import email as email_lib
 import logfire
@@ -30,7 +29,7 @@ from fastapi.responses import RedirectResponse, HTMLResponse
 from datetime import datetime, timezone
 
 from config import settings
-from security import make_calendar_token, verify_calendar_token, make_oauth_state, verify_oauth_state
+from security import make_calendar_token, verify_calendar_token
 from db.client import (
     get_org_by_team_id,
     get_org_by_id,
@@ -38,7 +37,6 @@ from db.client import (
     save_gmail_token,
     get_all_gmail_tokens,
     update_gmail_history_id,
-    invalidate_gmail_token,
     insert_commitment,
 )
 from services.extractor import extract_commitment
@@ -66,7 +64,7 @@ async def connect_gmail(user: str, org: str, token: str = ""):
 
     redirect_uri = f"{settings.app_base_url}/connect-gmail/callback"
     scope = "https://www.googleapis.com/auth/gmail.readonly"
-    state = make_oauth_state(user, org)  # HMAC-signed, prevents OAuth state forgery
+    state = f"{user}|{org}"   # passed through OAuth to identify the user on callback
 
     auth_url = (
         f"https://accounts.google.com/o/oauth2/v2/auth"
@@ -90,12 +88,11 @@ async def connect_gmail_callback(code: str = "", state: str = "", error: str = "
     if error:
         raise HTTPException(status_code=400, detail=f"Gmail OAuth error: {error}")
 
-    # Parse and verify the signed state to recover user_id and team_id.
-    # verify_oauth_state checks HMAC signature + expiry — rejects forged callbacks.
-    result = verify_oauth_state(state)
-    if result is None:
-        raise HTTPException(status_code=400, detail="Invalid or expired OAuth state — please try connecting again.")
-    user_id, team_id = result
+    # Parse state to recover user_id and team_id
+    try:
+        user_id, team_id = state.split("|", 1)
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Invalid state parameter")
 
     redirect_uri = f"{settings.app_base_url}/connect-gmail/callback"
 
@@ -145,27 +142,16 @@ async def connect_gmail_callback(code: str = "", state: str = "", error: str = "
 async def poll_all_gmail_accounts() -> None:
     """
     Fetches all stored Gmail tokens and checks for new emails on each.
-    All accounts are polled concurrently — sequential polling with 100 accounts
-    would easily exceed the 15-minute window.
     Called by the APScheduler job in services/scheduler.py.
     """
     tokens = await get_all_gmail_tokens()
     logfire.info("Gmail poll started", accounts=len(tokens))
 
-    if not tokens:
-        return
-
-    results = await asyncio.gather(
-        *[_poll_single_account(token_record) for token_record in tokens],
-        return_exceptions=True,
-    )
-    for token_record, result in zip(tokens, results):
-        if isinstance(result, Exception):
-            logfire.error(
-                "Gmail poll failed for account",
-                token_id=token_record["id"],
-                error=str(result),
-            )
+    for token_record in tokens:
+        try:
+            await _poll_single_account(token_record)
+        except Exception as exc:  # noqa: BLE001
+            logfire.error("Gmail poll failed for account", token_id=token_record["id"], error=str(exc))
 
 
 async def _poll_single_account(token_record: dict) -> None:
@@ -282,11 +268,7 @@ async def _process_gmail_message(
 # ── Token refresh ──────────────────────────────────────────────────────────────
 
 async def _refresh_access_token(token_record: dict) -> str | None:
-    """
-    Refresh the Google access token using the stored refresh token.
-    If Google returns invalid_grant, the user has revoked access — mark the
-    token invalid so we stop retrying and notify via Slack DM.
-    """
+    """Refresh the Google access token using the stored refresh token."""
     async with httpx.AsyncClient() as client:
         resp = await client.post(
             GOOGLE_TOKEN_URL,
@@ -299,46 +281,7 @@ async def _refresh_access_token(token_record: dict) -> str | None:
         )
     data = resp.json()
     if "access_token" not in data:
-        error_code = data.get("error", "")
-        logfire.error(
-            "Gmail token refresh failed",
-            token_id=token_record["id"],
-            error=error_code,
-        )
-        if error_code in ("invalid_grant", "token_revoked"):
-            # User revoked access or token expired — stop polling this account
-            await invalidate_gmail_token(token_record["id"])
-            logfire.warn(
-                "Gmail token invalidated (revoked/expired)",
-                token_id=token_record["id"],
-            )
-            # DM the user so they know and can reconnect
-            slack_user_id = token_record.get("slack_user_id", "")
-            org_id_str = token_record.get("org_id")
-            if slack_user_id and org_id_str:
-                try:
-                    org = await get_org_by_id(str(org_id_str))
-                    bot_token = org.get("bot_token", "") if org else ""
-                    if bot_token:
-                        from slack_sdk.web.async_client import AsyncWebClient
-                        from security import make_calendar_token
-                        from config import settings as _cfg
-                        slack_client = AsyncWebClient(token=bot_token)
-                        _tok = make_calendar_token(slack_user_id, str(org.get("slack_team_id", "")))
-                        reconnect_url = (
-                            f"{_cfg.app_base_url}/connect-gmail"
-                            f"?user={slack_user_id}&org={org.get('slack_team_id', '')}&token={_tok}"
-                        )
-                        await slack_client.chat_postMessage(
-                            channel=slack_user_id,
-                            text=(
-                                "⚠️ *Your Gmail connection has expired or been revoked.*\n\n"
-                                "Commitment Crawler can no longer scan your sent emails. "
-                                f"<{reconnect_url}|Reconnect Gmail →>"
-                            ),
-                        )
-                except Exception as _exc:
-                    logfire.error("Failed to DM user about Gmail revocation", error=str(_exc))
+        logfire.error("Gmail token refresh failed", token_id=token_record["id"])
         return None
     return data["access_token"]
 

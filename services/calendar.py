@@ -4,10 +4,6 @@ services/calendar.py — Google Calendar integration via Composio.
 Composio handles OAuth for us. The user connects their Google account once at
 setup via: /connect-calendar route.
 After that, every call uses their stored entity credentials.
-
-The Composio SDK is synchronous and can block for 3–15 seconds. Every call is
-wrapped in asyncio.run_in_executor so it runs in the thread pool rather than
-stalling the async event loop.
 """
 import asyncio
 import logfire
@@ -26,12 +22,6 @@ from db.client import update_commitment_status, get_commitment
 from schemas.commitment import CommitmentRecord, UrgencyTier
 
 GCAL_CREATE_EVENT = "GOOGLECALENDAR_CREATE_EVENT"
-
-# ── Slack workspace member cache (keyed by bot_token, 5-min TTL) ─────────────
-# Avoids calling users_list() on every single commitment extraction.
-_members_cache: dict[str, tuple[float, list]] = {}
-_MEMBERS_CACHE_TTL = 300  # 5 minutes
-_MAX_CACHE_ENTRIES = 50   # cap memory: 50 workspaces × ~20KB each = ~1MB max
 
 
 def _get_client():
@@ -97,49 +87,19 @@ async def _get_user_timezone(user_id: str, bot_token: str) -> str:
     return "UTC"
 
 
-async def _get_cached_members(bot_token: str) -> list:
-    """
-    Return workspace members list, using a per-workspace 5-minute cache.
-    Avoids making one users_list() call per commitment under load.
-    """
-    import time as _time
-    now = _time.time()
-    cached = _members_cache.get(bot_token)
-    if cached:
-        ts, members = cached
-        if now - ts < _MEMBERS_CACHE_TTL:
-            return members
-
-    try:
-        from slack_sdk.web.async_client import AsyncWebClient
-        client = AsyncWebClient(token=bot_token)
-        resp = await client.users_list()
-        members = resp.get("members", [])
-
-        # Evict oldest entry if cache is full
-        if len(_members_cache) >= _MAX_CACHE_ENTRIES:
-            oldest_key = min(_members_cache, key=lambda k: _members_cache[k][0])
-            del _members_cache[oldest_key]
-
-        _members_cache[bot_token] = (now, members)
-        return members
-    except Exception as exc:
-        print(f"[calendar] users_list fetch failed: {exc}")
-        return []
-
-
 async def _resolve_recipient_email(recipient_identity: str, bot_token: str) -> Optional[str]:
     """
     Try to find the recipient's email by matching their name against Slack members.
-    Uses a 5-minute per-workspace cache to avoid hammering Slack rate limits.
     Returns email string if found, None otherwise.
     """
     if not recipient_identity or not bot_token:
         return None
     try:
-        members = await _get_cached_members(bot_token)
+        from slack_sdk.web.async_client import AsyncWebClient
+        client = AsyncWebClient(token=bot_token)
+        resp = await client.users_list()
         name_lower = recipient_identity.lower().strip()
-        for member in members:
+        for member in resp.get("members", []):
             if member.get("deleted") or member.get("is_bot"):
                 continue
             profile = member.get("profile", {})
@@ -232,16 +192,6 @@ async def schedule_commitment_block(
     Creates a Google Calendar event for the confirmed commitment.
     For meetings, adds a Google Meet link and invites the recipient.
     """
-    # Guard: never create events on the "default" entity — that would silently
-    # write to the wrong (or no) calendar. The caller should ensure calendar is connected.
-    if not entity_id or entity_id == "default":
-        logfire.error(
-            "schedule_commitment_block called with no entity_id — calendar not connected",
-            record_id=record_id,
-            user=user_id,
-        )
-        return None
-
     record = await get_commitment(record_id)
     if not record:
         logfire.error("schedule_commitment_block: record not found", record_id=record_id)
@@ -289,28 +239,15 @@ async def schedule_commitment_block(
 
     try:
         client = _get_client()
-        # Composio SDK is synchronous and blocks for 3–15 seconds.
-        # Run it in the thread pool so the event loop stays responsive.
-        # Wrap with wait_for so a stalled Composio connection doesn't leave
-        # the spinner showing forever — 30s is generous; normal calls take 3–8s.
-        loop = asyncio.get_running_loop()
-        _eid = entity_id  # capture for lambda
-        _ea  = event_args
         with logfire.span("create_calendar_event", record_id=record_id, user=user_id):
-            result = await asyncio.wait_for(
-                loop.run_in_executor(
-                    None,
-                    lambda: client.tools.execute(
-                        GCAL_CREATE_EVENT,
-                        arguments=_ea,
-                        user_id=_eid,
-                    ),
-                ),
-                timeout=30.0,
+            result = client.tools.execute(
+                GCAL_CREATE_EVENT,
+                arguments=event_args,
+                user_id=entity_id,
+                dangerously_skip_version_check=True,
             )
 
         outer = result if isinstance(result, dict) else (result.data if hasattr(result, "data") else {})
-        successful = outer.get("successful", True)  # default True for older SDK versions
         response_data = outer.get("data", {}).get("response_data", {})
         event_id = response_data.get("id") or outer.get("data", {}).get("id")
 
@@ -318,29 +255,9 @@ async def schedule_commitment_block(
             await update_commitment_status(record_id=record_id, calendar_event_id=event_id)
             print(f"[calendar] event created event_id={event_id}")
             logfire.info("Calendar block created", event_id=event_id, record_id=record_id)
-            return event_id
-
-        # No event_id — surface actual error so the user sees something useful
-        composio_error = (
-            outer.get("error")
-            or outer.get("message")
-            or (response_data or {}).get("error", {}).get("message", "")
-            or ""
-        )
-        if not successful:
-            print(
-                f"[calendar] Composio returned successful=false "
-                f"error={composio_error!r} raw={str(outer)[:300]}"
-            )
-            logfire.error(
-                "Composio calendar call failed",
-                record_id=record_id,
-                composio_error=composio_error,
-                successful=successful,
-            )
         else:
-            print(f"[calendar] could not extract event_id from Composio response: {str(outer)[:300]}")
-        return None
+            print(f"[calendar] could not extract event_id — successful={outer.get('successful')}")
+        return event_id
 
     except Exception as exc:  # noqa: BLE001
         print(f"[calendar] schedule_commitment_block FAILED: {type(exc).__name__}: {exc}")
@@ -372,20 +289,19 @@ async def reschedule_to_tomorrow(
 
     try:
         client = _get_client()
-        loop = asyncio.get_running_loop()
-        _eid  = entity_id
-        _args = {
-            "summary":                event_title,
-            "description":            description,
-            "start_datetime":         start_time.strftime("%Y-%m-%dT%H:%M:%S"),
-            "timezone":               user_tz,
-            "event_duration_hour":    duration // 60,
-            "event_duration_minutes": duration % 60,
-            "create_meeting_room":    False,
-        }
-        result = await loop.run_in_executor(
-            None,
-            lambda: client.tools.execute(GCAL_CREATE_EVENT, arguments=_args, user_id=_eid),
+        result = client.tools.execute(
+            GCAL_CREATE_EVENT,
+            arguments={
+                "summary":                event_title,
+                "description":            description,
+                "start_datetime":         start_time.strftime("%Y-%m-%dT%H:%M:%S"),
+                "timezone":               user_tz,
+                "event_duration_hour":    duration // 60,
+                "event_duration_minutes": duration % 60,
+                "create_meeting_room":    False,
+            },
+            user_id=entity_id,
+            dangerously_skip_version_check=True,
         )
         outer = result if isinstance(result, dict) else (result.data if hasattr(result, "data") else {})
         event_id = outer.get("data", {}).get("response_data", {}).get("id") or outer.get("data", {}).get("id")

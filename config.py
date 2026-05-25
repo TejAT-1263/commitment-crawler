@@ -66,12 +66,6 @@ class Settings(BaseSettings):
     jwt_algorithm: str = "HS256"
     jwt_expiry_days: int = 30
 
-    # ── Calendar / OAuth URL tokens ────────────────────────────────────────────
-    # Separate from jwt_secret so a JWT compromise doesn't also expose calendar links.
-    # Generate with: python -c "import secrets; print(secrets.token_hex(32))"
-    # Falls back to jwt_secret for backwards compatibility if not set.
-    calendar_token_secret: str = ""
-
     # ── Razorpay ───────────────────────────────────────────────────────────────
     razorpay_key_id: str = ""          # rzp_live_xxx  (safe for frontend)
     razorpay_key_secret: str = ""      # private — never expose to frontend
