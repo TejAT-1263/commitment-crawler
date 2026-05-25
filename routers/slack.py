@@ -473,18 +473,35 @@ async def slack_commands(request: Request):
     org_id = org["id"]
 
     if text in ("status", "open", ""):
-        commitments = await get_open_commitments_for_user(user_id, org_id)
-        if not commitments:
-            return {"text": "✅ You have no open commitments right now. Clean slate!"}
+        _FREE_CALENDAR_BLOCKS = 10
+        plan_key = get_effective_plan(org)
+        plan_cfg = PLAN_CONFIG.get(plan_key, PLAN_CONFIG["sandbox"])
 
-        lines = "\n".join(
-            f"• *{c.task_summary}* — {c.urgency_classification.value} urgency"
-            + (f", due {c.deadline.strftime('%b %d')}" if c.deadline else "")
-            for c in commitments[:10]
-        )
+        commitments = await get_open_commitments_for_user(user_id, org_id)
+
+        if not commitments:
+            lines_text = "✅ You have no open commitments right now. Clean slate!"
+        else:
+            lines = "\n".join(
+                f"• *{c.task_summary}* — {c.urgency_classification.value} urgency"
+                + (f", due {c.deadline.strftime('%b %d')}" if c.deadline else "")
+                for c in commitments[:10]
+            )
+            lines_text = f"📋 *Your open commitments ({len(commitments)}):*\n{lines}"
+
+        if not plan_cfg["calendar_blocking"]:
+            blocks_used = await count_calendar_blocks_this_month(user_id, org_id)
+            remaining = _FREE_CALENDAR_BLOCKS - blocks_used
+            if remaining > 0:
+                usage_line = f"\n\n📅 *Calendar blocks:* {blocks_used}/{_FREE_CALENDAR_BLOCKS} used this month ({remaining} remaining)"
+            else:
+                upgrade_url = f"{settings.app_base_url}/app"
+                usage_line = f"\n\n📅 *Calendar blocks:* {_FREE_CALENDAR_BLOCKS}/{_FREE_CALENDAR_BLOCKS} used — <{upgrade_url}|upgrade to get unlimited>"
+            lines_text += usage_line
+
         return {
             "response_type": "ephemeral",
-            "text": f"📋 *Your open commitments ({len(commitments)}):*\n{lines}",
+            "text": lines_text,
         }
 
     elif text in ("week", "score", "stats"):
