@@ -214,19 +214,44 @@ async def insert_commitment(record: CommitmentRecord) -> Optional[str]:
     print(f"[db] inserting commitment: user={data.get('user_id')} task={data.get('task_summary')!r} org={data.get('org_id')}")
 
     try:
-        # Upsert on (message_ts, user_id) — if the user edits a message, update
-        # extraction fields only; confirmed/completed/calendar_event_id are untouched
         response = (
             client.table("commitments")
-            .upsert(data, on_conflict="message_ts,user_id", ignoreDuplicates=False)
+            .insert(data)
             .execute()
         )
-        return response.data[0]["id"] if response.data else None
+        if response.data:
+            return response.data[0]["id"]
+        # Insert returned no data — do a lookup (shouldn't normally happen)
+        existing = (
+            client.table("commitments")
+            .select("id")
+            .eq("message_ts", data.get("message_ts", ""))
+            .eq("user_id", data.get("user_id", ""))
+            .limit(1)
+            .execute()
+        )
+        return existing.data[0]["id"] if existing.data else None
     except Exception as exc:  # noqa: BLE001
         err = str(exc)
         if "duplicate" in err.lower() or "unique" in err.lower() or "23505" in err:
+            # Duplicate (Slack retry or message edit) — return existing record id
+            try:
+                existing = (
+                    client.table("commitments")
+                    .select("id")
+                    .eq("message_ts", data.get("message_ts", ""))
+                    .eq("user_id", data.get("user_id", ""))
+                    .limit(1)
+                    .execute()
+                )
+                if existing.data:
+                    print(f"[db] duplicate insert — returning existing id={existing.data[0]['id']}")
+                    return existing.data[0]["id"]
+            except Exception as lookup_exc:
+                print(f"[db] duplicate lookup failed: {lookup_exc}")
             return None
         print(f"[db] INSERT FAILED: {exc}")
+        logfire.error("insert_commitment failed", error=str(exc))
         return None
 
 

@@ -629,97 +629,145 @@ async def _handle_confirm(record_id: str, user_id: str, team_id: str, channel_id
     # Mutable context so _finish can fall back to DM after bot_token is known
     _ctx: dict = {"bot_token": ""}
 
-    async def _finish(text: str) -> None:
+    async def _finish(text: str, blocks: list | None = None) -> None:
         """Update the Slack message via response_url, or fall back to DM."""
         if response_url:
-            await _replace_ephemeral(response_url, text)
+            await _replace_ephemeral(response_url, text, blocks=blocks)
         elif _ctx.get("bot_token"):
             logfire.warn("response_url empty — falling back to DM", user=user_id, record=record_id)
             try:
                 _client = AsyncWebClient(token=_ctx["bot_token"])
-                await _client.chat_postMessage(channel=user_id, text=text)
+                kw: dict = {"channel": user_id, "text": text}
+                if blocks:
+                    kw["blocks"] = blocks
+                await _client.chat_postMessage(**kw)
             except Exception as _exc:
                 logfire.error("Fallback DM failed", user=user_id, error=str(_exc))
         else:
             logfire.warn("response_url empty and no bot_token — could not notify user", user=user_id, record=record_id)
 
-    # Idempotency guard — if already confirmed+blocked (double-tap / retry),
-    # report success immediately without touching the calendar API again.
+    # Idempotency guard — if already confirmed+blocked, skip.
     existing = await get_commitment(record_id)
     if existing and getattr(existing, "confirmed", False) and getattr(existing, "calendar_event_id", None):
         await _finish("✅ Already blocked — your calendar is up to date.")
         return
 
-    # Replace buttons with loading state immediately — this is the first network
-    # call so it fires within milliseconds of the 200 OK response.
     await _finish("⏳ *Blocking your calendar…*")
 
-    await update_commitment_status(record_id=record_id, confirmed=True)
-    org = await get_org_by_team_id(team_id)
-    if not org:
-        await _finish("❌ Something went wrong — couldn't find your workspace.")
-        return
-
-    # Make bot_token available to _finish for DM fallback
-    _ctx["bot_token"] = org.get("bot_token", "")
-
-    # Calendar blocking is a paid feature — re-evaluate effective plan here
-    plan_key = get_effective_plan(org)
-    plan_cfg = PLAN_CONFIG.get(plan_key, PLAN_CONFIG["sandbox"])
-    if not plan_cfg["calendar_blocking"]:
-        return  # sandbox: confirm_commitment_free is used instead; nothing to do here
-
-    user = await get_user(user_id, org["id"])
-    calendar_connected = user.get("calendar_connected") if user else False
-    entity_id = user.get("composio_entity_id", "default") if user else "default"
-
-    # For meetings, refuse to create a calendar block in the past.
-    # Deadlines are stored as "local wall-clock time tagged as UTC" by the
-    # extractor (it has no timezone info). Compare as naive local times so
-    # "9 AM IST" stored as 09:00 UTC is correctly detected as past when the
-    # user's local clock reads 10:42 AM.
-    record = await get_commitment(record_id)
-    if record and getattr(record, "is_meeting", False) and record.deadline:
-        from services.calendar import _get_user_timezone
-        from zoneinfo import ZoneInfo
-        user_tz_str = await _get_user_timezone(user_id, org.get("bot_token", ""))
-        user_tz = ZoneInfo(user_tz_str)
-        deadline_naive = record.deadline.replace(tzinfo=None)   # strip wrong UTC tag
-        now_local_naive = datetime.now(user_tz).replace(tzinfo=None)
-        if deadline_naive < now_local_naive:
-            await _finish(
-                "⏰ This meeting was scheduled for a time that's already passed — "
-                "I've logged it but haven't blocked your calendar. "
-                "If it's been rescheduled, just share the new time in Slack and I'll pick it up."
-            )
+    # Wrap everything after the spinner so any exception resolves it
+    # instead of leaving the spinner showing forever.
+    try:
+        await update_commitment_status(record_id=record_id, confirmed=True)
+        org = await get_org_by_team_id(team_id)
+        if not org:
+            await _finish("❌ Something went wrong — couldn't find your workspace.")
             return
 
-    # If calendar not connected, tell the user via the existing message
-    if not calendar_connected:
-        _cal_tok = make_calendar_token(user_id, team_id)
-        calendar_link = f"{settings.app_base_url}/connect-calendar?user={user_id}&org={team_id}&token={_cal_tok}"
-        await _finish(
-            f"📅 *Connect your Google Calendar to block time automatically.*\n"
-            f"Your commitment is confirmed. Takes 30 seconds:\n\n"
-            f"<{calendar_link}|👉 Connect Google Calendar>"
-        )
-        print(f"[confirm] Sent calendar connect nudge to {user_id}")
-        return
+        _ctx["bot_token"] = org.get("bot_token", "")
 
-    event_id = await schedule_commitment_block(
-        record_id=record_id,
-        user_id=user_id,
-        entity_id=entity_id,
-        bot_token=org.get("bot_token", ""),
-    )
+        plan_key = get_effective_plan(org)
+        plan_cfg = PLAN_CONFIG.get(plan_key, PLAN_CONFIG["sandbox"])
+        if not plan_cfg["calendar_blocking"]:
+            await _finish("✅ Commitment confirmed! Upgrade to a paid plan to auto-block your calendar.")
+            return
 
-    if event_id:
-        await _finish("✅ Done — I've blocked time on your calendar.")
-    else:
-        await _finish(
-            "❌ Couldn't block your calendar — something went wrong with the calendar API. "
-            "Please try reconnecting your Google Calendar and confirm again."
+        user = await get_user(user_id, org["id"])
+        calendar_connected = user.get("calendar_connected") if user else False
+        entity_id = user.get("composio_entity_id", "default") if user else "default"
+
+        record = await get_commitment(record_id)
+        if record and getattr(record, "is_meeting", False) and record.deadline:
+            from services.calendar import _get_user_timezone
+            from zoneinfo import ZoneInfo
+            user_tz_str = await _get_user_timezone(user_id, org.get("bot_token", ""))
+            user_tz = ZoneInfo(user_tz_str)
+            deadline_naive = record.deadline.replace(tzinfo=None)
+            now_local_naive = datetime.now(user_tz).replace(tzinfo=None)
+            if deadline_naive < now_local_naive:
+                await _finish(
+                    "⏰ This meeting was scheduled for a time that's already passed — "
+                    "I've logged it but haven't blocked your calendar. "
+                    "If it's been rescheduled, just share the new time in Slack and I'll pick it up."
+                )
+                return
+
+        # Use Block Kit button — mrkdwn <URL|text> encodes & → &amp; and breaks the link.
+        if not calendar_connected:
+            _cal_tok = make_calendar_token(user_id, team_id)
+            calendar_link = f"{settings.app_base_url}/connect-calendar?user={user_id}&org={team_id}&token={_cal_tok}"
+            await _finish(
+                "📅 Connect your Google Calendar to block time automatically. Takes 30 seconds.",
+                blocks=[
+                    {
+                        "type": "section",
+                        "text": {
+                            "type": "mrkdwn",
+                            "text": "📅 *Connect your Google Calendar to block time automatically.*\nYour commitment is confirmed. Takes 30 seconds.",
+                        },
+                    },
+                    {
+                        "type": "actions",
+                        "elements": [
+                            {
+                                "type": "button",
+                                "text": {"type": "plain_text", "text": "👉 Connect Google Calendar", "emoji": True},
+                                "url": calendar_link,
+                                "action_id": "open_calendar_connect",
+                                "style": "primary",
+                            }
+                        ],
+                    },
+                ],
+            )
+            print(f"[confirm] Sent calendar connect nudge to {user_id}")
+            return
+
+        event_id = await schedule_commitment_block(
+            record_id=record_id,
+            user_id=user_id,
+            entity_id=entity_id,
+            bot_token=org.get("bot_token", ""),
         )
+
+        if event_id:
+            await _finish("✅ Done — I've blocked time on your calendar.")
+        else:
+            _cal_tok = make_calendar_token(user_id, team_id)
+            _reconnect = f"{settings.app_base_url}/connect-calendar?user={user_id}&org={team_id}&token={_cal_tok}"
+            await _finish(
+                "⚠️ Couldn't create the calendar block. Reconnect Google Calendar to fix this.",
+                blocks=[
+                    {
+                        "type": "section",
+                        "text": {
+                            "type": "mrkdwn",
+                            "text": (
+                                "⚠️ *Couldn't create the calendar block.*\n"
+                                "This usually means your Google Calendar connection needs to be refreshed.\n\n"
+                                "_Your commitment is saved — you can confirm again once reconnected._"
+                            ),
+                        },
+                    },
+                    {
+                        "type": "actions",
+                        "elements": [
+                            {
+                                "type": "button",
+                                "text": {"type": "plain_text", "text": "Reconnect Google Calendar →", "emoji": False},
+                                "url": _reconnect,
+                                "action_id": "open_calendar_reconnect",
+                            }
+                        ],
+                    },
+                ],
+            )
+
+    except Exception as exc:
+        import traceback
+        print(f"[confirm] UNCAUGHT ERROR: {exc}")
+        traceback.print_exc()
+        logfire.error("_handle_confirm unhandled error", user=user_id, record=record_id, error=str(exc))
+        await _finish("❌ Something went wrong. Your commitment is saved — try again in a moment.")
 
 
 async def _handle_delay(record_id: str, user_id: str, team_id: str) -> None:
@@ -786,22 +834,25 @@ async def _notify_plan_limit(org: dict, bot_token: str, limit_type: str, plan_cf
         print(f"[plan-limit] Failed to DM admin: {exc}")
 
 
-async def _replace_ephemeral(response_url: str, text: str) -> None:
+async def _replace_ephemeral(response_url: str, text: str, blocks: list | None = None) -> None:
     """
-    POST to Slack's response_url to replace the original ephemeral message
-    with a single confirmation line. This makes the popup disappear cleanly
-    after the user clicks a button rather than leaving stale buttons behind.
+    POST to Slack's response_url to replace the original ephemeral message.
+    Pass blocks to use Block Kit (e.g. for buttons with URL fields).
+    Without blocks, text is rendered as mrkdwn — avoid putting URLs with query
+    params in mrkdwn <URL|text> links: Slack encodes & → &amp; which breaks the
+    URL when clicked. Use a Block Kit button with `url` instead.
     """
     try:
         async with aiohttp.ClientSession() as session:
-            await session.post(
-                response_url,
-                json={
-                    "replace_original": True,
-                    "response_type": "ephemeral",
-                    "text": text,
-                    "blocks": [],   # clear original Block Kit blocks + buttons
-                },
-            )
+            payload: dict = {
+                "replace_original": True,
+                "response_type": "ephemeral",
+                "text": text,
+            }
+            if blocks is not None:
+                payload["blocks"] = blocks
+            else:
+                payload["blocks"] = []  # clear original Block Kit blocks + buttons
+            await session.post(response_url, json=payload)
     except Exception as exc:  # noqa: BLE001
         print(f"[interact] _replace_ephemeral failed: {exc}")
