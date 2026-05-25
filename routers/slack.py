@@ -657,9 +657,12 @@ def _friendly_deadline(deadline) -> str:
 
 
 async def _handle_confirm(record_id: str, user_id: str, team_id: str, channel_id: str = "", response_url: str = "") -> None:
-    from services.calendar import schedule_commitment_block
-
     print(f"[confirm] START record={record_id} user={user_id} team={team_id}")
+    try:
+        from services.calendar import schedule_commitment_block
+    except Exception as _imp_exc:
+        print(f"[confirm] IMPORT ERROR: {_imp_exc}")
+        return
 
     try:
         record = await get_commitment(record_id)

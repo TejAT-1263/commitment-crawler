@@ -45,7 +45,7 @@ if settings.logfire_token:
 # ── Lifespan ───────────────────────────────────────────────────────────────────
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    print("\n🚀 Commitment Crawler starting  [build: 2026-05-25-v12]")
+    print("\n🚀 Commitment Crawler starting  [build: 2026-05-25-v13]")
     print(f"   Env           : {settings.app_env}")
     print(f"   Groq model    : {settings.groq_model}")
     print(f"   Groq key OK   : {bool(settings.groq_api_key)} ({settings.groq_api_key[:8]!r}...)")
