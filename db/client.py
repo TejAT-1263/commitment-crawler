@@ -680,7 +680,7 @@ PLAN_CONFIG: dict[str, dict] = {
     },
     "professional": {
         "display_name": "Professional",
-        "price_display": "$4.99 / user / mo",
+        "price_display": "$9 / user / mo",
         "user_limit": 1,
         "monthly_commitment_limit": None,
         "calendar_blocking": True,
@@ -690,18 +690,18 @@ PLAN_CONFIG: dict[str, dict] = {
     },
     "workspace": {
         "display_name": "Workspace",
-        "price_display": "$29 / mo",
-        "user_limit": None,
+        "price_display": "$49 / mo",
+        "user_limit": 20,
         "monthly_commitment_limit": None,
         "calendar_blocking": True,
         "follow_ups": True,
         "integrity_scores": True,
         "admin_dashboard": True,
     },
-    "self_hosted": {
-        "display_name": "Self-Hosted",
-        "price_display": "$19 / mo",
-        "user_limit": None,
+    "growth": {
+        "display_name": "Growth",
+        "price_display": "$99 / mo",
+        "user_limit": 50,
         "monthly_commitment_limit": None,
         "calendar_blocking": True,
         "follow_ups": True,

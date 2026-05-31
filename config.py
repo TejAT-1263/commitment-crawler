@@ -75,7 +75,7 @@ class Settings(BaseSettings):
     # Plan IDs — create these in Razorpay Dashboard → Products → Plans
     razorpay_plan_professional: str = ""   # e.g. plan_xxx
     razorpay_plan_workspace: str = ""
-    razorpay_plan_self_hosted: str = ""
+    razorpay_plan_growth: str = ""
 
     # ── Email ──────────────────────────────────────────────────────────────────
     resend_api_key: str = ""

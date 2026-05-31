@@ -55,9 +55,9 @@ router = APIRouter(tags=["billing"])
 
 # Amount in paise (INR) for each plan — 1 INR = 100 paise
 _PLAN_AMOUNTS_PAISE: dict[str, int] = {
-    "professional": 41500,   # ₹415 / user / month
-    "workspace":    241500,  # ₹2,415 / month (flat)
-    "self_hosted":  158000,  # ₹1,580 / month
+    "professional": 74900,   # ₹749 / user / month (~$9)
+    "workspace":    409900,  # ₹4,099 / month — up to 20 users (~$49)
+    "growth":       824900,  # ₹8,249 / month — up to 50 users (~$99)
 }
 
 
@@ -72,7 +72,7 @@ def _rzp() -> razorpay.Client:
 _PLAN_ID_MAP = {
     "professional": lambda: settings.razorpay_plan_professional,
     "workspace":    lambda: settings.razorpay_plan_workspace,
-    "self_hosted":  lambda: settings.razorpay_plan_self_hosted,
+    "growth":       lambda: settings.razorpay_plan_growth,
 }
 
 
