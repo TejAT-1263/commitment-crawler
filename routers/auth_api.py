@@ -140,6 +140,10 @@ button:disabled{{background:#1e293b;color:#475569;box-shadow:none;cursor:not-all
 .msg.error{{background:rgba(239,68,68,.1);color:#f87171;border:1px solid rgba(239,68,68,.2)}}
 .back{{margin-top:20px;text-align:center;font-size:.82rem;color:#334155}}
 .back a{{color:#6366f1;text-decoration:none;font-weight:600}}
+.reqs{{list-style:none;margin-bottom:20px;padding:12px 16px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.07);border-radius:10px}}
+.reqs li{{font-size:.82rem;color:#475569;padding:3px 0;padding-left:20px;position:relative;transition:color .2s}}
+.reqs li::before{{content:'○';position:absolute;left:0;font-size:.7rem;line-height:1.6}}
+.reqs li.met{{color:#34d399}}.reqs li.met::before{{content:'✓'}}
 </style>
 </head>
 <body>
@@ -147,9 +151,15 @@ button:disabled{{background:#1e293b;color:#475569;box-shadow:none;cursor:not-all
 <div class="card">
   <h1>Set a new password</h1>
   <p class="sub">Choose a strong password for your Commitment Crawler account.</p>
+  <ul class="reqs" id="reqs">
+    <li id="req-len">At least 8 characters</li>
+    <li id="req-upper">At least one uppercase letter (A–Z)</li>
+    <li id="req-lower">At least one lowercase letter (a–z)</li>
+    <li id="req-num">At least one number (0–9)</li>
+  </ul>
   <div class="gap">
     <label for="pw">New password</label>
-    <input type="password" id="pw" placeholder="At least 8 characters" minlength="8"/>
+    <input type="password" id="pw" placeholder="Enter new password" minlength="8" oninput="checkReqs()"/>
   </div>
   <div class="gap">
     <label for="pw2">Confirm password</label>
@@ -161,14 +171,27 @@ button:disabled{{background:#1e293b;color:#475569;box-shadow:none;cursor:not-all
 </div>
 <script>
 const TOKEN = "{token}";
+function checkReqs() {{
+  const pw = document.getElementById('pw').value;
+  toggle('req-len',   pw.length >= 8);
+  toggle('req-upper', /[A-Z]/.test(pw));
+  toggle('req-lower', /[a-z]/.test(pw));
+  toggle('req-num',   /[0-9]/.test(pw));
+}}
+function toggle(id, met) {{
+  document.getElementById(id).classList.toggle('met', met);
+}}
+function valid(pw) {{
+  return pw.length >= 8 && /[A-Z]/.test(pw) && /[a-z]/.test(pw) && /[0-9]/.test(pw);
+}}
 async function submit() {{
   const pw  = document.getElementById('pw').value;
   const pw2 = document.getElementById('pw2').value;
   const btn = document.getElementById('btn');
   const msg = document.getElementById('msg');
   msg.style.display = 'none';
-  if (pw.length < 8) {{ showMsg('Password must be at least 8 characters.', 'error'); return; }}
-  if (pw !== pw2)    {{ showMsg('Passwords do not match.', 'error'); return; }}
+  if (!valid(pw)) {{ showMsg('Password does not meet all requirements above.', 'error'); return; }}
+  if (pw !== pw2) {{ showMsg('Passwords do not match.', 'error'); return; }}
   btn.disabled = true; btn.textContent = 'Setting password…';
   try {{
     const r = await fetch('/api/auth/reset-password', {{
@@ -322,12 +345,19 @@ async def reset_password(request: Request):
         return JSONResponse({"error": "Invalid JSON"}, status_code=400)
 
     token    = (body.get("token") or "").strip()
-    password = (body.get("password") or "").strip()
+    password = (body.get("new_password") or "").strip()
 
     if not token:
         return JSONResponse({"error": "Reset token is required."}, status_code=400)
-    if len(password) < 8:
-        return JSONResponse({"error": "Password must be at least 8 characters."}, status_code=400)
+
+    import re as _re
+    pw_errors = []
+    if len(password) < 8:            pw_errors.append("at least 8 characters")
+    if not _re.search(r"[A-Z]", password): pw_errors.append("an uppercase letter (A–Z)")
+    if not _re.search(r"[a-z]", password): pw_errors.append("a lowercase letter (a–z)")
+    if not _re.search(r"[0-9]", password): pw_errors.append("a number (0–9)")
+    if pw_errors:
+        return JSONResponse({"error": "Password must include: " + ", ".join(pw_errors) + "."}, status_code=400)
 
     record = await get_password_reset_token(token)
     if not record:
