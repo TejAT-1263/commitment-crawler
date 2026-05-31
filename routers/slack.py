@@ -46,6 +46,7 @@ from db.client import (
     get_effective_plan,
     PLAN_CONFIG,
     count_calendar_blocks_this_month,
+    get_google_tokens,
 )
 from schemas.commitment import CommitmentRecord
 
@@ -583,15 +584,20 @@ async def slack_commands(request: Request):
         return {
             "response_type": "ephemeral",
             "text": (
-                "*Commitment Crawler commands:*\n"
-                "• `/cc status` — view your open commitments\n"
-                "• `/cc week` — see your weekly integrity score\n"
+                "*Commitment Crawler — here's what I do for you:*\n\n"
+                "📋 *Detect* — I listen for commitments in your messages automatically. No commands needed.\n"
+                "📅 *Block* — I block focus time on your Google Calendar the moment you confirm a commitment.\n"
+                "📊 *Score* — Every week you get an integrity score showing what % of commitments you kept.\n"
+                "🔔 *Follow up* — After each deadline I check in: _\"Did you get this done?\"_\n"
+                "🔒 *Private* — Only you see your commitments. Nothing is shared with your team.\n\n"
+                "*Commands:*\n"
+                "• `/cc status` — your open commitments + calendar blocks used this month\n"
+                "• `/cc week` — your weekly integrity score\n"
                 "• `/cc connect` — connect your Google Calendar\n"
-                "• `/cc upgrade` — see plan options and pricing\n"
-                "• `/cc privacy` — see exactly what data we store\n"
+                "• `/cc upgrade` — plan options and pricing\n"
+                "• `/cc privacy` — exactly what data we store\n"
                 "• `/cc delete` — permanently delete all your data\n"
-                "• `/cc help` — show this message\n\n"
-                "Everything else happens automatically in the channel."
+                "• `/cc help` — this message"
             ),
         }
 
@@ -647,8 +653,51 @@ def _friendly_deadline(deadline) -> str:
     return deadline.strftime(f"{deadline.day} %b")
 
 
+async def _push_notify(
+    response_url: str,
+    channel_id: str,
+    user_id: str,
+    bot_token: str,
+    text: str,
+    button: tuple | None = None,
+) -> None:
+    """
+    Push-notification style update. Uses response_url to update the original
+    ephemeral (no new message, no email notification). Falls back to
+    chat_postEphemeral in the channel if response_url is gone. Never sends DMs.
+    button = (label, url, action_id, style_or_None)
+    """
+    blocks: list | None = None
+    if button:
+        label, url, action_id, style = button
+        btn: dict = {
+            "type": "button",
+            "text": {"type": "plain_text", "text": label, "emoji": False},
+            "url": url,
+            "action_id": action_id,
+        }
+        if style:
+            btn["style"] = style
+        blocks = [
+            {"type": "section", "text": {"type": "mrkdwn", "text": text}},
+            {"type": "actions", "elements": [btn]},
+        ]
+
+    if response_url:
+        await _replace_ephemeral(response_url, text, blocks)
+    elif channel_id and bot_token:
+        try:
+            client = AsyncWebClient(token=bot_token)
+            kwargs: dict = {"channel": channel_id, "user": user_id, "text": text}
+            if blocks:
+                kwargs["blocks"] = blocks
+            await client.chat_postEphemeral(**kwargs)
+        except Exception as exc:
+            print(f"[notify] chat_postEphemeral failed: {exc}")
+
+
 async def _handle_confirm(record_id: str, user_id: str, team_id: str, channel_id: str = "", response_url: str = "") -> None:
-    print(f"[confirm] START record={record_id} user={user_id} team={team_id}")
+    print(f"[confirm] START record={record_id} user={user_id}")
     try:
         from services.calendar import schedule_commitment_block
     except Exception as _imp_exc:
@@ -657,175 +706,92 @@ async def _handle_confirm(record_id: str, user_id: str, team_id: str, channel_id
 
     try:
         record = await get_commitment(record_id)
-        print(f"[confirm] got record={record_id} confirmed={getattr(record, 'confirmed', None)} cal={getattr(record, 'calendar_event_id', None)}")
+        print(f"[confirm] got record confirmed={getattr(record, 'confirmed', None)} cal={getattr(record, 'calendar_event_id', None)}")
 
-        # Idempotency — already confirmed and blocked
         if record and getattr(record, "confirmed", False) and getattr(record, "calendar_event_id", None):
             if response_url:
                 await _replace_ephemeral(response_url, "✅ Already logged — your calendar is up to date.")
             return
 
-        # ── Step 1: Immediate confirmation — user sees this within ~100ms ─────
-        print(f"[confirm] step1 building summary")
         task = record.task_summary if record else "Your commitment"
         dl   = _friendly_deadline(record.deadline if record else None)
-        summary_line = f"*{task}*" + (f" · due {dl}" if dl else "")
-        print(f"[confirm] step1 summary built, response_url={'yes' if response_url else 'NO'}")
+        base = f"✅ *{task}*" + (f"  ·  due {dl}" if dl else "")
 
+        # ── Step 1: Instant confirmation ──────────────────────────────────────
         if response_url:
-            print(f"[confirm] step1 calling _replace_ephemeral")
-            await _replace_ephemeral(
-                response_url,
-                f"✅ Logged: {summary_line}\nI'll follow up after the deadline.",
-            )
-            print(f"[confirm] step1 _replace_ephemeral done")
+            await _replace_ephemeral(response_url, base)
 
-        # ── Step 2: Save confirmed=True ────────────────────────────────────────
-        print(f"[confirm] step2 calling update_commitment_status")
+        # ── Step 2: Save ──────────────────────────────────────────────────────
         await update_commitment_status(record_id=record_id, confirmed=True)
-        print(f"[confirm] confirmed=True saved")
+        print(f"[confirm] saved confirmed=True")
 
         org = await get_org_by_team_id(team_id)
         if not org:
-            print(f"[confirm] no org for team={team_id} — aborting")
             return
         bot_token = org.get("bot_token", "") or settings.slack_bot_token
         if not bot_token:
-            print(f"[confirm] no bot_token for team={team_id} — skipping follow-up DM")
             return
 
-        # ── Step 3: Calendar as follow-up DM (never blocks confirmation) ───────
+        # ── Step 3: Calendar — all feedback updates the same ephemeral ────────
         plan_key = get_effective_plan(org)
         plan_cfg = PLAN_CONFIG.get(plan_key, PLAN_CONFIG["sandbox"])
         print(f"[confirm] plan={plan_key} calendar_blocking={plan_cfg['calendar_blocking']}")
-        dm = AsyncWebClient(token=bot_token)
 
-        _FREE_CALENDAR_BLOCKS = 10
+        _FREE = 10
         if not plan_cfg["calendar_blocking"]:
             blocks_used = await count_calendar_blocks_this_month(user_id, org["id"])
-            print(f"[confirm] sandbox blocks_used={blocks_used}/{_FREE_CALENDAR_BLOCKS}")
-            if blocks_used >= _FREE_CALENDAR_BLOCKS:
-                upgrade_url = f"{settings.app_base_url}/app"
-                await dm.chat_postMessage(
-                    channel=user_id,
-                    text=f"You've used all {_FREE_CALENDAR_BLOCKS} free calendar blocks this month.",
-                    blocks=[
-                        {
-                            "type": "section",
-                            "text": {
-                                "type": "mrkdwn",
-                                "text": (
-                                    f"📅 *You've used all {_FREE_CALENDAR_BLOCKS} free calendar blocks for this month.*\n"
-                                    f"Your commitment _{task}_ is saved — upgrade to Professional "
-                                    f"to keep blocking time automatically every month."
-                                ),
-                            },
-                        },
-                        {
-                            "type": "actions",
-                            "elements": [
-                                {
-                                    "type": "button",
-                                    "text": {"type": "plain_text", "text": "Upgrade plan →", "emoji": False},
-                                    "url": upgrade_url,
-                                    "action_id": "open_upgrade",
-                                    "style": "primary",
-                                }
-                            ],
-                        },
-                    ],
+            print(f"[confirm] sandbox blocks_used={blocks_used}/{_FREE}")
+            if blocks_used >= _FREE:
+                await _push_notify(
+                    response_url, channel_id, user_id, bot_token,
+                    f"{base}  ·  📅 _{blocks_used}/{_FREE} free calendar blocks used this month_",
+                    button=("Upgrade for unlimited →", f"{settings.app_base_url}/app", "open_upgrade", "primary"),
                 )
                 return
-            # Under free limit — fall through to calendar blocking below
 
-        user = await get_user(user_id, org["id"])
-        calendar_connected = user.get("calendar_connected") if user else False
+        user_rec = await get_user(user_id, org["id"])
+        calendar_connected = user_rec.get("calendar_connected") if user_rec else False
         print(f"[confirm] calendar_connected={calendar_connected}")
         if calendar_connected:
-            from db.client import get_google_tokens as _get_tokens
-            tokens = await _get_tokens(user_id)
-            print(f"[confirm] google_tokens={'found' if tokens else 'MISSING'}")
+            tokens = await get_google_tokens(user_id)
+            print(f"[confirm] tokens={'found' if tokens else 'MISSING'}")
             if not tokens:
                 calendar_connected = False
 
         if not calendar_connected:
-            _cal_tok = make_calendar_token(user_id, team_id)
-            calendar_link = f"{settings.app_base_url}/connect-calendar?token={_cal_tok}"
-            await dm.chat_postMessage(
-                channel=user_id,
-                text="Connect Google Calendar to auto-block time for your commitments.",
-                blocks=[
-                    {
-                        "type": "section",
-                        "text": {
-                            "type": "mrkdwn",
-                            "text": f"📅 *One more thing* — connect Google Calendar and I'll automatically block time for _{task}_.\nTakes 30 seconds.",
-                        },
-                    },
-                    {
-                        "type": "actions",
-                        "elements": [
-                            {
-                                "type": "button",
-                                "text": {"type": "plain_text", "text": "Connect Google Calendar →", "emoji": False},
-                                "url": calendar_link,
-                                "action_id": "open_calendar_connect",
-                                "style": "primary",
-                            }
-                        ],
-                    },
-                ],
+            cal_tok = make_calendar_token(user_id, team_id)
+            cal_link = f"{settings.app_base_url}/connect-calendar?token={cal_tok}"
+            await _push_notify(
+                response_url, channel_id, user_id, bot_token,
+                f"{base}\n📅 _Connect Google Calendar to auto-block focus time for this commitment_",
+                button=("Connect Google Calendar →", cal_link, "open_calendar_connect", "primary"),
             )
-            print(f"[confirm] sent calendar connect nudge to {user_id}")
+            print(f"[confirm] sent connect nudge")
             return
 
-        # Check past-meeting guard
         if record and getattr(record, "is_meeting", False) and record.deadline:
             from services.calendar import _get_user_timezone
             from zoneinfo import ZoneInfo
             user_tz_str = await _get_user_timezone(user_id, bot_token)
             user_tz = ZoneInfo(user_tz_str)
             if record.deadline.replace(tzinfo=None) < datetime.now(user_tz).replace(tzinfo=None):
-                return  # past meeting — silently skip calendar, commitment is already saved
+                return
 
-        event_id = await schedule_commitment_block(
-            record_id=record_id,
-            user_id=user_id,
-            bot_token=bot_token,
-        )
+        event_id = await schedule_commitment_block(record_id=record_id, user_id=user_id, bot_token=bot_token)
+        print(f"[confirm] event_id={event_id}")
 
         if event_id:
-            print(f"[confirm] calendar blocked event_id={event_id} for {user_id}")
-            await dm.chat_postMessage(
-                channel=user_id,
-                text=f"📅 Blocked time on your calendar for _{task}_.",
+            await _push_notify(
+                response_url, channel_id, user_id, bot_token,
+                f"{base}  ·  📅 blocked on calendar",
             )
         else:
-            _cal_tok = make_calendar_token(user_id, team_id)
-            _reconnect = f"{settings.app_base_url}/connect-calendar?token={_cal_tok}"
-            await dm.chat_postMessage(
-                channel=user_id,
-                text=f"⚠️ Couldn't block your calendar for _{task}_. Reconnect Google Calendar to fix this.",
-                blocks=[
-                    {
-                        "type": "section",
-                        "text": {
-                            "type": "mrkdwn",
-                            "text": f"⚠️ Couldn't block your calendar for _{task}_.\nYour commitment is saved. Reconnect Google Calendar and it'll work next time.",
-                        },
-                    },
-                    {
-                        "type": "actions",
-                        "elements": [
-                            {
-                                "type": "button",
-                                "text": {"type": "plain_text", "text": "Reconnect Google Calendar →", "emoji": False},
-                                "url": _reconnect,
-                                "action_id": "open_calendar_reconnect",
-                            }
-                        ],
-                    },
-                ],
+            cal_tok = make_calendar_token(user_id, team_id)
+            reconnect = f"{settings.app_base_url}/connect-calendar?token={cal_tok}"
+            await _push_notify(
+                response_url, channel_id, user_id, bot_token,
+                f"{base}  ·  ⚠️ _couldn't block calendar_",
+                button=("Reconnect Google Calendar →", reconnect, "open_calendar_reconnect", None),
             )
 
     except BaseException as exc:
