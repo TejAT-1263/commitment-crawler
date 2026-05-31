@@ -1,17 +1,15 @@
 """
-services/emailer.py — Transactional email via Resend.
+services/emailer.py — Transactional email via Resend (primary) + Brevo (fallback).
 
-All outbound emails go through send_email(). Templates are inline HTML
-designed for maximum email client compatibility (no external CSS, no images).
-
-Free tier: 3,000 emails/month, 100/day — plenty for MVP.
-Sign up: https://resend.com
+Resend:  3,000 emails/month, 100/day — requires verified domain
+Brevo:   9,000 emails/month, 300/day — works with Gmail address, no domain needed
 """
 import logfire
 import httpx
 from config import settings
 
 RESEND_API = "https://api.resend.com/emails"
+BREVO_API  = "https://api.brevo.com/v3/smtp/email"
 
 # ── Base template ──────────────────────────────────────────────────────────────
 
@@ -77,39 +75,61 @@ def _divider() -> str:
 
 # ── Core sender ────────────────────────────────────────────────────────────────
 
+async def _send_via_resend(to: str, subject: str, html: str) -> bool:
+    async with httpx.AsyncClient() as client:
+        resp = await client.post(
+            RESEND_API,
+            headers={"Authorization": f"Bearer {settings.resend_api_key}", "Content-Type": "application/json"},
+            json={"from": settings.from_email, "to": [to], "subject": subject, "html": html},
+            timeout=10,
+        )
+    if resp.status_code in (200, 201):
+        logfire.info("Email sent via Resend", to=to, subject=subject)
+        return True
+    logfire.error("Resend failed", to=to, status=resp.status_code, body=resp.text)
+    return False
+
+
+async def _send_via_brevo(to: str, subject: str, html: str) -> bool:
+    async with httpx.AsyncClient() as client:
+        resp = await client.post(
+            BREVO_API,
+            headers={"api-key": settings.brevo_api_key, "Content-Type": "application/json"},
+            json={
+                "sender": {"name": settings.brevo_from_name, "email": settings.brevo_from_email},
+                "to": [{"email": to}],
+                "subject": subject,
+                "htmlContent": html,
+            },
+            timeout=10,
+        )
+    if resp.status_code in (200, 201):
+        logfire.info("Email sent via Brevo", to=to, subject=subject)
+        return True
+    logfire.error("Brevo failed", to=to, status=resp.status_code, body=resp.text)
+    return False
+
+
 async def send_email(to: str, subject: str, html: str) -> bool:
     """
-    Send a single transactional email via Resend.
-    Returns True on success, False on failure. Never raises.
+    Send a transactional email. Tries Resend first, falls back to Brevo.
+    Returns True on success, False if both fail. Never raises.
     """
-    if not settings.resend_api_key:
-        logfire.warn("Resend API key not configured — skipping email", to=to, subject=subject)
-        return False
+    if settings.resend_api_key:
+        try:
+            if await _send_via_resend(to, subject, html):
+                return True
+        except Exception as exc:
+            logfire.error("Resend error", to=to, error=str(exc))
 
-    try:
-        async with httpx.AsyncClient() as client:
-            resp = await client.post(
-                RESEND_API,
-                headers={
-                    "Authorization": f"Bearer {settings.resend_api_key}",
-                    "Content-Type": "application/json",
-                },
-                json={
-                    "from": settings.from_email,
-                    "to": [to],
-                    "subject": subject,
-                    "html": html,
-                },
-                timeout=10,
-            )
-        if resp.status_code in (200, 201):
-            logfire.info("Email sent", to=to, subject=subject)
-            return True
-        logfire.error("Email send failed", to=to, status=resp.status_code, body=resp.text)
-        return False
-    except Exception as exc:  # noqa: BLE001
-        logfire.error("Email send error", to=to, error=str(exc))
-        return False
+    if settings.brevo_api_key:
+        try:
+            return await _send_via_brevo(to, subject, html)
+        except Exception as exc:
+            logfire.error("Brevo error", to=to, error=str(exc))
+
+    logfire.warn("No email provider configured", to=to, subject=subject)
+    return False
 
 
 # ── Templates ──────────────────────────────────────────────────────────────────

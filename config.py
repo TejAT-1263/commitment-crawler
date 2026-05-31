@@ -77,9 +77,12 @@ class Settings(BaseSettings):
     razorpay_plan_workspace: str = ""
     razorpay_plan_self_hosted: str = ""
 
-    # ── Email (Resend) ─────────────────────────────────────────────────────────
+    # ── Email ──────────────────────────────────────────────────────────────────
     resend_api_key: str = ""
+    brevo_api_key: str = ""
     from_email: str = "Commitment Crawler <noreply@commitmentcrawler.com>"
+    brevo_from_email: str = "commitmentcrawler@gmail.com"
+    brevo_from_name: str = "Commitment Crawler"
 
     # ── App ────────────────────────────────────────────────────────────────────
     app_env: str = "development"
