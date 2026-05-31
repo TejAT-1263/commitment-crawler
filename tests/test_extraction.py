@@ -1,7 +1,7 @@
 """
 tests/test_extraction.py — Extraction engine tests with mocked LLM.
 Run with: pytest tests/test_extraction.py -v
-No API keys needed — the LLM is mocked.
+No API keys needed — the LLM (AsyncOpenAI client) is fully mocked.
 """
 import pytest
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -10,13 +10,10 @@ from datetime import datetime, timezone
 import sys, os
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
-# Skip entire module if pydantic_ai not installed (CI / sandbox without full deps)
-pydantic_ai = pytest.importorskip("pydantic_ai", reason="pydantic_ai not installed")
-
 from schemas.commitment import CommitmentExtraction, UrgencyTier
 
 
-# ── Fixtures ───────────────────────────────────────────────────────────────────
+# ── Helpers ────────────────────────────────────────────────────────────────────
 
 def make_extraction(**kwargs) -> CommitmentExtraction:
     defaults = dict(
@@ -32,13 +29,38 @@ def make_extraction(**kwargs) -> CommitmentExtraction:
     return CommitmentExtraction(**defaults)
 
 
-# ── Mock agent helper ──────────────────────────────────────────────────────────
+def _llm_response_for(extraction: CommitmentExtraction) -> str:
+    """Build the JSON string the LLM would return for a given extraction."""
+    import json
+    deadline_str = extraction.deadline.isoformat() if extraction.deadline else None
+    return json.dumps({
+        "is_commitment": extraction.is_commitment,
+        "task_summary": extraction.task_summary,
+        "deadline": deadline_str,
+        "recipient_identity": extraction.recipient_identity,
+        "urgency_classification": extraction.urgency_classification.value,
+        "raw_context_snippet": extraction.raw_context_snippet,
+        "confidence_score": extraction.confidence_score,
+        "is_meeting": getattr(extraction, "is_meeting", False),
+    })
 
-def mock_agent_result(extraction: CommitmentExtraction):
-    """Returns a mock that mimics pydantic_ai Agent.run() return value."""
-    result = MagicMock()
-    result.data = extraction
-    return result
+
+def mock_openai_client(response_text: str):
+    """
+    Build a mock AsyncOpenAI client whose chat.completions.create()
+    returns a fake completion with the given text content.
+    """
+    choice = MagicMock()
+    choice.message.content = response_text
+
+    completion = MagicMock()
+    completion.choices = [choice]
+
+    client = MagicMock()
+    client.chat = MagicMock()
+    client.chat.completions = MagicMock()
+    client.chat.completions.create = AsyncMock(return_value=completion)
+    return client
 
 
 # ── Tests ──────────────────────────────────────────────────────────────────────
@@ -47,12 +69,9 @@ def mock_agent_result(extraction: CommitmentExtraction):
 async def test_extract_real_commitment():
     """A clear commitment message should return is_commitment=True."""
     expected = make_extraction()
+    fake_client = mock_openai_client(_llm_response_for(expected))
 
-    with patch("services.extractor._build_agent") as mock_build:
-        mock_agent = MagicMock()
-        mock_agent.run = AsyncMock(return_value=mock_agent_result(expected))
-        mock_build.return_value = mock_agent
-
+    with patch("services.extractor._make_client", return_value=fake_client):
         from services.extractor import extract_commitment
         result = await extract_commitment(
             "I'll send you the proposal by Thursday 5 PM.",
@@ -72,13 +91,11 @@ async def test_extract_casual_message():
         task_summary="",
         confidence_score=0.08,
         urgency_classification=UrgencyTier.LOW,
+        raw_context_snippet="",
     )
+    fake_client = mock_openai_client(_llm_response_for(expected))
 
-    with patch("services.extractor._build_agent") as mock_build:
-        mock_agent = MagicMock()
-        mock_agent.run = AsyncMock(return_value=mock_agent_result(expected))
-        mock_build.return_value = mock_agent
-
+    with patch("services.extractor._make_client", return_value=fake_client):
         from services.extractor import extract_commitment
         result = await extract_commitment("yeah sounds good lol", sender_name="Tej")
 
@@ -88,7 +105,7 @@ async def test_extract_casual_message():
 
 @pytest.mark.asyncio
 async def test_empty_message_returns_safe_default():
-    """Empty string should never hit the LLM — returns safe default immediately."""
+    """Empty string must never reach the LLM — returns safe default immediately."""
     from services.extractor import extract_commitment
     result = await extract_commitment("")
     assert result.is_commitment is False
@@ -97,6 +114,7 @@ async def test_empty_message_returns_safe_default():
 
 @pytest.mark.asyncio
 async def test_whitespace_only_message():
+    """Whitespace-only messages are skipped without calling the LLM."""
     from services.extractor import extract_commitment
     result = await extract_commitment("   \n  ")
     assert result.is_commitment is False
@@ -105,37 +123,34 @@ async def test_whitespace_only_message():
 @pytest.mark.asyncio
 async def test_model_fallback_on_error():
     """
-    If the primary model raises, the extractor should try fallback models
-    and eventually return a safe default if all fail.
+    If the primary model raises, the extractor tries fallback models.
+    If all fail, it returns a safe default without raising.
     """
-    with patch("services.extractor._build_agent") as mock_build:
-        mock_agent = MagicMock()
-        mock_agent.run = AsyncMock(side_effect=Exception("Rate limit hit"))
-        mock_build.return_value = mock_agent
+    fake_client = MagicMock()
+    fake_client.chat = MagicMock()
+    fake_client.chat.completions = MagicMock()
+    fake_client.chat.completions.create = AsyncMock(side_effect=Exception("Rate limit hit"))
 
+    with patch("services.extractor._make_client", return_value=fake_client):
         from services.extractor import extract_commitment
         result = await extract_commitment(
             "I'll send the report by Friday.", sender_name="Tej"
         )
 
-    # Should not raise — returns safe default
     assert result.is_commitment is False
     assert result.confidence_score == 0.0
 
 
 @pytest.mark.asyncio
-async def test_low_confidence_flagged_but_returned():
+async def test_low_confidence_returned_not_filtered():
     """
-    Low confidence extractions (< 0.75) should still be returned —
-    the threshold filter happens in the router, not the extractor.
+    The extractor returns low-confidence results as-is.
+    The pipeline's threshold filter lives in the Slack router, not here.
     """
     expected = make_extraction(confidence_score=0.55, is_commitment=True)
+    fake_client = mock_openai_client(_llm_response_for(expected))
 
-    with patch("services.extractor._build_agent") as mock_build:
-        mock_agent = MagicMock()
-        mock_agent.run = AsyncMock(return_value=mock_agent_result(expected))
-        mock_build.return_value = mock_agent
-
+    with patch("services.extractor._make_client", return_value=fake_client):
         from services.extractor import extract_commitment
         result = await extract_commitment("I might send that doc over later.")
 
@@ -143,25 +158,132 @@ async def test_low_confidence_flagged_but_returned():
     assert result.confidence_score == 0.55
 
 
-# ── Parametrised few-shot examples from the blueprint ─────────────────────────
+@pytest.mark.asyncio
+async def test_hinglish_commitment():
+    """Hinglish commitments should be extracted correctly."""
+    expected = make_extraction(
+        task_summary="Send report",
+        deadline=datetime(2026, 5, 30, 17, 0, tzinfo=timezone.utc),
+        urgency_classification=UrgencyTier.MEDIUM,
+        raw_context_snippet="main kal tak report bhej deta hun",
+        confidence_score=0.92,
+    )
+    fake_client = mock_openai_client(_llm_response_for(expected))
+
+    with patch("services.extractor._make_client", return_value=fake_client):
+        from services.extractor import extract_commitment
+        result = await extract_commitment("main kal tak report bhej deta hun", sender_name="Tej")
+
+    assert result.is_commitment is True
+    assert result.task_summary == "Send report"
+
+
+@pytest.mark.asyncio
+async def test_markdown_fenced_json_parsed():
+    """The LLM sometimes wraps JSON in ```json fences — parser must handle this."""
+    import json
+    expected = make_extraction(task_summary="Review PR")
+    raw = f"```json\n{_llm_response_for(expected)}\n```"
+
+    fake_client = mock_openai_client(raw)
+    with patch("services.extractor._make_client", return_value=fake_client):
+        from services.extractor import extract_commitment
+        result = await extract_commitment("sure, I'll review the PR")
+
+    assert result.is_commitment is True
+    assert result.task_summary == "Review PR"
+
+
+# ── should_skip unit tests ─────────────────────────────────────────────────────
+
+class TestShouldSkip:
+    def test_empty_string(self):
+        from services.extractor import should_skip
+        assert should_skip("") is True
+
+    def test_whitespace_only(self):
+        from services.extractor import should_skip
+        assert should_skip("   ") is True
+
+    def test_emoji_only(self):
+        from services.extractor import should_skip
+        assert should_skip("👍") is True
+
+    def test_multiple_emojis(self):
+        from services.extractor import should_skip
+        assert should_skip("👍👍👍") is True
+
+    def test_normal_english(self):
+        from services.extractor import should_skip
+        assert should_skip("ok") is False
+
+    def test_hinglish(self):
+        from services.extractor import should_skip
+        assert should_skip("le leta hun") is False
+
+    def test_symbols_only(self):
+        from services.extractor import should_skip
+        assert should_skip("!@#$%") is True
+
+
+# ── Deadline resolver unit tests ───────────────────────────────────────────────
+
+class TestResolveDeadline:
+    def test_none_returns_none(self):
+        from services.extractor import _resolve_deadline
+        assert _resolve_deadline(None) is None
+
+    def test_null_string_returns_none(self):
+        from services.extractor import _resolve_deadline
+        assert _resolve_deadline("null") is None
+
+    def test_eod_resolves_to_today_5pm(self):
+        from services.extractor import _resolve_deadline
+        result = _resolve_deadline("EOD")
+        assert result is not None
+        assert result.hour == 17
+
+    def test_tomorrow_resolves_to_tomorrow(self):
+        from services.extractor import _resolve_deadline
+        from datetime import datetime, timezone
+        result = _resolve_deadline("tomorrow")
+        assert result is not None
+        tomorrow = (datetime.now(timezone.utc).date().day + 1)
+        # Just check it's in the future
+        assert result > datetime.now(timezone.utc)
+
+    def test_kal_tak_resolves(self):
+        from services.extractor import _resolve_deadline
+        result = _resolve_deadline("kal tak")
+        assert result is not None
+
+    def test_friday_resolves_to_next_friday(self):
+        from services.extractor import _resolve_deadline
+        result = _resolve_deadline("Friday")
+        assert result is not None
+        assert result.weekday() == 4  # Friday
+
+    def test_aaj_resolves_to_today(self):
+        from services.extractor import _resolve_deadline
+        from datetime import datetime, timezone
+        result = _resolve_deadline("aaj")
+        assert result is not None
+        assert result.date() == datetime.now(timezone.utc).date()
+
+    def test_end_of_week_resolves_to_friday(self):
+        from services.extractor import _resolve_deadline
+        result = _resolve_deadline("end of week")
+        assert result is not None
+        assert result.weekday() == 4
+
+
+# ── Parametrised few-shot examples ────────────────────────────────────────────
 
 FEW_SHOT_CASES = [
-    (
-        "That design looks wild! Let's grab lunch sometime next month.",
-        False, 0.12,
-    ),
-    (
-        "I will build out the FastAPI endpoints and push them before 5 PM tomorrow.",
-        True, 0.98,
-    ),
-    (
-        "Sure, I'll send you the proposal draft by end of week.",
-        True, 0.92,
-    ),
-    (
-        "lol yeah totally",
-        False, 0.05,
-    ),
+    ("That design looks wild! Let's grab lunch sometime next month.", False, 0.12),
+    ("I will build out the FastAPI endpoints and push them before 5 PM tomorrow.", True, 0.98),
+    ("Sure, I'll send you the proposal draft by end of week.", True, 0.92),
+    ("lol yeah totally", False, 0.05),
 ]
 
 
@@ -173,13 +295,11 @@ async def test_few_shot_cases(text, expected_commit, expected_conf):
         is_commitment=expected_commit,
         confidence_score=expected_conf,
         urgency_classification=UrgencyTier.LOW,
+        raw_context_snippet="" if not expected_commit else text,
     )
+    fake_client = mock_openai_client(_llm_response_for(extraction))
 
-    with patch("services.extractor._build_agent") as mock_build:
-        mock_agent = MagicMock()
-        mock_agent.run = AsyncMock(return_value=mock_agent_result(extraction))
-        mock_build.return_value = mock_agent
-
+    with patch("services.extractor._make_client", return_value=fake_client):
         from services.extractor import extract_commitment
         result = await extract_commitment(text)
 
