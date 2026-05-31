@@ -200,7 +200,10 @@ async def _run_pipeline(
             monthly = await get_org_monthly_commitment_count(org_id)
             if monthly >= plan_cfg["monthly_commitment_limit"]:
                 print(f"[pipeline] PLAN LIMIT monthly={monthly} limit={plan_cfg['monthly_commitment_limit']}")
-                await _notify_plan_limit(org, bot_token, "commitment_limit", plan_cfg)
+                await _notify_commitment_limit_user(
+                    user_id=user_id, channel_id=channel_id,
+                    bot_token=bot_token, plan_cfg=plan_cfg,
+                )
                 return
         # ─────────────────────────────────────────────────────────────────────
 
@@ -842,6 +845,26 @@ async def _handle_delay(record_id: str, user_id: str, team_id: str) -> None:
         return
     bot_token = org.get("bot_token", "")
     await reschedule_to_tomorrow(record, user_id, bot_token=bot_token)
+
+
+async def _notify_commitment_limit_user(
+    user_id: str,
+    channel_id: str,
+    bot_token: str,
+    plan_cfg: dict,
+) -> None:
+    """Send an ephemeral in-channel nudge to the user who hit the monthly commitment limit."""
+    limit_val = plan_cfg["monthly_commitment_limit"]
+    upgrade_url = f"{settings.app_base_url}/app"
+    text = (
+        f"📊 You've used all *{limit_val} commitment slots* for this month on the free plan.\n"
+        f"New commitments won't be tracked until next month — or <{upgrade_url}|upgrade for unlimited tracking>."
+    )
+    try:
+        client = AsyncWebClient(token=bot_token)
+        await client.chat_postEphemeral(channel=channel_id, user=user_id, text=text)
+    except Exception as exc:
+        print(f"[plan-limit] ephemeral failed: {exc}")
 
 
 async def _notify_plan_limit(org: dict, bot_token: str, limit_type: str, plan_cfg: dict) -> None:
