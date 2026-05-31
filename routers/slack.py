@@ -473,7 +473,32 @@ async def slack_commands(request: Request):
 
     org_id = org["id"]
 
-    if text in ("status", "open", ""):
+    if text == "":
+        return {
+            "response_type": "ephemeral",
+            "text": "Commitment Crawler — pick a command:",
+            "blocks": [
+                {
+                    "type": "section",
+                    "text": {"type": "mrkdwn", "text": "*Commitment Crawler* — what do you need?"},
+                },
+                {
+                    "type": "section",
+                    "text": {
+                        "type": "mrkdwn",
+                        "text": (
+                            "📋 `/cc status` — open commitments + calendar usage\n"
+                            "📊 `/cc week` — your integrity score this week\n"
+                            "📅 `/cc connect` — connect Google Calendar\n"
+                            "⬆️ `/cc upgrade` — plan options and pricing\n"
+                            "❓ `/cc help` — all features explained"
+                        ),
+                    },
+                },
+            ],
+        }
+
+    if text in ("status", "open"):
         _FREE_CALENDAR_BLOCKS = 10
         plan_key = get_effective_plan(org)
         plan_cfg = PLAN_CONFIG.get(plan_key, PLAN_CONFIG["sandbox"])
