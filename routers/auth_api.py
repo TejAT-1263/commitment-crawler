@@ -108,6 +108,89 @@ async def app_page():
     return FileResponse(os.path.join(_STATIC, "app.html"))
 
 
+@router.get("/reset-password", include_in_schema=False)
+async def reset_password_page(token: str = ""):
+    """Serve the password reset page."""
+    from fastapi.responses import HTMLResponse
+    html = f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Reset Password — Commitment Crawler</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet"/>
+<style>
+*{{box-sizing:border-box;margin:0;padding:0}}
+body{{background:#f1f5f9;font-family:'Inter',sans-serif;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}}
+.card{{background:#fff;border-radius:16px;padding:40px;max-width:420px;width:100%;box-shadow:0 1px 3px rgba(0,0,0,.08)}}
+h1{{font-size:1.4rem;font-weight:800;color:#0f172a;margin-bottom:8px}}
+p{{font-size:.9rem;color:#475569;margin-bottom:24px;line-height:1.6}}
+label{{display:block;font-size:.82rem;font-weight:600;color:#374151;margin-bottom:6px}}
+input{{width:100%;padding:12px 14px;border:1px solid #e2e8f0;border-radius:10px;font-size:.95rem;font-family:'Inter',sans-serif;outline:none;transition:border .15s}}
+input:focus{{border-color:#6366f1;box-shadow:0 0 0 3px rgba(99,102,241,.1)}}
+.gap{{margin-bottom:16px}}
+button{{width:100%;padding:13px;background:#6366f1;color:#fff;border:none;border-radius:10px;font-size:.95rem;font-weight:700;cursor:pointer;margin-top:8px;font-family:'Inter',sans-serif}}
+button:hover{{background:#4f46e5}}
+button:disabled{{background:#94a3b8;cursor:not-allowed}}
+.msg{{margin-top:16px;padding:12px 16px;border-radius:10px;font-size:.88rem;display:none}}
+.msg.success{{background:#f0fdf4;color:#166534;border:1px solid #bbf7d0}}
+.msg.error{{background:#fef2f2;color:#991b1b;border:1px solid #fecaca}}
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>Set a new password</h1>
+  <p>Enter your new password below.</p>
+  <div class="gap">
+    <label for="pw">New password</label>
+    <input type="password" id="pw" placeholder="At least 8 characters" minlength="8"/>
+  </div>
+  <div class="gap">
+    <label for="pw2">Confirm password</label>
+    <input type="password" id="pw2" placeholder="Repeat your new password"/>
+  </div>
+  <button id="btn" onclick="submit()">Set Password</button>
+  <div class="msg" id="msg"></div>
+</div>
+<script>
+const TOKEN = "{token}";
+async function submit() {{
+  const pw  = document.getElementById('pw').value;
+  const pw2 = document.getElementById('pw2').value;
+  const btn = document.getElementById('btn');
+  const msg = document.getElementById('msg');
+  msg.style.display = 'none';
+  if (pw.length < 8) {{ showMsg('Password must be at least 8 characters.', 'error'); return; }}
+  if (pw !== pw2)    {{ showMsg('Passwords do not match.', 'error'); return; }}
+  btn.disabled = true; btn.textContent = 'Setting password…';
+  try {{
+    const r = await fetch('/api/auth/reset-password', {{
+      method: 'POST',
+      headers: {{'Content-Type': 'application/json'}},
+      body: JSON.stringify({{token: TOKEN, new_password: pw}}),
+    }});
+    const d = await r.json();
+    if (r.ok) {{
+      showMsg('Password updated! Redirecting to login…', 'success');
+      setTimeout(() => window.location='/auth', 2000);
+    }} else {{
+      showMsg(d.error || 'Something went wrong.', 'error');
+      btn.disabled = false; btn.textContent = 'Set Password';
+    }}
+  }} catch(e) {{
+    showMsg('Network error — please try again.', 'error');
+    btn.disabled = false; btn.textContent = 'Set Password';
+  }}
+}}
+function showMsg(text, type) {{
+  const el = document.getElementById('msg');
+  el.textContent = text; el.className = 'msg ' + type; el.style.display = 'block';
+}}
+</script>
+</body>
+</html>"""
+    return HTMLResponse(html)
+
+
 # ── Auth endpoints ────────────────────────────────────────────────────────────
 
 @router.post("/api/auth/signup")
