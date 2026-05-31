@@ -13,37 +13,47 @@ BREVO_API  = "https://api.brevo.com/v3/smtp/email"
 
 # ── Base template ──────────────────────────────────────────────────────────────
 
+_LOGO_URL = "https://www.commitmentcrawler.com/static/logo-act.png"
+
 def _wrap(body_html: str, preview_text: str = "") -> str:
-    """Wrap content in a consistent, email-safe HTML shell."""
+    """Wrap content in a branded, email-safe HTML shell."""
+    preview = (
+        f'<div style="display:none;max-height:0;overflow:hidden;mso-hide:all;'
+        f'font-size:1px;color:#05050f;line-height:1px">{preview_text}&nbsp;</div>'
+        if preview_text else ""
+    )
     return f"""<!DOCTYPE html>
-<html lang="en">
+<html lang="en" xmlns="http://www.w3.org/1999/xhtml">
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
+<meta http-equiv="X-UA-Compatible" content="IE=edge"/>
 <title>Commitment Crawler</title>
 </head>
-<body style="margin:0;padding:0;background:#f1f5f9;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif">
-{f'<div style="display:none;max-height:0;overflow:hidden;color:#f1f5f9">{preview_text}</div>' if preview_text else ''}
-<table width="100%" cellpadding="0" cellspacing="0" style="background:#f1f5f9;padding:40px 16px">
+<body style="margin:0;padding:0;background:#05050f;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased">
+{preview}
+<table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="background:#05050f;padding:48px 16px 64px">
   <tr><td align="center">
-    <table width="560" cellpadding="0" cellspacing="0" style="max-width:560px;width:100%">
+    <table width="560" cellpadding="0" cellspacing="0" role="presentation" style="max-width:560px;width:100%">
 
-      <!-- Logo / wordmark -->
-      <tr><td style="padding-bottom:24px;text-align:center">
-        <span style="font-size:1.1rem;font-weight:800;letter-spacing:-.02em;color:#0f172a">
-          Commitment Crawler
-        </span>
+      <!-- Logo -->
+      <tr><td style="padding-bottom:32px;text-align:center">
+        <a href="{settings.app_base_url}" style="text-decoration:none;display:inline-block">
+          <img src="{_LOGO_URL}" alt="Commitment Crawler" width="72" height="72"
+               style="display:block;margin:0 auto;border-radius:16px;border:0"/>
+        </a>
       </td></tr>
 
       <!-- Card -->
-      <tr><td style="background:#ffffff;border-radius:16px;padding:40px 40px 32px;box-shadow:0 1px 3px rgba(0,0,0,.08)">
+      <tr><td style="background:#0f172a;border-radius:20px;padding:40px 40px 36px;border:1px solid rgba(255,255,255,.07);box-shadow:0 4px 32px rgba(0,0,0,.4)">
         {body_html}
       </td></tr>
 
       <!-- Footer -->
-      <tr><td style="padding:24px 0 0;text-align:center;font-size:.75rem;color:#94a3b8;line-height:1.6">
-        Commitment Crawler · Accountability at work<br/>
-        <a href="{settings.app_base_url}" style="color:#6366f1;text-decoration:none">{settings.app_base_url}</a>
+      <tr><td style="padding:28px 0 0;text-align:center;font-size:.72rem;color:#334155;line-height:1.8">
+        Commitment Crawler &middot; Accountability at work<br/>
+        <a href="{settings.app_base_url}" style="color:#6366f1;text-decoration:none;font-weight:500">{settings.app_base_url}</a><br/>
+        <span style="color:#1e293b">You're receiving this because you signed up for Commitment Crawler.</span>
       </td></tr>
 
     </table>
@@ -55,22 +65,28 @@ def _wrap(body_html: str, preview_text: str = "") -> str:
 
 def _btn(url: str, label: str) -> str:
     return (
-        f'<a href="{url}" style="display:inline-block;background:#6366f1;color:#ffffff;'
-        f'font-weight:700;font-size:.9rem;text-decoration:none;padding:14px 28px;'
-        f'border-radius:10px;margin-top:24px">{label}</a>'
+        f'<table cellpadding="0" cellspacing="0" role="presentation" style="margin-top:28px">'
+        f'<tr><td style="background:linear-gradient(135deg,#6366f1,#7c3aed);border-radius:12px;'
+        f'box-shadow:0 4px 20px rgba(99,102,241,.4)">'
+        f'<a href="{url}" style="display:inline-block;color:#ffffff;font-weight:700;font-size:.95rem;'
+        f'text-decoration:none;padding:15px 32px;letter-spacing:-.01em">{label} →</a>'
+        f'</td></tr></table>'
     )
 
 
 def _h1(text: str) -> str:
-    return f'<h1 style="margin:0 0 16px;font-size:1.4rem;font-weight:800;color:#0f172a;letter-spacing:-.03em">{text}</h1>'
+    return (
+        f'<h1 style="margin:0 0 12px;font-size:1.6rem;font-weight:800;color:#f8fafc;'
+        f'letter-spacing:-.04em;line-height:1.2">{text}</h1>'
+    )
 
 
 def _p(text: str) -> str:
-    return f'<p style="margin:0 0 16px;font-size:.95rem;line-height:1.7;color:#475569">{text}</p>'
+    return f'<p style="margin:0 0 16px;font-size:.95rem;line-height:1.75;color:#94a3b8">{text}</p>'
 
 
 def _divider() -> str:
-    return '<hr style="border:none;border-top:1px solid #e2e8f0;margin:28px 0"/>'
+    return '<div style="border-top:1px solid rgba(255,255,255,.07);margin:28px 0"></div>'
 
 
 # ── Core sender ────────────────────────────────────────────────────────────────

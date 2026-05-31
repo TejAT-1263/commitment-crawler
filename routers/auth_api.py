@@ -117,29 +117,36 @@ async def reset_password_page(token: str = ""):
 <head>
 <meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
 <title>Reset Password — Commitment Crawler</title>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet"/>
+<link rel="icon" href="/static/favicon.png"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
 <style>
 *{{box-sizing:border-box;margin:0;padding:0}}
-body{{background:#f1f5f9;font-family:'Inter',sans-serif;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}}
-.card{{background:#fff;border-radius:16px;padding:40px;max-width:420px;width:100%;box-shadow:0 1px 3px rgba(0,0,0,.08)}}
-h1{{font-size:1.4rem;font-weight:800;color:#0f172a;margin-bottom:8px}}
-p{{font-size:.9rem;color:#475569;margin-bottom:24px;line-height:1.6}}
-label{{display:block;font-size:.82rem;font-weight:600;color:#374151;margin-bottom:6px}}
-input{{width:100%;padding:12px 14px;border:1px solid #e2e8f0;border-radius:10px;font-size:.95rem;font-family:'Inter',sans-serif;outline:none;transition:border .15s}}
-input:focus{{border-color:#6366f1;box-shadow:0 0 0 3px rgba(99,102,241,.1)}}
-.gap{{margin-bottom:16px}}
-button{{width:100%;padding:13px;background:#6366f1;color:#fff;border:none;border-radius:10px;font-size:.95rem;font-weight:700;cursor:pointer;margin-top:8px;font-family:'Inter',sans-serif}}
-button:hover{{background:#4f46e5}}
-button:disabled{{background:#94a3b8;cursor:not-allowed}}
-.msg{{margin-top:16px;padding:12px 16px;border-radius:10px;font-size:.88rem;display:none}}
-.msg.success{{background:#f0fdf4;color:#166534;border:1px solid #bbf7d0}}
-.msg.error{{background:#fef2f2;color:#991b1b;border:1px solid #fecaca}}
+body{{background:#05050f;font-family:'Inter',sans-serif;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;-webkit-font-smoothing:antialiased}}
+.logo{{margin-bottom:32px}}
+.logo img{{width:64px;height:64px;border-radius:14px;display:block}}
+.card{{background:#0f172a;border:1px solid rgba(255,255,255,.07);border-radius:20px;padding:40px;max-width:400px;width:100%;box-shadow:0 4px 40px rgba(0,0,0,.5)}}
+h1{{font-size:1.45rem;font-weight:800;color:#f8fafc;margin-bottom:8px;letter-spacing:-.03em}}
+.sub{{font-size:.9rem;color:#64748b;margin-bottom:28px;line-height:1.6}}
+label{{display:block;font-size:.78rem;font-weight:600;color:#475569;margin-bottom:6px;letter-spacing:.04em;text-transform:uppercase}}
+input{{width:100%;padding:13px 16px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:10px;font-size:.95rem;font-family:'Inter',sans-serif;color:#f8fafc;outline:none;transition:border .15s,background .15s}}
+input:focus{{border-color:#6366f1;background:rgba(99,102,241,.07)}}
+input::placeholder{{color:#334155}}
+.gap{{margin-bottom:18px}}
+button{{width:100%;padding:14px;background:linear-gradient(135deg,#6366f1,#7c3aed);color:#fff;border:none;border-radius:10px;font-size:.95rem;font-weight:700;cursor:pointer;margin-top:8px;font-family:'Inter',sans-serif;letter-spacing:-.01em;box-shadow:0 4px 20px rgba(99,102,241,.35);transition:opacity .15s,transform .1s}}
+button:hover{{opacity:.9;transform:translateY(-1px)}}
+button:disabled{{background:#1e293b;color:#475569;box-shadow:none;cursor:not-allowed;transform:none}}
+.msg{{margin-top:16px;padding:12px 16px;border-radius:10px;font-size:.86rem;display:none;line-height:1.5}}
+.msg.success{{background:rgba(16,185,129,.1);color:#34d399;border:1px solid rgba(16,185,129,.2)}}
+.msg.error{{background:rgba(239,68,68,.1);color:#f87171;border:1px solid rgba(239,68,68,.2)}}
+.back{{margin-top:20px;text-align:center;font-size:.82rem;color:#334155}}
+.back a{{color:#6366f1;text-decoration:none;font-weight:600}}
 </style>
 </head>
 <body>
+<div class="logo"><img src="/static/logo-act.png" alt="Commitment Crawler"/></div>
 <div class="card">
   <h1>Set a new password</h1>
-  <p>Enter your new password below.</p>
+  <p class="sub">Choose a strong password for your Commitment Crawler account.</p>
   <div class="gap">
     <label for="pw">New password</label>
     <input type="password" id="pw" placeholder="At least 8 characters" minlength="8"/>
@@ -150,6 +157,7 @@ button:disabled{{background:#94a3b8;cursor:not-allowed}}
   </div>
   <button id="btn" onclick="submit()">Set Password</button>
   <div class="msg" id="msg"></div>
+  <p class="back"><a href="/auth">← Back to sign in</a></p>
 </div>
 <script>
 const TOKEN = "{token}";
@@ -170,10 +178,10 @@ async function submit() {{
     }});
     const d = await r.json();
     if (r.ok) {{
-      showMsg('Password updated! Redirecting to login…', 'success');
+      showMsg('✅ Password updated! Redirecting to sign in…', 'success');
       setTimeout(() => window.location='/auth', 2000);
     }} else {{
-      showMsg(d.error || 'Something went wrong.', 'error');
+      showMsg(d.error || 'Something went wrong. Please try again.', 'error');
       btn.disabled = false; btn.textContent = 'Set Password';
     }}
   }} catch(e) {{
