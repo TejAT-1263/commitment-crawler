@@ -55,19 +55,18 @@ async def lifespan(app: FastAPI):
     print(f"   Google OAuth  : {'✓' if settings.google_client_id else '✗ MISSING'}")
     print(f"   Razorpay key  : {'✓' if settings.razorpay_key_id else '✗ MISSING'}")
     _DEFAULT_JWT = "change-this-to-a-long-random-secret-in-production"
-    _WEAK_DASH   = {"change-me-in-production", "changeme123", "admin", "password", "secret", "token"}
-    jwt_ok  = settings.jwt_secret != _DEFAULT_JWT and len(settings.jwt_secret) >= 32
-    dash_ok = settings.dashboard_token not in _WEAK_DASH and len(settings.dashboard_token) >= 32
+    jwt_ok     = settings.jwt_secret != _DEFAULT_JWT and len(settings.jwt_secret) >= 32
+    admin_ok   = bool(settings.admin_email_set)
     print(f"   JWT secret    : {'✓ (custom)' if jwt_ok else '✗ USING DEFAULT'}")
-    print(f"   Dash token    : {'✓ (custom)' if dash_ok else '✗ USING DEFAULT'}")
+    print(f"   Admin emails  : {'✓ ' + str(settings.admin_email_set) if admin_ok else '✗ NOT SET — /admin will be inaccessible'}")
     print(f"   BaseURL       : {settings.app_base_url}\n")
 
     if settings.is_production:
         missing = []
         if not jwt_ok:
             missing.append("JWT_SECRET")
-        if not dash_ok:
-            missing.append("DASHBOARD_TOKEN")
+        if not admin_ok:
+            missing.append("ADMIN_EMAILS")
         if not settings.groq_api_key:
             missing.append("GROQ_API_KEY")
         if not settings.supabase_url or not settings.supabase_service_key:
@@ -171,7 +170,5 @@ if os.path.isdir(static_dir):
         return FileResponse(os.path.join(static_dir, "waitlist.html"))
 
     @app.get("/product", include_in_schema=False)
-    async def full_landing(request: Request):
-        if request.query_params.get("token") != settings.dashboard_token:
-            return RedirectResponse("/", status_code=302)
+    async def full_landing():
         return FileResponse(os.path.join(static_dir, "index.html"))

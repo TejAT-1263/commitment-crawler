@@ -87,7 +87,7 @@ class Settings(BaseSettings):
     # ── App ────────────────────────────────────────────────────────────────────
     app_env: str = "development"
     app_base_url: str = "http://localhost:8000"
-    dashboard_token: str = "change-me-in-production"   # Simple token for dashboard access
+    admin_emails: str = ""   # Comma-separated list of emails that can access /admin
 
     @field_validator("app_base_url")
     @classmethod
@@ -99,6 +99,11 @@ class Settings(BaseSettings):
     @property
     def is_production(self) -> bool:
         return self.app_env == "production"
+
+    @property
+    def admin_email_set(self) -> set[str]:
+        """Return the set of lowercase admin emails."""
+        return {e.strip().lower() for e in self.admin_emails.split(",") if e.strip()}
 
 
 @lru_cache

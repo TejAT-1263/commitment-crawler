@@ -59,9 +59,8 @@ async def waitlist_count():
 
 
 def _check_admin_cookie(request: Request) -> bool:
-    import hmac as _hmac
-    cookie = request.cookies.get("cc_admin_session", "")
-    return bool(cookie) and _hmac.compare_digest(cookie, settings.dashboard_token)
+    from routers.admin import _check_admin_cookie as _admin_check
+    return _admin_check(request)
 
 
 @router.get("/admin/waitlist", include_in_schema=False)

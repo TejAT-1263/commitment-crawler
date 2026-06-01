@@ -1,13 +1,17 @@
 """
 routers/admin.py — Unified admin dashboard.
 
-GET  /admin/login          — login form
-POST /admin/login          — verify token, set HttpOnly session cookie
+GET  /admin/login          — login form (email + password)
+POST /admin/login          — verify credentials, set HttpOnly session cookie
 GET  /admin                — traffic + waitlist overview (cookie auth)
 GET  /admin/users          — all workspaces + users + plan breakdown (cookie auth)
 GET  /admin/logout         — clear session cookie
+
+Admin access is controlled by the ADMIN_EMAILS env var (comma-separated).
+No shared token — uses the same app_users credentials as the main app.
 """
 import hmac as _hmac
+import hashlib as _hashlib
 import html as _html
 from datetime import datetime, timezone, timedelta
 from fastapi import APIRouter, Request
@@ -21,19 +25,35 @@ def _h(v: object) -> str:
 _ADMIN_COOKIE = "cc_admin_session"
 
 
+def _make_session_value(email: str) -> str:
+    """Derive a deterministic session token from email + JWT_SECRET so we never
+    store a plaintext credential in the cookie, and the value changes if the
+    secret rotates."""
+    from config import settings
+    return _hmac.new(
+        settings.jwt_secret.encode(),
+        f"admin:{email}".encode(),
+        _hashlib.sha256,
+    ).hexdigest()
+
+
 def _check_admin_cookie(request: Request) -> bool:
-    """Return True if the request carries a valid admin session cookie."""
+    """Return True if the cookie matches a valid admin session."""
     from config import settings
     cookie = request.cookies.get(_ADMIN_COOKIE, "")
     if not cookie:
         return False
-    return _hmac.compare_digest(cookie, settings.dashboard_token)
+    # Cookie is HMAC(jwt_secret, "admin:<email>") for each admin email
+    return any(
+        _hmac.compare_digest(cookie, _make_session_value(email))
+        for email in settings.admin_email_set
+    )
 
 
-def _set_admin_cookie(response: Response, token: str) -> None:
+def _set_admin_cookie(response: Response, email: str) -> None:
     response.set_cookie(
         key=_ADMIN_COOKIE,
-        value=token,
+        value=_make_session_value(email),
         httponly=True,
         secure=True,
         samesite="strict",
@@ -59,24 +79,26 @@ _LOGIN_HTML = """<!DOCTYPE html><html lang="en"><head>
 <meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
 <title>Admin Login — Commitment Crawler</title>
 <style>
-*{box-sizing:border-box;margin:0;padding:0}
-body{background:#05050f;font-family:'Inter',system-ui,sans-serif;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;color:#f8fafc;-webkit-font-smoothing:antialiased}
-.card{background:#0f172a;border:1px solid rgba(255,255,255,.07);border-radius:20px;padding:40px;max-width:380px;width:100%}
-h1{font-size:1.3rem;font-weight:800;margin-bottom:6px;letter-spacing:-.03em}
-p{font-size:.85rem;color:#475569;margin-bottom:28px}
-label{display:block;font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:#475569;margin-bottom:6px}
-input{width:100%;padding:12px 14px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:10px;color:#f8fafc;font-size:.95rem;font-family:inherit;outline:none;margin-bottom:18px}
-input:focus{border-color:#6366f1;background:rgba(99,102,241,.07)}
-button{width:100%;padding:13px;background:linear-gradient(135deg,#6366f1,#7c3aed);color:#fff;border:none;border-radius:10px;font-size:.95rem;font-weight:700;cursor:pointer;font-family:inherit}
-button:hover{opacity:.9}
-.err{color:#f87171;font-size:.82rem;margin-top:12px;display:none}
+*{{box-sizing:border-box;margin:0;padding:0}}
+body{{background:#05050f;font-family:'Inter',system-ui,sans-serif;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;color:#f8fafc;-webkit-font-smoothing:antialiased}}
+.card{{background:#0f172a;border:1px solid rgba(255,255,255,.07);border-radius:20px;padding:40px;max-width:380px;width:100%}}
+h1{{font-size:1.3rem;font-weight:800;margin-bottom:6px;letter-spacing:-.03em}}
+p{{font-size:.85rem;color:#475569;margin-bottom:28px}}
+label{{display:block;font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:#475569;margin-bottom:6px}}
+input{{width:100%;padding:12px 14px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:10px;color:#f8fafc;font-size:.95rem;font-family:inherit;outline:none;margin-bottom:18px}}
+input:focus{{border-color:#6366f1;background:rgba(99,102,241,.07)}}
+button{{width:100%;padding:13px;background:linear-gradient(135deg,#6366f1,#7c3aed);color:#fff;border:none;border-radius:10px;font-size:.95rem;font-weight:700;cursor:pointer;font-family:inherit}}
+button:hover{{opacity:.9}}
+.err{{color:#f87171;font-size:.82rem;margin-top:12px}}
 </style></head><body>
 <div class="card">
   <h1>Admin Access</h1>
-  <p>Enter your admin token to continue.</p>
+  <p>Sign in with your Commitment Crawler account.</p>
   <form method="POST" action="/admin/login">
-    <label for="t">Admin token</label>
-    <input type="password" id="t" name="token" placeholder="Enter admin token" autocomplete="current-password" required/>
+    <label for="e">Email</label>
+    <input type="email" id="e" name="email" placeholder="you@example.com" autocomplete="email" required/>
+    <label for="pw">Password</label>
+    <input type="password" id="pw" name="password" placeholder="Your password" autocomplete="current-password" required/>
     <button type="submit">Sign in →</button>
   </form>
   {error}
@@ -90,15 +112,29 @@ async def admin_login_page():
 
 @router.post("/admin/login", include_in_schema=False)
 async def admin_login_submit(request: Request):
+    from routers.auth_api import _verify_password
+    from db.client import get_app_user_by_email
+
     form = await request.form()
-    token = (form.get("token") or "").strip()
-    if not _hmac.compare_digest(token, settings.dashboard_token):
-        return HTMLResponse(
-            _LOGIN_HTML.format(error='<p class="err" style="display:block">Incorrect token.</p>'),
-            status_code=401,
-        )
+    email    = (form.get("email") or "").strip().lower()
+    password = (form.get("password") or "").strip()
+
+    err = HTMLResponse(
+        _LOGIN_HTML.format(error='<p class="err">Incorrect credentials or not an admin account.</p>'),
+        status_code=401,
+    )
+
+    # Must be in the admin email list
+    if email not in settings.admin_email_set:
+        return err
+
+    # Must have a valid app_users account with correct password
+    user = await get_app_user_by_email(email)
+    if not user or not _verify_password(password, user["hashed_password"]):
+        return err
+
     resp = RedirectResponse(url="/admin", status_code=303)
-    _set_admin_cookie(resp, token)
+    _set_admin_cookie(resp, email)
     return resp
 
 
