@@ -1,25 +1,45 @@
 """
 routers/admin.py — Unified admin dashboard.
 
-GET /admin?token=TOKEN        — traffic + waitlist overview
-GET /admin/users?token=TOKEN  — all workspaces + users + plan breakdown
+GET  /admin/login          — login form
+POST /admin/login          — verify token, set HttpOnly session cookie
+GET  /admin                — traffic + waitlist overview (cookie auth)
+GET  /admin/users          — all workspaces + users + plan breakdown (cookie auth)
+GET  /admin/logout         — clear session cookie
 """
+import hmac as _hmac
 import html as _html
 from datetime import datetime, timezone, timedelta
 from fastapi import APIRouter, Request
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, RedirectResponse, Response
 
 # Shorthand for HTML-escaping any user-supplied value before injection into HTML
 def _h(v: object) -> str:
     return _html.escape(str(v or ""))
 
 
-def _get_admin_token(request: Request) -> str:
-    """Extract admin token from Authorization header (preferred) or query string."""
-    auth = request.headers.get("authorization", "")
-    if auth.startswith("Bearer "):
-        return auth[7:]
-    return request.query_params.get("token", "")
+_ADMIN_COOKIE = "cc_admin_session"
+
+
+def _check_admin_cookie(request: Request) -> bool:
+    """Return True if the request carries a valid admin session cookie."""
+    from config import settings
+    cookie = request.cookies.get(_ADMIN_COOKIE, "")
+    if not cookie:
+        return False
+    return _hmac.compare_digest(cookie, settings.dashboard_token)
+
+
+def _set_admin_cookie(response: Response, token: str) -> None:
+    response.set_cookie(
+        key=_ADMIN_COOKIE,
+        value=token,
+        httponly=True,
+        secure=True,
+        samesite="strict",
+        max_age=60 * 60 * 8,  # 8-hour session
+        path="/admin",
+    )
 
 from db.client import (
     get_page_view_stats,
@@ -35,12 +55,64 @@ from config import settings
 
 router = APIRouter()
 
+_LOGIN_HTML = """<!DOCTYPE html><html lang="en"><head>
+<meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Admin Login — Commitment Crawler</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#05050f;font-family:'Inter',system-ui,sans-serif;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;color:#f8fafc;-webkit-font-smoothing:antialiased}
+.card{background:#0f172a;border:1px solid rgba(255,255,255,.07);border-radius:20px;padding:40px;max-width:380px;width:100%}
+h1{font-size:1.3rem;font-weight:800;margin-bottom:6px;letter-spacing:-.03em}
+p{font-size:.85rem;color:#475569;margin-bottom:28px}
+label{display:block;font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:#475569;margin-bottom:6px}
+input{width:100%;padding:12px 14px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:10px;color:#f8fafc;font-size:.95rem;font-family:inherit;outline:none;margin-bottom:18px}
+input:focus{border-color:#6366f1;background:rgba(99,102,241,.07)}
+button{width:100%;padding:13px;background:linear-gradient(135deg,#6366f1,#7c3aed);color:#fff;border:none;border-radius:10px;font-size:.95rem;font-weight:700;cursor:pointer;font-family:inherit}
+button:hover{opacity:.9}
+.err{color:#f87171;font-size:.82rem;margin-top:12px;display:none}
+</style></head><body>
+<div class="card">
+  <h1>Admin Access</h1>
+  <p>Enter your admin token to continue.</p>
+  <form method="POST" action="/admin/login">
+    <label for="t">Admin token</label>
+    <input type="password" id="t" name="token" placeholder="Enter admin token" autocomplete="current-password" required/>
+    <button type="submit">Sign in →</button>
+  </form>
+  {error}
+</div></body></html>"""
+
+
+@router.get("/admin/login", include_in_schema=False)
+async def admin_login_page():
+    return HTMLResponse(_LOGIN_HTML.format(error=""))
+
+
+@router.post("/admin/login", include_in_schema=False)
+async def admin_login_submit(request: Request):
+    form = await request.form()
+    token = (form.get("token") or "").strip()
+    if not _hmac.compare_digest(token, settings.dashboard_token):
+        return HTMLResponse(
+            _LOGIN_HTML.format(error='<p class="err" style="display:block">Incorrect token.</p>'),
+            status_code=401,
+        )
+    resp = RedirectResponse(url="/admin", status_code=303)
+    _set_admin_cookie(resp, token)
+    return resp
+
+
+@router.get("/admin/logout", include_in_schema=False)
+async def admin_logout():
+    resp = RedirectResponse(url="/admin/login", status_code=303)
+    resp.delete_cookie(_ADMIN_COOKIE, path="/admin")
+    return resp
+
 
 @router.get("/admin", include_in_schema=False)
 async def admin_dashboard(request: Request):
-    token = _get_admin_token(request)
-    if token != settings.dashboard_token:
-        return HTMLResponse("<h1>401 Unauthorized</h1>", status_code=401)
+    if not _check_admin_cookie(request):
+        return RedirectResponse(url="/admin/login", status_code=303)
 
     stats    = await get_page_view_stats()
     signups  = await get_waitlist_signups()
@@ -170,8 +242,8 @@ tr:hover .td{{background:rgba(255,255,255,.015)}}
       <p>commitmentcrawler.com · Last refreshed {datetime.now(timezone.utc).strftime("%d %b %Y, %H:%M")} UTC</p>
     </div>
     <div class="hd-right">
-      <a class="btn-sm" href="/admin?token={token}">Refresh</a>
-      <a class="btn-sm" href="/admin/waitlist/csv?token={token}">Export CSV</a>
+      <a class="btn-sm" href="/admin">Refresh</a>
+      <a class="btn-sm" href="/admin/waitlist/csv">Export CSV</a>
     </div>
   </div>
 
@@ -231,7 +303,7 @@ tr:hover .td{{background:rgba(255,255,255,.015)}}
       <tbody>
         {''.join(
           f'<tr>'
-          f'<td class="td">{r["source"]}</td>'
+          f'<td class="td">{_h(r["source"])}</td>'
           f'<td class="td"><strong style="color:#818cf8">{r["count"]}</strong></td>'
           f'<td class="td tgray">'
           f'<div style="display:flex;align-items:center;gap:8px">'
@@ -269,8 +341,8 @@ tr:hover .td{{background:rgba(255,255,255,.015)}}
   </div>
 
   <div class="export">
-    <a href="/admin/waitlist/csv?token={token}">Download CSV</a>
-    <a href="/admin/users?token={token}" style="background:rgba(99,102,241,.12);border-color:rgba(99,102,241,.3);color:#818cf8">View installs & users →</a>
+    <a href="/admin/waitlist/csv">Download CSV</a>
+    <a href="/admin/users" style="background:rgba(99,102,241,.12);border-color:rgba(99,102,241,.3);color:#818cf8">View installs & users →</a>
   </div>
 
 </div>
@@ -284,9 +356,8 @@ tr:hover .td{{background:rgba(255,255,255,.015)}}
 
 @router.get("/admin/users", include_in_schema=False)
 async def admin_users(request: Request):
-    token = _get_admin_token(request)
-    if token != settings.dashboard_token:
-        return HTMLResponse("<h1>401 Unauthorized</h1>", status_code=401)
+    if not _check_admin_cookie(request):
+        return RedirectResponse(url="/admin/login", status_code=303)
 
     orgs, users, commit_counts = (
         await get_all_organizations_admin(),
@@ -469,8 +540,8 @@ tr:last-child .td{{border-bottom:none}}
       <p>CommitmentCrawler · {now_str}</p>
     </div>
     <div class="hd-right">
-      <a class="btn-sm" href="/admin/users?token={token}">Refresh</a>
-      <a class="btn-sm" href="/admin?token={token}">← Traffic</a>
+      <a class="btn-sm" href="/admin/users">Refresh</a>
+      <a class="btn-sm" href="/admin">← Traffic</a>
     </div>
   </div>
 

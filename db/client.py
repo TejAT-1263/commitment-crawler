@@ -317,6 +317,8 @@ async def update_commitment_status(
     completed: Optional[bool] = None,
     calendar_event_id: Optional[str] = None,
     deadline: Optional[datetime] = None,
+    org_id: Optional[str] = None,
+    user_id: Optional[str] = None,
 ) -> bool:
     client = _get_client()
     updates: dict = {}
@@ -334,7 +336,13 @@ async def update_commitment_status(
 
     try:
         with logfire.span("db_update_commitment", record_id=record_id):
-            client.table("commitments").update(updates).eq("id", record_id).execute()
+            q = client.table("commitments").update(updates).eq("id", record_id)
+            # Ownership checks — only update if the record belongs to the right org/user
+            if org_id:
+                q = q.eq("org_id", org_id)
+            if user_id:
+                q = q.eq("user_id", user_id)
+            q.execute()
         return True
     except Exception as exc:  # noqa: BLE001
         print(f"[db] update_commitment_status FAILED record_id={record_id}: {exc}")

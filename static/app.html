@@ -322,7 +322,12 @@ body{font-family:'Inter',system-ui,sans-serif;background:#05050f;color:#f8fafc;-
 const TOKEN = localStorage.getItem('cc_token');
 if(!TOKEN){ window.location.href='/auth'; }
 
-function signOut(){ localStorage.removeItem('cc_token'); window.location.href='/'; }
+async function signOut(){
+  const t = localStorage.getItem('cc_token');
+  if(t){ try{ await fetch('/api/auth/logout',{method:'POST',headers:{'Authorization':'Bearer '+t}}); }catch(_){} }
+  localStorage.removeItem('cc_token');
+  window.location.href='/';
+}
 
 // ── Load dashboard data ───────────────────────────────────────────────────────
 async function loadDashboard(){

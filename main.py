@@ -55,9 +55,9 @@ async def lifespan(app: FastAPI):
     print(f"   Google OAuth  : {'✓' if settings.google_client_id else '✗ MISSING'}")
     print(f"   Razorpay key  : {'✓' if settings.razorpay_key_id else '✗ MISSING'}")
     _DEFAULT_JWT = "change-this-to-a-long-random-secret-in-production"
-    _DEFAULT_DASH = "change-me-in-production"
-    jwt_ok  = settings.jwt_secret != _DEFAULT_JWT
-    dash_ok = settings.dashboard_token != _DEFAULT_DASH
+    _WEAK_DASH   = {"change-me-in-production", "changeme123", "admin", "password", "secret", "token"}
+    jwt_ok  = settings.jwt_secret != _DEFAULT_JWT and len(settings.jwt_secret) >= 32
+    dash_ok = settings.dashboard_token not in _WEAK_DASH and len(settings.dashboard_token) >= 32
     print(f"   JWT secret    : {'✓ (custom)' if jwt_ok else '✗ USING DEFAULT'}")
     print(f"   Dash token    : {'✓ (custom)' if dash_ok else '✗ USING DEFAULT'}")
     print(f"   BaseURL       : {settings.app_base_url}\n")

@@ -422,6 +422,10 @@ async def slack_interact(request: Request):
     # response_url as its very first action — that reliably removes the buttons.
     # Final success/failure is also posted via response_url once the calendar
     # API call completes.
+    # Resolve org_id from team_id once — used for ownership checks on all actions
+    _org = await get_org_by_team_id(team_id)
+    _org_id = str(_org["id"]) if _org else None
+
     if action_id == "confirm_commitment":
         asyncio.create_task(_handle_confirm(
             record_id=record_id, user_id=user_id, team_id=team_id,
@@ -433,9 +437,9 @@ async def slack_interact(request: Request):
     if action_id == "confirm_commitment_free":
         asyncio.create_task(_handle_confirm(record_id=record_id, user_id=user_id, team_id=team_id, channel_id=channel_id))
     elif action_id == "dismiss_commitment":
-        asyncio.create_task(update_commitment_status(record_id=record_id, confirmed=False, completed=True))
+        asyncio.create_task(update_commitment_status(record_id=record_id, confirmed=False, completed=True, org_id=_org_id, user_id=user_id))
     elif action_id == "mark_completed":
-        asyncio.create_task(update_commitment_status(record_id=record_id, confirmed=True, completed=True))
+        asyncio.create_task(update_commitment_status(record_id=record_id, confirmed=True, completed=True, org_id=_org_id, user_id=user_id))
     elif action_id == "delay_commitment":
         asyncio.create_task(_handle_delay(record_id=record_id, user_id=user_id, team_id=team_id))
 

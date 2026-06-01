@@ -27,7 +27,7 @@ from fastapi.responses import JSONResponse, FileResponse
 import bcrypt
 from jose import JWTError, jwt
 
-from security import rate_check, record_attempt
+from security import rate_check, record_attempt, rate_check_key, record_attempt_key, invalidate_user_tokens, is_token_invalidated
 
 from config import settings
 from db.client import (
@@ -67,9 +67,10 @@ def _verify_password(plain: str, hashed: str) -> bool:
 # ── JWT helpers ────────────────────────────────────────────────────────────────
 
 def _create_token(user_id: str, email: str) -> str:
-    exp = datetime.now(timezone.utc) + timedelta(days=settings.jwt_expiry_days)
+    now = datetime.now(timezone.utc)
+    exp = now + timedelta(days=settings.jwt_expiry_days)
     return jwt.encode(
-        {"sub": user_id, "email": email, "exp": exp},
+        {"sub": user_id, "email": email, "exp": exp, "iat": int(now.timestamp())},
         settings.jwt_secret,
         algorithm=settings.jwt_algorithm,
     )
@@ -88,10 +89,27 @@ async def _require_user(authorization: Optional[str]) -> dict:
     if not authorization or not authorization.startswith("Bearer "):
         raise HTTPException(status_code=401, detail="Missing Authorization header")
     payload = _decode_token(authorization[7:])
-    user = await get_app_user_by_id(payload["sub"])
+    user_id = payload["sub"]
+    iat = payload.get("iat", 0)
+    if is_token_invalidated(user_id, iat):
+        raise HTTPException(status_code=401, detail="Session expired. Please log in again.")
+    user = await get_app_user_by_id(user_id)
     if not user:
         raise HTTPException(status_code=401, detail="User not found")
     return user
+
+
+@router.post("/api/auth/logout")
+async def logout(authorization: Optional[str] = Header(None)):
+    """Invalidate the current token so it can't be reused even before expiry."""
+    if not authorization or not authorization.startswith("Bearer "):
+        return JSONResponse({"ok": True})
+    try:
+        payload = _decode_token(authorization[7:])
+        invalidate_user_tokens(payload["sub"])
+    except Exception:
+        pass
+    return JSONResponse({"ok": True})
 
 
 # ── Static page routes ────────────────────────────────────────────────────────
@@ -284,9 +302,17 @@ async def login(request: Request):
     if not email or not password:
         return JSONResponse({"error": "Email and password are required."}, status_code=400)
 
+    # Per-email rate limit — can't be bypassed by IP rotation
+    if rate_check_key(email, "login_email", 10, 900):
+        return JSONResponse(
+            {"error": "Too many login attempts for this account. Please wait 15 minutes."},
+            status_code=429,
+        )
+
     user = await get_app_user_by_email(email)
     if not user or not _verify_password(password, user["hashed_password"]):
         record_attempt(ip, "login")
+        record_attempt_key(email, "login_email")
         return JSONResponse({"error": "Incorrect email or password."}, status_code=401)
 
     await touch_app_user_login(str(user["id"]))
@@ -366,6 +392,11 @@ async def reset_password(request: Request):
     hashed = _hash_password(password)
     await update_app_user_password(record["email"], hashed)
     await consume_password_reset_token(token)
+
+    # Invalidate all existing tokens for this user — stolen tokens can't be reused
+    user = await get_app_user_by_email(record["email"])
+    if user:
+        invalidate_user_tokens(str(user["id"]))
 
     return JSONResponse({"ok": True, "message": "Password updated successfully. You can now log in."})
 

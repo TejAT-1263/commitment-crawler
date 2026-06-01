@@ -49,10 +49,27 @@ def rate_check(ip: str, bucket: str, max_requests: int, window_secs: int) -> boo
     return len(hits) >= max_requests
 
 
+def rate_check_key(key: str, bucket: str, max_requests: int, window_secs: int) -> bool:
+    """Same as rate_check but accepts an arbitrary string key (e.g. email address).
+    Use this alongside IP-based rate_check so IP rotation cannot bypass limits."""
+    full_key = f"{bucket}:key:{key}"
+    now = time.time()
+    cutoff = now - window_secs
+    hits = [t for t in _buckets[full_key] if t > cutoff]
+    _buckets[full_key] = hits
+    return len(hits) >= max_requests
+
+
 def record_attempt(ip: str, bucket: str) -> None:
     """Record one attempt for this IP+bucket (call unconditionally on every request)."""
     key = f"{bucket}:{ip}"
     _buckets[key].append(time.time())
+
+
+def record_attempt_key(key: str, bucket: str) -> None:
+    """Record one attempt for an arbitrary key (e.g. email). Use alongside record_attempt."""
+    full_key = f"{bucket}:key:{key}"
+    _buckets[full_key].append(time.time())
 
 
 def _prune_buckets() -> None:
@@ -102,6 +119,26 @@ def verify_calendar_token(token: str, user_id: str, team_id: str) -> bool:
         return hmac.compare_digest(_sign(expected_payload), t_sig)
     except Exception:
         return False
+
+
+# ── Token invalidation (logout / password reset) ──────────────────────────────
+# Maps user_id → Unix timestamp: tokens issued BEFORE this time are rejected.
+# Survives within a process; resets on restart (acceptable — 30-day JWT window
+# means worst-case exposure after restart is until token natural expiry).
+_invalidated_before: dict[str, float] = {}
+
+
+def invalidate_user_tokens(user_id: str) -> None:
+    """Mark all tokens for this user issued before now as invalid."""
+    _invalidated_before[user_id] = time.time()
+
+
+def is_token_invalidated(user_id: str, issued_at: float) -> bool:
+    """Return True if this token was issued before the last invalidation."""
+    cutoff = _invalidated_before.get(user_id)
+    if cutoff is None:
+        return False
+    return issued_at <= cutoff
 
 
 def decode_calendar_token(token: str) -> tuple[str, str] | None:

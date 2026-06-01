@@ -58,18 +58,17 @@ async def waitlist_count():
     return {"count": len(rows)}
 
 
-def _get_admin_token(request: Request) -> str:
-    auth = request.headers.get("authorization", "")
-    if auth.startswith("Bearer "):
-        return auth[7:]
-    return request.query_params.get("token", "")
+def _check_admin_cookie(request: Request) -> bool:
+    import hmac as _hmac
+    cookie = request.cookies.get("cc_admin_session", "")
+    return bool(cookie) and _hmac.compare_digest(cookie, settings.dashboard_token)
 
 
 @router.get("/admin/waitlist", include_in_schema=False)
 async def admin_waitlist(request: Request):
-    token = _get_admin_token(request)
-    if token != settings.dashboard_token:
-        return HTMLResponse("<h1>401 Unauthorized</h1>", status_code=401)
+    from fastapi.responses import RedirectResponse
+    if not _check_admin_cookie(request):
+        return RedirectResponse(url="/admin/login", status_code=303)
 
     rows = await get_waitlist_signups()
 
@@ -79,13 +78,16 @@ async def admin_waitlist(request: Request):
         source_counts[s] = source_counts.get(s, 0) + 1
 
     def badge(src: str) -> str:
+        import html as _html
+        safe = _html.escape(src)
         colors = {"hero": "#6366f1", "mid": "#8b5cf6", "bottom": "#06b6d4", "landing": "#10b981"}
         c = colors.get(src, "#475569")
-        return f'<span style="background:{c}22;color:{c};border:1px solid {c}44;padding:2px 8px;border-radius:4px;font-size:.7rem;font-weight:700">{src}</span>'
+        return f'<span style="background:{c}22;color:{c};border:1px solid {c}44;padding:2px 8px;border-radius:4px;font-size:.7rem;font-weight:700">{safe}</span>'
 
+    import html as _html
     rows_html = "".join(
         f"""<tr>
-          <td style="padding:14px 16px;color:#f8fafc;font-size:.88rem">{r.get("email","")}</td>
+          <td style="padding:14px 16px;color:#f8fafc;font-size:.88rem">{_html.escape(r.get("email",""))}</td>
           <td style="padding:14px 16px">{badge(r.get("source",""))}</td>
           <td style="padding:14px 16px;color:#94a3b8;font-size:.82rem">{(r.get("created_at","")[:19] or "").replace("T"," ")}</td>
         </tr>"""
@@ -144,7 +146,7 @@ tbody tr:last-child{{border-bottom:none}}
 
 <div class="export">
   <span style="font-size:.78rem;color:#475569">Export:</span>
-  <a href="/admin/waitlist/csv?token={token}">Download CSV</a>
+  <a href="/admin/waitlist/csv">Download CSV</a>
 </div>
 
 </body></html>"""
@@ -154,9 +156,9 @@ tbody tr:last-child{{border-bottom:none}}
 
 @router.get("/admin/waitlist/csv", include_in_schema=False)
 async def admin_waitlist_csv(request: Request):
-    token = _get_admin_token(request)
-    if token != settings.dashboard_token:
-        return HTMLResponse("<h1>401 Unauthorized</h1>", status_code=401)
+    from fastapi.responses import RedirectResponse
+    if not _check_admin_cookie(request):
+        return RedirectResponse(url="/admin/login", status_code=303)
 
     rows = await get_waitlist_signups()
     lines = ["email,source,created_at"] + [
