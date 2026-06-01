@@ -163,14 +163,14 @@ if os.path.isdir(static_dir):
     app.mount("/static", StaticFiles(directory=static_dir), name="static")
 
     @app.get("/", include_in_schema=False)
-    async def waitlist_page(request: Request):
+    async def landing_page(request: Request):
         from db.client import log_page_view
         import asyncio
         ref = request.headers.get("referer", "")
         ua  = request.headers.get("user-agent", "")
         asyncio.create_task(log_page_view("/", ref, ua))
-        return FileResponse(os.path.join(static_dir, "waitlist.html"))
+        return FileResponse(os.path.join(static_dir, "index.html"))
 
     @app.get("/product", include_in_schema=False)
-    async def full_landing():
-        return FileResponse(os.path.join(static_dir, "index.html"))
+    async def product_redirect():
+        return RedirectResponse("/", status_code=301)

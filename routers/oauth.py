@@ -41,13 +41,25 @@ async def slack_oauth_callback(request: Request):
     """
     Slack redirects here after an admin clicks "Add to Slack" and authorises.
     We exchange the code for a bot token and register the organisation.
+    Requires a valid logged-in user ID in the `state` param — installs
+    from unknown/unauthenticated sources are rejected.
     """
     code  = request.query_params.get("code")
     error = request.query_params.get("error")
-    state = request.query_params.get("state", "")   # auth user_id if coming from /app
+    state = request.query_params.get("state", "")   # must be a valid app_users UUID
 
     if error or not code:
         raise HTTPException(status_code=400, detail=f"Slack OAuth error: {error or 'no code'}")
+
+    # Verify state is a valid UUID belonging to a real logged-in user
+    import re as _re
+    _UUID_RE = _re.compile(r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$', _re.I)
+    if not state or not _UUID_RE.match(state):
+        return HTMLResponse(_install_rejected_page("You must be signed in to add Commitment Crawler to Slack. Please sign in at commitmentcrawler.com/auth first."), status_code=401)
+
+    auth_user = await get_app_user_by_id(state)
+    if not auth_user:
+        return HTMLResponse(_install_rejected_page("Your session is invalid or expired. Please sign in again at commitmentcrawler.com/auth."), status_code=401)
 
     # Exchange code for token
     async with httpx.AsyncClient() as http:
@@ -92,14 +104,9 @@ async def slack_oauth_callback(request: Request):
         )
         logfire.info("Org registered", team=team_name, org_id=org_id)
 
-        # Link to web auth user if state contains a valid user UUID
-        import re as _re
-        _UUID_RE = _re.compile(r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$', _re.I)
-        if state and _UUID_RE.match(state):
-            auth_user = await get_app_user_by_id(state)
-            if auth_user:
-                await link_org_to_auth_user(org_id, state, admin_email=auth_user.get("email", ""))
-                logfire.info("Org linked to auth user", org_id=org_id, user_id=state)
+        # auth_user is guaranteed valid at this point (checked at top of handler)
+        await link_org_to_auth_user(org_id, state, admin_email=auth_user.get("email", ""))
+        logfire.info("Org linked to auth user", org_id=org_id, user_id=state)
 
     return HTMLResponse(content=_success_page(team_name, plan=org_plan), status_code=200)
 
@@ -262,6 +269,28 @@ async def admin_dashboard(team_id: str, token: str = ""):
 
 
 # ── HTML helpers ──────────────────────────────────────────────────────────────
+
+def _install_rejected_page(reason: str) -> str:
+    return f"""<!DOCTYPE html><html lang="en"><head>
+<meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Sign in required — Commitment Crawler</title>
+<style>
+*{{box-sizing:border-box;margin:0;padding:0}}
+body{{background:#05050f;font-family:'Inter',system-ui,sans-serif;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;color:#f8fafc;-webkit-font-smoothing:antialiased;text-align:center}}
+.card{{background:#0f172a;border:1px solid rgba(255,255,255,.07);border-radius:20px;padding:48px 40px;max-width:420px;width:100%}}
+.icon{{font-size:2.5rem;margin-bottom:16px}}
+h1{{font-size:1.3rem;font-weight:800;margin-bottom:10px;letter-spacing:-.03em}}
+p{{font-size:.88rem;color:#64748b;line-height:1.6;margin-bottom:28px}}
+a{{display:inline-block;padding:12px 28px;background:linear-gradient(135deg,#6366f1,#7c3aed);color:#fff;border-radius:10px;text-decoration:none;font-weight:700;font-size:.92rem}}
+a:hover{{opacity:.9}}
+</style></head><body>
+<div class="card">
+  <div class="icon">🔒</div>
+  <h1>Sign in required</h1>
+  <p>{reason}</p>
+  <a href="/auth">Sign in to Commitment Crawler →</a>
+</div></body></html>"""
+
 
 def _success_page(team_name: str, plan: str = "sandbox") -> str:
     import html as html_lib
