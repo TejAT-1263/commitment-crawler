@@ -62,20 +62,22 @@ async def lifespan(app: FastAPI):
     print(f"   BaseURL       : {settings.app_base_url}\n")
 
     if settings.is_production:
-        missing = []
+        # Hard blockers — app cannot function without these
+        hard_missing = []
         if not jwt_ok:
-            missing.append("JWT_SECRET")
-        if not admin_ok:
-            missing.append("ADMIN_EMAILS")
+            hard_missing.append("JWT_SECRET")
         if not settings.groq_api_key:
-            missing.append("GROQ_API_KEY")
+            hard_missing.append("GROQ_API_KEY")
         if not settings.supabase_url or not settings.supabase_service_key:
-            missing.append("SUPABASE_URL / SUPABASE_SERVICE_KEY")
-        if missing:
+            hard_missing.append("SUPABASE_URL / SUPABASE_SERVICE_KEY")
+        if hard_missing:
             raise RuntimeError(
-                f"🚨 Production startup blocked — missing or default secrets: {', '.join(missing)}. "
+                f"🚨 Production startup blocked — missing or default secrets: {', '.join(hard_missing)}. "
                 f"Set these as environment variables on Railway before deploying."
             )
+        # Soft warnings — app starts but feature is degraded
+        if not admin_ok:
+            print("⚠️  ADMIN_EMAILS not set — /admin login will reject everyone. Add it in Railway.")
 
     start_scheduler()
 
