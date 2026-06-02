@@ -24,10 +24,10 @@
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 html{scroll-behavior:smooth;overflow-x:hidden}
-body{font-family:'Inter',system-ui,sans-serif;background:#05050f;color:#f8fafc;overflow-x:hidden;-webkit-font-smoothing:antialiased;cursor:none}
+body{font-family:'Inter',system-ui,sans-serif;background:#ffffff;color:#0f172a;overflow-x:hidden;-webkit-font-smoothing:antialiased;cursor:none}
 
 /* ── DESIGN TOKENS (exact match with /product) ── */
-:root{
+:root{--bg:#ffffff;--surface:#f8faff;--border:#e2e8f0;--text:#0f172a;--text-2:#475569;--text-3:#94a3b8;--primary:#4f46e5;--primary-l:#6366f1;
   --primary:#6366f1;--primary-l:#818cf8;--primary-d:#4f46e5;
   --violet:#8b5cf6;--cyan:#06b6d4;--emerald:#10b981;--amber:#f59e0b;
   --text:#f8fafc;--text-2:#94a3b8;--text-3:#475569;
@@ -52,7 +52,7 @@ section{padding:112px 0}
 @media(max-width:768px){.container{padding:0 20px}section{padding:72px 0}}
 
 /* ── NAV ── */
-nav{position:fixed;top:0;left:0;right:0;z-index:100;padding:0 48px;height:120px;display:flex;align-items:center;justify-content:space-between;background:rgba(5,5,15,.88);backdrop-filter:blur(24px) saturate(200%);border-bottom:1px solid rgba(255,255,255,.07)}
+nav{position:fixed;top:0;left:0;right:0;z-index:100;padding:0 48px;height:120px;display:flex;align-items:center;justify-content:space-between;background:#fff;border-bottom:1px solid rgba(255,255,255,.07)}
 .nav-logo{text-decoration:none;display:flex;align-items:center}
 .nav-logo img{height:90px;width:auto;display:block}
 @media(max-width:1024px){nav{height:100px}.nav-logo img{height:76px}}
@@ -61,7 +61,7 @@ nav{position:fixed;top:0;left:0;right:0;z-index:100;padding:0 48px;height:120px;
 .nav-right{display:flex;align-items:center;gap:12px}
 .nav-status{display:flex;align-items:center;gap:6px;font-size:.75rem;font-weight:600;color:var(--text-3);padding:5px 12px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07);border-radius:100px}
 .nav-status-dot{width:6px;height:6px;border-radius:50%;background:var(--emerald);box-shadow:0 0 6px rgba(16,185,129,.7);animation:blink 2s infinite}
-.nav-cta{padding:9px 22px;background:linear-gradient(135deg,var(--primary),var(--violet));color:#fff;border:none;border-radius:var(--radius-sm);font-size:.85rem;font-weight:700;cursor:none;text-decoration:none;box-shadow:0 4px 20px rgba(99,102,241,.35);transition:box-shadow .2s,transform .2s,opacity .2s}
+.nav-cta{padding:9px 22px;background:linear-gradient(135deg,var(--primary),var(--violet));color:#fff;border:none;border-radius:var(--radius-sm);font-size:.85rem;font-weight:700;text-decoration:none;box-shadow:0 4px 20px rgba(99,102,241,.35);transition:box-shadow .2s,transform .2s,opacity .2s}
 .nav-cta:hover{box-shadow:0 6px 32px rgba(99,102,241,.5);transform:translateY(-1px);opacity:.95}
 .nav-signin{font-size:.8rem;color:var(--text-3);text-decoration:none;padding:6px 14px;border:1px solid rgba(255,255,255,.08);border-radius:7px;transition:all .15s;white-space:nowrap}
 .nav-signin:hover{color:var(--text);border-color:rgba(255,255,255,.18)}
@@ -84,7 +84,7 @@ nav{position:fixed;top:0;left:0;right:0;z-index:100;padding:0 48px;height:120px;
 .wl-input{flex:1;min-width:200px;padding:13px 18px;background:rgba(255,255,255,.05);border:1.5px solid var(--border-hi);border-radius:var(--radius-sm);color:var(--text);font-size:.92rem;font-family:inherit;outline:none;transition:border-color .2s,background .2s}
 .wl-input:focus{border-color:var(--primary);background:rgba(99,102,241,.05)}
 .wl-input::placeholder{color:var(--text-3)}
-.wl-btn{padding:13px 26px;background:var(--primary);color:#fff;border:none;border-radius:var(--radius-sm);font-size:.92rem;font-weight:700;cursor:none;white-space:nowrap;font-family:inherit;box-shadow:0 0 0 1px rgba(99,102,241,.4),0 4px 20px rgba(99,102,241,.3);transition:box-shadow .2s,transform .15s}
+.wl-btn{padding:13px 26px;background:var(--primary);color:#fff;border:none;border-radius:var(--radius-sm);font-size:.92rem;font-weight:700;white-space:nowrap;font-family:inherit;box-shadow:0 0 0 1px rgba(99,102,241,.4),0 4px 20px rgba(99,102,241,.3);transition:box-shadow .2s,transform .15s}
 .wl-btn:hover{box-shadow:0 0 0 1px rgba(99,102,241,.6),0 6px 32px rgba(99,102,241,.45);transform:translateY(-1px)}
 .wl-btn:disabled{opacity:.5;cursor:not-allowed;transform:none;box-shadow:none}
 .wl-msg{font-size:.82rem;min-height:20px;margin-top:8px}
@@ -219,7 +219,7 @@ footer{padding:32px 0;border-top:1px solid var(--border)}
 @media(max-width:560px){.foot-inner{flex-direction:column;text-align:center}.foot-links{justify-content:center}}
 
 /* ── SUCCESS OVERLAY ── */
-.s-overlay{position:fixed;inset:0;z-index:1000;background:rgba(5,5,15,.97);display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .35s;padding:24px}
+.s-overlay{position:fixed;inset:0;z-index:1000;background:rgba(255,255,255,.97);display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .35s;padding:24px}
 .s-overlay.on{opacity:1;pointer-events:all}
 .s-card{background:rgba(255,255,255,.03);border:1px solid var(--border-hi);border-radius:24px;padding:52px 44px;max-width:500px;width:100%;text-align:center;transform:translateY(18px);transition:transform .4s .05s}
 .s-overlay.on .s-card{transform:translateY(0)}
@@ -233,7 +233,7 @@ footer{padding:32px 0;border-top:1px solid var(--border)}
 .s-next ul{list-style:none;display:flex;flex-direction:column;gap:10px}
 .s-next li{display:flex;align-items:flex-start;gap:9px;font-size:.86rem;color:var(--text-2);line-height:1.5}
 .s-next li span{width:17px;height:17px;border-radius:50%;background:rgba(99,102,241,.12);border:1px solid rgba(99,102,241,.28);display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px;font-size:.58rem;color:var(--primary-l);font-weight:700}
-.s-close{width:100%;padding:12px;background:rgba(255,255,255,.05);border:1px solid var(--border-hi);border-radius:var(--radius-sm);color:var(--text);font-size:.9rem;font-weight:600;cursor:none;font-family:inherit;transition:background .2s}
+.s-close{width:100%;padding:12px;background:rgba(255,255,255,.05);border:1px solid var(--border-hi);border-radius:var(--radius-sm);color:var(--text);font-size:.9rem;font-weight:600;font-family:inherit;transition:background .2s}
 .s-close:hover{background:rgba(255,255,255,.09)}
 
 /* ── SCROLL PROGRESS ── */
