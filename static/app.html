@@ -424,7 +424,7 @@ async function loadDashboard(){
   renderSlackCard(org, user);
 
   // Upgrade section
-  if(plan.key !== 'workspace' && plan.key !== 'self_hosted'){
+  if(plan.key !== 'workspace' && plan.key !== 'growth'){
     renderUpgradeSection(plan.key);
   }
 }

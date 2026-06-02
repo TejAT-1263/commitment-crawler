@@ -901,17 +901,17 @@ def scene_plans():
             "feats": ["1 user", "10 commitments / mo", "Commitment tracking"],
         },
         {
-            "name": "Professional", "price": "$4.99 / mo",
+            "name": "Professional", "price": "$9 / user / mo",
             "sub": "Everything you need, solo",
             "col": PRIMARY_L, "col2": PRIMARY, "hi": True,
             "feats": ["1 user", "Unlimited commitments", "Calendar blocking",
                       "Accountability DMs", "Weekly integrity score"],
         },
         {
-            "name": "Workspace", "price": "$29 / mo",
+            "name": "Workspace", "price": "$49 / mo",
             "sub": "Full team, flat rate",
             "col": MINT, "col2": EMERALD,
-            "feats": ["Unlimited users", "Unlimited commitments", "Calendar blocking",
+            "feats": ["Up to 20 users", "Unlimited commitments", "Calendar blocking",
                       "Accountability DMs", "Weekly scores", "Admin dashboard"],
         },
     ]

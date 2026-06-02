@@ -408,7 +408,7 @@ async def admin_users(request: Request):
         users_by_org.setdefault(oid, []).append(u)
 
     # Plan breakdown counts
-    plan_counts: dict[str, int] = {"sandbox": 0, "professional": 0, "workspace": 0, "self_hosted": 0}
+    plan_counts: dict[str, int] = {"sandbox": 0, "professional": 0, "workspace": 0, "growth": 0}
     for o in orgs:
         pk = get_effective_plan(o)
         plan_counts[pk] = plan_counts.get(pk, 0) + 1
@@ -421,7 +421,7 @@ async def admin_users(request: Request):
         "sandbox":      ("#475569", "#1e293b", "#334155"),   # (text, bg, border)
         "professional": ("#60a5fa", "#1e3a5f", "#2563eb"),
         "workspace":    ("#a78bfa", "#2d1b69", "#7c3aed"),
-        "self_hosted":  ("#34d399", "#052e16", "#059669"),
+        "growth":       ("#34d399", "#052e16", "#059669"),
     }
     STATUS_COLORS = {
         "active":    ("#34d399", "#052e16"),
@@ -614,9 +614,9 @@ tr:last-child .td{{border-bottom:none}}
       <div class="stat-sub">workspaces</div>
     </div>
     <div class="stat">
-      <div class="stat-label">Self-Hosted</div>
-      <div class="stat-val c-emerald">{plan_counts.get('self_hosted', 0)}</div>
-      <div class="stat-sub">licenses</div>
+      <div class="stat-label">Growth</div>
+      <div class="stat-val c-emerald">{plan_counts.get('growth', 0)}</div>
+      <div class="stat-sub">workspaces</div>
     </div>
   </div>
 

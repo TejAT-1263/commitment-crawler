@@ -587,7 +587,7 @@ async def slack_commands(request: Request):
         current_cfg = PLAN_CONFIG.get(current_plan_key, PLAN_CONFIG["sandbox"])
         dashboard_url = f"{settings.app_base_url}/app"
 
-        if current_plan_key in ("workspace", "self_hosted"):
+        if current_plan_key in ("workspace", "growth"):
             return {
                 "response_type": "ephemeral",
                 "text": (
@@ -604,9 +604,9 @@ async def slack_commands(request: Request):
             f"*Your current plan: {current_cfg['display_name']}* ({current_cfg['price_display']})",
             sandbox_note,
             "*Available upgrades:*",
-            f"• *Professional* — $4.99/user/mo · 1 user · Calendar blocking · Follow-ups · Weekly score",
-            f"• *Workspace* — $29/mo flat · Unlimited users · All features · Admin dashboard ⭐ Most popular",
-            f"• *Self-Hosted* — $19/mo · Your servers · Full source code · All Workspace features",
+            f"• *Professional* — $9/user/mo · 1 user · Calendar blocking · Follow-ups · Weekly score",
+            f"• *Workspace* — $49/mo flat · Up to 20 users · All features · Admin dashboard ⭐ Most popular",
+            f"• *Growth* — $99/mo flat · Up to 100 users · All features · Priority email support",
             "",
             f"<{dashboard_url}|View upgrade options →>",
         ]
@@ -898,7 +898,7 @@ async def _notify_plan_limit(org: dict, bot_token: str, limit_type: str, plan_cf
         text = (
             f"📊 *Your workspace has reached the {plan_name} plan user limit ({limit_val} users).*\n\n"
             f"New team members are being silently skipped until you upgrade.\n"
-            f"Upgrade to Workspace ($29/mo) for unlimited users → <{upgrade_url}|Get access>"
+            f"Upgrade to Workspace ($49/mo, up to 20 users) or Growth ($99/mo, up to 100 users) → <{upgrade_url}|View plans>"
         )
     else:
         limit_val = plan_cfg["monthly_commitment_limit"]

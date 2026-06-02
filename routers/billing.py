@@ -108,7 +108,7 @@ async def create_order(
     amount_paise = _PLAN_AMOUNTS_PAISE.get(plan_key)
     if amount_paise is None:
         return JSONResponse(
-            {"error": f"Invalid plan '{plan_key}'. Choose: professional, workspace, or self_hosted."},
+            {"error": f"Invalid plan '{plan_key}'. Choose: professional, workspace, or growth."},
             status_code=400,
         )
     if amount_paise < 100:
@@ -238,7 +238,7 @@ async def create_subscription(
     plan_key = (body.get("plan") or "").strip().lower()
     if plan_key not in _PLAN_ID_MAP:
         return JSONResponse(
-            {"error": f"Invalid plan '{plan_key}'. Choose: professional, workspace, or self_hosted."},
+            {"error": f"Invalid plan '{plan_key}'. Choose: professional, workspace, or growth."},
             status_code=400,
         )
 
