@@ -133,6 +133,20 @@ Output: {"is_commitment":false,"task_summary":"","deadline":null,"recipient_iden
 Input: "lol yeah totally"
 Output: {"is_commitment":false,"task_summary":"","deadline":null,"recipient_identity":"","urgency_classification":"low","raw_context_snippet":"","confidence_score":0.04,"is_meeting":false}
 
+Input: "ayu ama"
+Output: {"is_commitment":false,"task_summary":"","deadline":null,"recipient_identity":"","urgency_classification":"low","raw_context_snippet":"","confidence_score":0.02,"is_meeting":false}
+
+Input: "ok lakhyu etle trigger thayu"
+Output: {"is_commitment":false,"task_summary":"","deadline":null,"recipient_identity":"","urgency_classification":"low","raw_context_snippet":"","confidence_score":0.03,"is_meeting":false}
+
+Context: "- okay then 7pm it is"
+Input: "heh?"
+Output: {"is_commitment":false,"task_summary":"","deadline":null,"recipient_identity":"","urgency_classification":"low","raw_context_snippet":"","confidence_score":0.04,"is_meeting":false}
+
+Context: "- okay then 7pm it is"
+Input: "issues avse"
+Output: {"is_commitment":false,"task_summary":"","deadline":null,"recipient_identity":"","urgency_classification":"low","raw_context_snippet":"","confidence_score":0.05,"is_meeting":false}
+
 IMPORTANT: Respond with ONLY a valid JSON object. No explanation, no markdown, no code blocks.
 """.strip()
 

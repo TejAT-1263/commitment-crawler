@@ -188,7 +188,7 @@ async def _run_pipeline(
 
         bot_token = org["bot_token"]
         org_id = org["id"]
-        threshold = org.get("confidence_threshold", 0.50)
+        threshold = org.get("confidence_threshold", 0.72)
         print(f"[pipeline] org found org_id={org_id} threshold={threshold}")
 
         # ── Plan enforcement ──────────────────────────────────────────────────
@@ -321,11 +321,11 @@ async def _run_pipeline(
         record_id = await insert_commitment(record)
         print(f"[pipeline] insert result: record_id={record_id}")
         if record_id:
-            # Skip DM if this is a message edit and the commitment is already confirmed
+            # Skip DM if the commitment was already acted on (confirmed OR dismissed)
             existing = await get_commitment(record_id)
-            if existing and getattr(existing, "confirmed", False):
-                print(f"[pipeline] message edit on already-confirmed commitment — skipping DM")
-                logfire.info("Skipped DM: commitment already confirmed", record_id=record_id)
+            if existing and (getattr(existing, "confirmed", False) or getattr(existing, "completed", False)):
+                print(f"[pipeline] commitment already acted on (confirmed/dismissed) — skipping DM")
+                logfire.info("Skipped DM: commitment already acted on", record_id=record_id)
                 return
             print(f"[pipeline] sending ephemeral notification to user={user_id} in channel={channel_id}")
             client = AsyncWebClient(token=bot_token)
