@@ -250,14 +250,14 @@ async def connect_calendar_callback(request: Request, code: str = "", state: str
 # ── Admin dashboard ────────────────────────────────────────────────────────────
 
 @router.get("/dashboard/{team_id}", response_class=HTMLResponse, summary="Admin monitoring dashboard")
-async def admin_dashboard(team_id: str, token: str = ""):
+async def admin_dashboard(request: Request, team_id: str):
     """
-    HTML dashboard for org admins. Scoped strictly to their team_id.
-    Protected by a simple token param (set DASHBOARD_TOKEN in .env).
-    For production, replace with proper auth (e.g. Slack SSO).
+    HTML dashboard for org admins. Protected by the admin session cookie
+    (same login as /admin). Only super-admins listed in ADMIN_EMAILS can access.
     """
-    if settings.dashboard_token and token != settings.dashboard_token:
-        raise HTTPException(status_code=403, detail="Invalid dashboard token")
+    from routers.admin import _check_admin_cookie
+    if not _check_admin_cookie(request):
+        return RedirectResponse(url="/admin/login", status_code=303)
 
     org = await get_org_by_team_id(team_id)
     if not org:

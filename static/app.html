@@ -463,29 +463,29 @@ function renderUpgradeSection(currentPlan){
   const PLANS = [
     {
       key:'professional', tier:'Professional', price:'$9', sub:'/user/mo',
-      desc:'For individuals who can\'t drop a single ball.',
-      features:['1 user','Unlimited commitments','Calendar blocking','Accountability follow-ups','Weekly integrity score'],
-      noFeatures:['Team dashboard'],
+      desc:'Full accountability for individual contributors.',
+      features:['1 user','Unlimited commitments','Slack integration','Commitment detection','Calendar blocking','Accountability follow-ups','Weekly integrity score'],
+      noFeatures:['Multi-user','Admin dashboard'],
       cta:'Get started', primary:false,
     },
     {
       key:'workspace', tier:'Workspace', price:'$49', sub:'/mo',
-      desc:'Everything your team needs. Up to 20 users, flat rate.',
-      features:['Up to 20 users','Unlimited commitments','Calendar blocking for all','Accountability follow-ups','Weekly team scores','Admin dashboard','Priority support'],
-      noFeatures:[],
+      desc:'For teams up to 20. One flat rate, everyone covered.',
+      features:['Up to 20 users','Unlimited commitments','Slack integration','Commitment detection','Calendar blocking for all','Accountability follow-ups','Weekly integrity score','Weekly team digest','Admin dashboard'],
+      noFeatures:['Priority email support'],
       cta:'Get started', primary:true, badge:'Most popular',
     },
     {
       key:'growth', tier:'Growth', price:'$99', sub:'/mo',
       desc:'For larger teams up to 100 users, flat rate.',
-      features:['Up to 100 users','Unlimited commitments','Calendar blocking for all','Accountability follow-ups','Weekly team scores','Admin dashboard','Priority support'],
+      features:['Up to 100 users','Unlimited commitments','Slack integration','Commitment detection','Calendar blocking for all','Accountability follow-ups','Weekly integrity score','Weekly team digest','Admin dashboard','Priority email support'],
       noFeatures:[],
       cta:'Get started', primary:false,
     },
     {
       key:'enterprise', tier:'Enterprise', price:'Custom', sub:'',
-      desc:'100+ users. Custom pricing, invoice billing, dedicated support.',
-      features:['100+ users','Everything in Growth','Custom contract','Invoice billing','Dedicated onboarding','Priority support'],
+      desc:'100+ users. Custom contract and dedicated support.',
+      features:['100+ users','Everything in Growth','Custom contract','Invoice billing','Dedicated onboarding','Dedicated support'],
       noFeatures:[],
       cta:'Contact us', primary:false, isEnterprise:true,
     },
@@ -514,10 +514,10 @@ function scrollToPlans(){
 }
 
 const PLAN_FEATURES_MAP = {
-  professional: ['1 user · unlimited commitments','Calendar auto-blocking','Accountability follow-ups','Weekly integrity score'],
-  workspace:    ['Up to 20 users · flat rate','Calendar blocking for everyone','Accountability follow-ups','Weekly team + personal scores','Admin dashboard'],
-  growth:       ['Up to 100 users · flat rate','Calendar blocking for everyone','Accountability follow-ups','Weekly team + personal scores','Admin dashboard','Priority support'],
-  enterprise:   ['Unlimited users','Everything in Growth','Dedicated onboarding','Invoice billing','SLA guarantee'],
+  professional: ['1 user · unlimited commitments','Calendar blocking','Accountability follow-ups','Weekly integrity score'],
+  workspace:    ['Up to 20 users · flat rate','Calendar blocking for all','Accountability follow-ups','Weekly integrity score','Weekly team digest','Admin dashboard'],
+  growth:       ['Up to 100 users · flat rate','Calendar blocking for all','Accountability follow-ups','Weekly integrity score','Weekly team digest','Admin dashboard','Priority email support'],
+  enterprise:   ['100+ users','Everything in Growth','Custom contract','Invoice billing','Dedicated onboarding','Dedicated support'],
 };
 const PLAN_PRICES = { professional:'$9 / user / month', workspace:'$49 / month', growth:'$99 / month', enterprise:'Custom pricing' };
 
