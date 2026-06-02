@@ -709,7 +709,7 @@ PLAN_CONFIG: dict[str, dict] = {
     "growth": {
         "display_name": "Growth",
         "price_display": "$99 / mo",
-        "user_limit": 50,
+        "user_limit": None,
         "monthly_commitment_limit": None,
         "calendar_blocking": True,
         "follow_ups": True,

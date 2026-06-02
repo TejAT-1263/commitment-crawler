@@ -477,15 +477,15 @@ function renderUpgradeSection(currentPlan){
     },
     {
       key:'growth', tier:'Growth', price:'$99', sub:'/mo',
-      desc:'Scaling teams that need room to grow. Up to 50 users.',
-      features:['Up to 50 users','Unlimited commitments','Calendar blocking for all','Accountability follow-ups','Weekly team scores','Admin dashboard','Priority support'],
+      desc:'For growing teams. Unlimited users, flat rate.',
+      features:['Unlimited users','Unlimited commitments','Calendar blocking for all','Accountability follow-ups','Weekly team scores','Admin dashboard','Priority support'],
       noFeatures:[],
       cta:'Get started', primary:false,
     },
     {
       key:'enterprise', tier:'Enterprise', price:'Custom', sub:'',
-      desc:'50+ users. Custom contract and dedicated support.',
-      features:['Unlimited users','Everything in Growth','Dedicated onboarding','Invoice billing','SLA guarantee','Security review support'],
+      desc:'100+ users. Custom pricing, invoice billing, dedicated support.',
+      features:['100+ users','Everything in Growth','Custom contract','Invoice billing','Dedicated onboarding','Priority support'],
       noFeatures:[],
       cta:'Contact us', primary:false, isEnterprise:true,
     },
@@ -516,7 +516,7 @@ function scrollToPlans(){
 const PLAN_FEATURES_MAP = {
   professional: ['1 user · unlimited commitments','Calendar auto-blocking','Accountability follow-ups','Weekly integrity score'],
   workspace:    ['Up to 20 users · flat rate','Calendar blocking for everyone','Accountability follow-ups','Weekly team + personal scores','Admin dashboard'],
-  growth:       ['Up to 50 users · flat rate','Calendar blocking for everyone','Accountability follow-ups','Weekly team + personal scores','Admin dashboard','Priority support'],
+  growth:       ['Unlimited users · flat rate','Calendar blocking for everyone','Accountability follow-ups','Weekly team + personal scores','Admin dashboard','Priority support'],
   enterprise:   ['Unlimited users','Everything in Growth','Dedicated onboarding','Invoice billing','SLA guarantee'],
 };
 const PLAN_PRICES = { professional:'$9 / user / month', workspace:'$49 / month', growth:'$99 / month', enterprise:'Custom pricing' };
