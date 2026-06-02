@@ -234,18 +234,30 @@ def _parse_with_tz(raw_str: str, default: datetime) -> datetime:
     return dateutil_parser.parse(raw_str, fuzzy=True, default=default, tzinfos=_TZINFOS)
 
 
-def _resolve_deadline(raw) -> "datetime | None":
+def _has_explicit_tz(raw_str: str) -> bool:
+    """Return True if the string contains an explicit timezone abbreviation."""
+    upper = raw_str.upper()
+    return any(f" {tz}" in upper or upper.endswith(tz) for tz in _TZINFOS)
+
+
+def _resolve_deadline(raw, user_tz: str = "UTC") -> "datetime | None":
     """
     Convert whatever the LLM returned as a deadline into an absolute UTC datetime.
+
+    If the string has an explicit timezone (IST, PST etc.) that is used.
+    If not, times are interpreted in user_tz (the user's Slack timezone) and
+    converted to UTC — so "6PM" from an IST user means 6PM IST = 12:30 UTC.
 
     Handles:
       - None / null          → None
       - ISO strings          → parsed directly
-      - Relative day names   → next occurrence ("Friday" → next Friday at 17:00 UTC)
+      - Relative day names   → next occurrence ("Friday" → next Friday at 17:00)
       - Common phrases       → "tomorrow", "end of week", "next week", "eod", "asap"
-      - Timezone abbreviations → IST, PST, EST etc. converted to UTC correctly
-      - Anything else        → fuzzy dateutil parse; if still past, bump +7 days
+      - Explicit TZ          → IST, PST, EST etc. converted to UTC correctly
+      - No TZ mentioned      → interpreted in user_tz, then converted to UTC
     """
+    import pytz as _pytz
+
     if raw is None:
         return None
 
@@ -253,7 +265,21 @@ def _resolve_deadline(raw) -> "datetime | None":
     if not raw_str or raw_str.lower() == "null":
         return None
 
+    # Resolve user timezone object — fall back to UTC if unknown
+    try:
+        _user_tz_obj = _pytz.timezone(user_tz)
+    except Exception:
+        _user_tz_obj = _pytz.utc
+
+    def _to_utc(dt: datetime) -> datetime:
+        """Localise a naive datetime to user_tz then convert to UTC."""
+        if dt.tzinfo is not None:
+            return dt.astimezone(timezone.utc)
+        local = _user_tz_obj.localize(dt)
+        return local.astimezone(timezone.utc)
+
     now = datetime.now(timezone.utc)
+    now_local = now.astimezone(_user_tz_obj)
 
     # Map weekday names to Python weekday numbers (Mon=0 … Sun=6)
     WEEKDAYS = {
@@ -268,38 +294,38 @@ def _resolve_deadline(raw) -> "datetime | None":
     if re.search(r'\bkal\b', lower):
         base = (now + timedelta(days=1))
         if re.search(r'\bsubah\b', lower):            # kal subah = tomorrow morning
-            return base.replace(hour=9, minute=0, second=0, microsecond=0, tzinfo=timezone.utc)
+            return _to_utc(base.replace(hour=9, minute=0, second=0, microsecond=0))
         if re.search(r'\bshaam\b', lower):            # kal shaam = tomorrow evening
-            return base.replace(hour=18, minute=0, second=0, microsecond=0, tzinfo=timezone.utc)
+            return _to_utc(base.replace(hour=18, minute=0, second=0, microsecond=0))
         # Try to extract a time like "kal 5 baje" or "kal 3pm"
         try:
             p = _parse_with_tz(raw_str, base.replace(hour=17, minute=0, second=0, microsecond=0))
             return base.replace(hour=p.hour, minute=p.minute, second=0, microsecond=0, tzinfo=timezone.utc)
         except Exception:
-            return base.replace(hour=17, minute=0, second=0, microsecond=0, tzinfo=timezone.utc)
+            return _to_utc(base.replace(hour=17, minute=0, second=0, microsecond=0))
 
     # "aaj" = today, "aaj tak / aaj EOD" = by today EOD
     if re.search(r'\baaj\b', lower):
         if re.search(r'\bsubah\b', lower):
-            return now.replace(hour=9, minute=0, second=0, microsecond=0)
+            return _to_utc(now_local.replace(hour=9, minute=0, second=0, microsecond=0))
         if re.search(r'\bshaam\b', lower):
-            return now.replace(hour=18, minute=0, second=0, microsecond=0)
-        return now.replace(hour=17, minute=0, second=0, microsecond=0)
+            return _to_utc(now_local.replace(hour=18, minute=0, second=0, microsecond=0))
+        return _to_utc(now_local.replace(hour=17, minute=0, second=0, microsecond=0))
 
     # "parso" = day after tomorrow
     if re.search(r'\bparso\b', lower):
-        return (now + timedelta(days=2)).replace(hour=17, minute=0, second=0, microsecond=0, tzinfo=timezone.utc)
+        return (now + timedelta(days=_to_utc(2)).replace(hour=17, minute=0, second=0, microsecond=0))
 
     # "is hafte" / "is week mein" = this week (by Friday)
     if re.search(r'\bis\s+(hafte|week)\b', lower):
         days_to_friday = (4 - now.weekday()) % 7 or 7
-        return (now + timedelta(days=days_to_friday)).replace(hour=17, minute=0, second=0, microsecond=0, tzinfo=timezone.utc)
+        return (now + timedelta(days=_to_utc(days_to_friday)).replace(hour=17, minute=0, second=0, microsecond=0))
 
     # "X din mein / din tak / din ke andar" = in X days
     _days_match = re.search(r'(\d+)\s*din\s*(mein|tak|ke\s+andar)?', lower)
     if _days_match:
         days = int(_days_match.group(1))
-        return (now + timedelta(days=days)).replace(hour=17, minute=0, second=0, microsecond=0, tzinfo=timezone.utc)
+        return (now + timedelta(days=_to_utc(days)).replace(hour=17, minute=0, second=0, microsecond=0))
 
     # ── Named weekdays (bare or prefixed with "this"/"next") ─────────────────
     # Strip "this " or "next " prefix to get the core weekday
@@ -317,20 +343,20 @@ def _resolve_deadline(raw) -> "datetime | None":
             parsed_time = _parse_with_tz(raw_str, target.replace(hour=17, minute=0, second=0, microsecond=0))
             return target.replace(hour=parsed_time.hour, minute=parsed_time.minute, second=0, microsecond=0, tzinfo=timezone.utc)
         except Exception:
-            return target.replace(hour=17, minute=0, second=0, microsecond=0, tzinfo=timezone.utc)
+            return _to_utc(target.replace(hour=17, minute=0, second=0, microsecond=0))
 
     # ── Common relative phrases ───────────────────────────────────────────────
     if lower in ("now", "right now", "immediately", "asap", "urgently", "right away", "abhi"):
         return now + timedelta(hours=1)
 
     if lower in ("tonight", "aaj raat", "aaj raat tak"):
-        return now.replace(hour=21, minute=0, second=0, microsecond=0)
+        return _to_utc(now_local.replace(hour=21, minute=0, second=0, microsecond=0))
 
     # "today" with explicit time: "today at 10:45 AM", "10:45 AM today", "6PM IST today"
     # Must come before the bare "today" exact-match block to prevent the
     # dateutil fallback from bumping past times +7 days.
     if "today" in lower and re.search(r'\d{1,2}:\d{2}|\d{1,2}\s*(?:am|pm)', lower):
-        base = now.replace(hour=17, minute=0, second=0, microsecond=0, tzinfo=timezone.utc)
+        base = _to_utc(now.replace(hour=17, minute=0, second=0, microsecond=0))
         try:
             p = _parse_with_tz(raw_str, base)
             # If dateutil resolved a timezone (e.g. IST), p is already UTC-aware — convert to UTC
@@ -338,18 +364,18 @@ def _resolve_deadline(raw) -> "datetime | None":
                 p = p.astimezone(timezone.utc)
             return now.replace(hour=p.hour, minute=p.minute, second=0, microsecond=0, tzinfo=timezone.utc)
         except Exception:
-            return now.replace(hour=17, minute=0, second=0, microsecond=0, tzinfo=timezone.utc)
+            return _to_utc(now.replace(hour=17, minute=0, second=0, microsecond=0))
 
     if lower in ("today", "eod", "end of day", "by eod", "by end of day",
                   "eod today", "by eod today", "today eod", "end of day today",
                   "by end of day today", "aaj eod", "aaj tak"):
-        return now.replace(hour=17, minute=0, second=0, microsecond=0)
+        return _to_utc(now_local.replace(hour=17, minute=0, second=0, microsecond=0))
 
     if lower in ("tomorrow morning", "tmrw morning", "tmr morning", "kal subah"):
-        return (now + timedelta(days=1)).replace(hour=9, minute=0, second=0, microsecond=0, tzinfo=timezone.utc)
+        return (now + timedelta(days=_to_utc(1)).replace(hour=9, minute=0, second=0, microsecond=0))
 
     if lower in ("tomorrow evening", "tomorrow night", "kal shaam", "kal raat"):
-        return (now + timedelta(days=1)).replace(hour=18, minute=0, second=0, microsecond=0, tzinfo=timezone.utc)
+        return (now + timedelta(days=_to_utc(1)).replace(hour=18, minute=0, second=0, microsecond=0))
 
     # "tomorrow" anywhere in string: "9 PM tomorrow", "tomorrow at 9 PM", bare "tomorrow"
     # Regex word boundary prevents partial matches; fuzzy dateutil extracts the
@@ -360,7 +386,7 @@ def _resolve_deadline(raw) -> "datetime | None":
             parsed_time = _parse_with_tz(raw_str, base)
             return base.replace(hour=parsed_time.hour, minute=parsed_time.minute, second=0, microsecond=0, tzinfo=timezone.utc)
         except Exception:
-            return base.replace(tzinfo=timezone.utc)
+            return _to_utc(base)
 
     if lower in ("end of week", "eow", "this friday", "by friday", "by end of week"):
         days_ahead = (4 - now.weekday()) % 7 or 7
@@ -377,7 +403,7 @@ def _resolve_deadline(raw) -> "datetime | None":
     try:
         parsed = _parse_with_tz(raw_str, now)
         if parsed.tzinfo is None:
-            parsed = parsed.replace(tzinfo=timezone.utc)
+            parsed = _to_utc(parsed)
         # If dateutil resolved to a past date (e.g. last Friday), push forward one week
         if parsed < now:
             parsed += timedelta(weeks=1)
@@ -387,7 +413,7 @@ def _resolve_deadline(raw) -> "datetime | None":
         return None
 
 
-def _build_extraction(data: dict) -> CommitmentExtraction:
+def _build_extraction(data: dict, user_tz: str = "UTC") -> CommitmentExtraction:
     """
     Safely coerce LLM dict into a CommitmentExtraction.
 
@@ -399,7 +425,7 @@ def _build_extraction(data: dict) -> CommitmentExtraction:
     urgency_raw = str(data.get("urgency_classification", "low")).lower()
     urgency = urgency_raw if urgency_raw in ("high", "medium", "low") else "low"
 
-    resolved_deadline = _resolve_deadline(data.get("deadline"))
+    resolved_deadline = _resolve_deadline(data.get("deadline"), user_tz=user_tz)
     if data.get("deadline") and resolved_deadline:
         print(f"[extractor] deadline {data['deadline']!r} → {resolved_deadline.isoformat()}")
 
@@ -427,6 +453,7 @@ async def extract_commitment(
     message_text: str,
     sender_name: str = "the sender",
     conversation_context: str = "",
+    user_tz: str = "UTC",
 ) -> CommitmentExtraction:
     """
     Parse a raw message and return a structured CommitmentExtraction.
@@ -477,7 +504,7 @@ async def extract_commitment(
             raw_text = response.choices[0].message.content or ""
             print(f"[extractor] raw ({len(raw_text)} chars): {raw_text[:200]!r}")
             data = _parse_json(raw_text)
-            extraction = _build_extraction(data)
+            extraction = _build_extraction(data, user_tz=user_tz)
             print(f"[extractor] parsed: is_commitment={extraction.is_commitment} confidence={extraction.confidence_score:.2f}")
 
             if extraction.is_commitment and extraction.confidence_score < CONFIDENCE_THRESHOLD:

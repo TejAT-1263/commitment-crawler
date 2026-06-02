@@ -23,6 +23,7 @@ from slack_sdk.web.async_client import AsyncWebClient
 from config import settings
 from security import make_calendar_token
 from services.extractor import extract_commitment, should_skip
+from services.calendar import _get_user_timezone
 from services.notifier import send_confirmation_dm
 from services.onboarder import (
     send_employee_intro_dm,
@@ -221,10 +222,11 @@ async def _run_pipeline(
                 return
         # ─────────────────────────────────────────────────────────────────────
 
-        # ② Resolve real name + channel name in parallel (saves ~200ms)
-        display_name, channel_name = await asyncio.gather(
+        # ② Resolve real name, channel name, and user timezone in parallel
+        display_name, channel_name, user_tz = await asyncio.gather(
             _resolve_display_name(user_id, bot_token),
             _resolve_channel_name(channel_id, bot_token),
+            _get_user_timezone(user_id, bot_token),
         )
         print(f"[pipeline] resolved name={display_name!r}")
 
@@ -263,7 +265,7 @@ async def _run_pipeline(
         # Resolve <@UXXXXXXXX> mentions to real names before LLM sees the text
         text_for_llm = await _resolve_mentions(text, bot_token)
 
-        extraction = await extract_commitment(text_for_llm, sender_name=display_name, conversation_context=context)
+        extraction = await extract_commitment(text_for_llm, sender_name=display_name, conversation_context=context, user_tz=user_tz)
         print(f"[pipeline] extraction result: is_commitment={extraction.is_commitment} confidence={extraction.confidence_score:.2f}")
 
         if not extraction.is_commitment or extraction.confidence_score < threshold or not extraction.task_summary.strip():
