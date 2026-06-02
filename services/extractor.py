@@ -204,6 +204,36 @@ def _parse_json(text: str) -> dict:
     raise ValueError(f"No JSON found in response: {text[:300]}")
 
 
+# Timezone abbreviation → UTC offset map for dateutil parsing
+_TZINFOS: dict[str, timezone] = {
+    "IST":  timezone(timedelta(hours=5, minutes=30)),   # India Standard Time
+    "PKT":  timezone(timedelta(hours=5)),               # Pakistan
+    "BST":  timezone(timedelta(hours=1)),               # British Summer Time
+    "GMT":  timezone.utc,
+    "UTC":  timezone.utc,
+    "PST":  timezone(timedelta(hours=-8)),
+    "PDT":  timezone(timedelta(hours=-7)),
+    "MST":  timezone(timedelta(hours=-7)),
+    "MDT":  timezone(timedelta(hours=-6)),
+    "CST":  timezone(timedelta(hours=-6)),
+    "CDT":  timezone(timedelta(hours=-5)),
+    "EST":  timezone(timedelta(hours=-5)),
+    "EDT":  timezone(timedelta(hours=-4)),
+    "CET":  timezone(timedelta(hours=1)),
+    "CEST": timezone(timedelta(hours=2)),
+    "SGT":  timezone(timedelta(hours=8)),
+    "JST":  timezone(timedelta(hours=9)),
+    "KST":  timezone(timedelta(hours=9)),
+    "AEST": timezone(timedelta(hours=10)),
+    "AEDT": timezone(timedelta(hours=11)),
+}
+
+
+def _parse_with_tz(raw_str: str, default: datetime) -> datetime:
+    """dateutil parse that honours timezone abbreviations like IST, PST etc."""
+    return dateutil_parser.parse(raw_str, fuzzy=True, default=default, tzinfos=_TZINFOS)
+
+
 def _resolve_deadline(raw) -> "datetime | None":
     """
     Convert whatever the LLM returned as a deadline into an absolute UTC datetime.
@@ -213,6 +243,7 @@ def _resolve_deadline(raw) -> "datetime | None":
       - ISO strings          → parsed directly
       - Relative day names   → next occurrence ("Friday" → next Friday at 17:00 UTC)
       - Common phrases       → "tomorrow", "end of week", "next week", "eod", "asap"
+      - Timezone abbreviations → IST, PST, EST etc. converted to UTC correctly
       - Anything else        → fuzzy dateutil parse; if still past, bump +7 days
     """
     if raw is None:
@@ -242,7 +273,7 @@ def _resolve_deadline(raw) -> "datetime | None":
             return base.replace(hour=18, minute=0, second=0, microsecond=0, tzinfo=timezone.utc)
         # Try to extract a time like "kal 5 baje" or "kal 3pm"
         try:
-            p = dateutil_parser.parse(raw_str, fuzzy=True, default=base.replace(hour=17, minute=0, second=0, microsecond=0))
+            p = _parse_with_tz(raw_str, base.replace(hour=17, minute=0, second=0, microsecond=0))
             return base.replace(hour=p.hour, minute=p.minute, second=0, microsecond=0, tzinfo=timezone.utc)
         except Exception:
             return base.replace(hour=17, minute=0, second=0, microsecond=0, tzinfo=timezone.utc)
@@ -283,7 +314,7 @@ def _resolve_deadline(raw) -> "datetime | None":
         target = now + timedelta(days=days_ahead)
         # Try to extract a time component from the original string (e.g. "at 4:40pm")
         try:
-            parsed_time = dateutil_parser.parse(raw_str, fuzzy=True, default=target.replace(hour=17, minute=0, second=0, microsecond=0))
+            parsed_time = _parse_with_tz(raw_str, target.replace(hour=17, minute=0, second=0, microsecond=0))
             return target.replace(hour=parsed_time.hour, minute=parsed_time.minute, second=0, microsecond=0, tzinfo=timezone.utc)
         except Exception:
             return target.replace(hour=17, minute=0, second=0, microsecond=0, tzinfo=timezone.utc)
@@ -295,13 +326,16 @@ def _resolve_deadline(raw) -> "datetime | None":
     if lower in ("tonight", "aaj raat", "aaj raat tak"):
         return now.replace(hour=21, minute=0, second=0, microsecond=0)
 
-    # "today" with explicit time: "today at 10:45 AM", "10:45 AM today"
+    # "today" with explicit time: "today at 10:45 AM", "10:45 AM today", "6PM IST today"
     # Must come before the bare "today" exact-match block to prevent the
     # dateutil fallback from bumping past times +7 days.
     if "today" in lower and re.search(r'\d{1,2}:\d{2}|\d{1,2}\s*(?:am|pm)', lower):
         base = now.replace(hour=17, minute=0, second=0, microsecond=0, tzinfo=timezone.utc)
         try:
-            p = dateutil_parser.parse(raw_str, fuzzy=True, default=base)
+            p = _parse_with_tz(raw_str, base)
+            # If dateutil resolved a timezone (e.g. IST), p is already UTC-aware — convert to UTC
+            if p.tzinfo is not None and p.tzinfo != timezone.utc:
+                p = p.astimezone(timezone.utc)
             return now.replace(hour=p.hour, minute=p.minute, second=0, microsecond=0, tzinfo=timezone.utc)
         except Exception:
             return now.replace(hour=17, minute=0, second=0, microsecond=0, tzinfo=timezone.utc)
@@ -323,7 +357,7 @@ def _resolve_deadline(raw) -> "datetime | None":
     if re.search(r'\b(tomorrow|tmrw|tmr)\b', lower):
         base = (now + timedelta(days=1)).replace(hour=17, minute=0, second=0, microsecond=0)
         try:
-            parsed_time = dateutil_parser.parse(raw_str, fuzzy=True, default=base)
+            parsed_time = _parse_with_tz(raw_str, base)
             return base.replace(hour=parsed_time.hour, minute=parsed_time.minute, second=0, microsecond=0, tzinfo=timezone.utc)
         except Exception:
             return base.replace(tzinfo=timezone.utc)
@@ -341,7 +375,7 @@ def _resolve_deadline(raw) -> "datetime | None":
 
     # ── ISO / structured strings — let dateutil handle them ──────────────────
     try:
-        parsed = dateutil_parser.parse(raw_str, fuzzy=True, default=now)
+        parsed = _parse_with_tz(raw_str, now)
         if parsed.tzinfo is None:
             parsed = parsed.replace(tzinfo=timezone.utc)
         # If dateutil resolved to a past date (e.g. last Friday), push forward one week
