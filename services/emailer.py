@@ -13,7 +13,7 @@ BREVO_API  = "https://api.brevo.com/v3/smtp/email"
 
 # ── Base template ──────────────────────────────────────────────────────────────
 
-_LOGO_URL = "https://www.commitmentcrawler.com/static/logo-act.png"
+_LOGO_URL = "https://www.commitmentcrawler.com/static/n_logo.png"
 
 def _wrap(body_html: str, preview_text: str = "") -> str:
     """Wrap content in a branded, email-safe HTML shell."""
@@ -175,7 +175,7 @@ async def send_welcome_email(to: str, full_name: str) -> bool:
            "You can now install the Slack bot for your team, connect your Google Calendar, "
            "and start tracking commitments automatically.") +
         _p("<strong>Next step:</strong> Install the Slack bot for your workspace to get started.") +
-        _btn(f"{settings.app_base_url}/auth", "Go to Dashboard") +
+        _btn(f"{settings.app_base_url}/app", "Go to Dashboard") +
         _divider() +
         _p("Questions? Reply to this email and we'll help you get set up.")
     )
@@ -211,7 +211,7 @@ async def send_plan_upgrade_email(to: str, plan_name: str, workspace_name: str) 
            f"<strong>{plan_name}</strong> plan.") +
         _p("All features are now active for your team. "
            "Your calendar blocking, accountability loops, and integrity scores are live.") +
-        _btn(f"{settings.app_base_url}/auth", "Go to Dashboard") +
+        _btn(f"{settings.app_base_url}/app", "Go to Dashboard") +
         _divider() +
         _p("Thank you for supporting Commitment Crawler. "
            "If you ever have questions about your plan, just reply to this email.")
@@ -232,7 +232,7 @@ async def send_plan_expiry_email(
         _h1("Your plan has expired") +
         _p(f"Your Commitment Crawler plan for <strong>{workspace_name}</strong> has expired.") +
         _p("Your workspace has been moved to the <strong>Sandbox plan</strong> "
-           "(3 users · 50 commitments/month · no calendar blocking).") +
+           "(1 user · 10 commitments/month · no calendar blocking).") +
         _p("To restore full access for your team, renew your plan:") +
         _btn(renew_url, "Renew Plan →") +
         _divider() +
