@@ -11,7 +11,7 @@
 <meta property="og:url" content="https://www.commitmentcrawler.com/"/>
 <meta property="og:type" content="website"/>
 <link rel="canonical" href="https://www.commitmentcrawler.com/"/>
-<link rel="icon" href="/static/n_favicon.png" type="image/png"/>
+<link rel="icon" href="/static/n_favicon.png" type="image/png" sizes="64x64"/><link rel="apple-touch-icon" sizes="180x180" href="/static/n_logo.png"/>
 <link rel="apple-touch-icon" href="/static/n_logo.png"/>
 <meta name="theme-color" content="#6366f1"/>
 <meta name="twitter:card" content="summary_large_image"/>
@@ -54,10 +54,10 @@ section{padding:112px 0}
 /* ── NAV ── */
 nav{position:fixed;top:0;left:0;right:0;z-index:100;padding:0 48px;height:120px;display:flex;align-items:center;justify-content:space-between;background:#fff;border-bottom:1px solid rgba(255,255,255,.07)}
 .nav-logo{text-decoration:none;display:flex;align-items:center}
-.nav-logo img{height:90px;width:auto;display:block}
-@media(max-width:1024px){nav{height:100px}.nav-logo img{height:76px}}
-@media(max-width:768px){nav{height:88px;padding:0 24px}.nav-logo img{height:64px}}
-@media(max-width:480px){nav{height:76px;padding:0 16px}.nav-logo img{height:52px}}
+.nav-logo img{height:60px;width:auto;display:block}
+@media(max-width:1024px){nav{height:100px}.nav-logo img{height:60px}}
+@media(max-width:768px){nav{height:88px;padding:0 24px}.nav-logo img{height:60px}}
+@media(max-width:480px){nav{height:76px;padding:0 16px}.nav-logo img{height:60px}}
 .nav-right{display:flex;align-items:center;gap:12px}
 .nav-status{display:flex;align-items:center;gap:6px;font-size:.75rem;font-weight:600;color:var(--text-3);padding:5px 12px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07);border-radius:100px}
 .nav-status-dot{width:6px;height:6px;border-radius:50%;background:var(--emerald);box-shadow:0 0 6px rgba(16,185,129,.7);animation:blink 2s infinite}
@@ -307,6 +307,19 @@ footer{padding:32px 0;border-top:1px solid var(--border)}
 
 /* ── REVEAL ── */
 .reveal{opacity:0;transform:translateY(22px)}
+
+    /* ── FOOTER ── */
+    footer{background:#0f172a;padding:64px 40px 40px;color:#94a3b8}
+    .footer-grid{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:48px;margin-bottom:48px}
+    @media(max-width:768px){.footer-grid{grid-template-columns:1fr 1fr};footer{padding:48px 20px 32px}}
+    @media(max-width:480px){.footer-grid{grid-template-columns:1fr}}
+    .footer-logo{display:flex;align-items:center;margin-bottom:14px}
+    .footer-logo img{height:64px;width:auto;filter:brightness(0) invert(1);opacity:.85}
+    .footer-brand-p{font-size:.86rem;color:#64748b;line-height:1.65;max-width:240px}
+    .footer-col h4{font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:#475569;margin-bottom:14px}
+    .footer-col a{display:block;font-size:.86rem;color:#64748b;text-decoration:none;margin-bottom:10px;transition:color .15s}
+    .footer-col a:hover{color:#e2e8f0}
+    .footer-bottom{border-top:1px solid #1e293b;padding-top:24px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;font-size:.78rem;color:#475569}
 </style>
 </head>
 <body>
@@ -624,12 +637,33 @@ footer{padding:32px 0;border-top:1px solid var(--border)}
 
 <!-- FOOTER -->
 <footer>
-  <div class="container">
-    <div class="foot-inner">
-      <a class="foot-logo" href="/"><img src="/static/n_logo.png" alt="Commitment Crawler"/></a>
-      <div class="foot-links"><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/security">Security</a></div>
+  <div class="footer-grid">
+    <div>
+      <div class="footer-logo"><img src="/static/n_logo.png" alt="Commitment Crawler"/></div>
+      <p class="footer-brand-p">The AI accountability layer for teams that run on Slack. Never drop a ball again.</p>
     </div>
-    <p class="foot-copy">© 2026 Commitment Crawler AI · Built for teams that keep their word.</p>
+    <div class="footer-col">
+      <h4>Product</h4>
+      <a href="/#how-it-works">How it works</a>
+      <a href="/#features">Features</a>
+      <a href="/#pricing">Pricing</a>
+      <a href="/#faq">FAQ</a>
+    </div>
+    <div class="footer-col">
+      <h4>Company</h4>
+      <a href="/about">About</a>
+      <a href="/changelog">Changelog</a>
+      <a href="/security">Security</a>
+    </div>
+    <div class="footer-col">
+      <h4>Legal</h4>
+      <a href="/privacy">Privacy Policy</a>
+      <a href="/terms">Terms of Service</a>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <span>© 2026 Commitment Crawler AI. All rights reserved.</span>
+    <span>Built for teams that keep their word.</span>
   </div>
 </footer>
 
