@@ -98,16 +98,22 @@ async def _resolve_recipient_email(recipient_identity: str, bot_token: str) -> O
         return None
     try:
         members = await _get_cached_members(bot_token)
-        name_lower = recipient_identity.lower().strip()
+        # Strip leading @ and normalise
+        name_lower = recipient_identity.lower().strip().lstrip("@")
         for member in members:
             if member.get("deleted") or member.get("is_bot"):
                 continue
             profile = member.get("profile", {})
-            display = (profile.get("display_name") or "").lower()
+            display = (profile.get("display_name") or "").lower().lstrip("@")
             real    = (profile.get("real_name") or "").lower()
             first   = (profile.get("first_name") or "").lower()
             email   = profile.get("email", "")
-            if email and (name_lower in display or name_lower in real or name_lower == first):
+            if not email:
+                continue
+            # Exact or substring match on display name, real name, or first name
+            if (name_lower == display or name_lower in display or
+                    name_lower == real or name_lower in real or
+                    name_lower == first):
                 return email
     except Exception as exc:
         print(f"[calendar] recipient email lookup failed: {exc}")
