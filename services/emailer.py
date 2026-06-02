@@ -128,21 +128,21 @@ async def _send_via_brevo(to: str, subject: str, html: str) -> bool:
 
 async def send_email(to: str, subject: str, html: str) -> bool:
     """
-    Send a transactional email. Tries Resend first, falls back to Brevo.
+    Send a transactional email. Tries Brevo first, falls back to Resend.
     Returns True on success, False if both fail. Never raises.
     """
-    if settings.resend_api_key:
-        try:
-            if await _send_via_resend(to, subject, html):
-                return True
-        except Exception as exc:
-            logfire.error("Resend error", to=to, error=str(exc))
-
     if settings.brevo_api_key:
         try:
-            return await _send_via_brevo(to, subject, html)
+            if await _send_via_brevo(to, subject, html):
+                return True
         except Exception as exc:
             logfire.error("Brevo error", to=to, error=str(exc))
+
+    if settings.resend_api_key:
+        try:
+            return await _send_via_resend(to, subject, html)
+        except Exception as exc:
+            logfire.error("Resend error", to=to, error=str(exc))
 
     logfire.warn("No email provider configured", to=to, subject=subject)
     return False
