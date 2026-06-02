@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
 <title>Commitment Crawler — Dashboard</title>
-<link rel="icon" href="/static/favicon.png" type="image/png"/>
+<link rel="icon" href="/static/n_favicon.png" type="image/png"/>
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet"/>
@@ -191,7 +191,7 @@ body{font-family:'Inter',system-ui,sans-serif;background:#05050f;color:#f8fafc;-
 
 <!-- HEADER -->
 <header class="header">
-  <a class="header-logo" href="/"><img src="/static/logo-act.png" alt="Commitment Crawler"/></a>
+  <a class="header-logo" href="/"><img src="/static/n_logo.png" alt="Commitment Crawler"/></a>
   <div class="header-right">
     <span class="header-email" id="h-email">loading…</span>
     <span class="plan-badge sandbox" id="h-plan-badge">Sandbox</span>
@@ -587,7 +587,7 @@ async function doRazorpayCheckout(){
     currency:    data.currency,
     name:        'Commitment Crawler',
     description: data.plan_display + ' — ' + data.price_display,
-    image:       '/static/logo-act.png',
+    image:       '/static/n_logo.png',
     prefill:     { email: data.email, name: data.name },
     theme:       { color: '#6366f1' },
     modal:       { confirm_close: true },
