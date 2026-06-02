@@ -116,6 +116,20 @@ async def _resolve_display_name(user_id: str, bot_token: str) -> str:
         return user_id
 
 
+async def _resolve_mentions(text: str, bot_token: str) -> str:
+    """Replace all <@UXXXXXXXX> Slack mentions with real display names."""
+    import re
+    mention_ids = re.findall(r"<@(U[A-Z0-9]+)>", text)
+    if not mention_ids:
+        return text
+    unique_ids = list(dict.fromkeys(mention_ids))  # deduplicate, preserve order
+    names = await asyncio.gather(*[_resolve_display_name(uid, bot_token) for uid in unique_ids])
+    id_to_name = dict(zip(unique_ids, names))
+    for uid, name in id_to_name.items():
+        text = text.replace(f"<@{uid}>", f"@{name}")
+    return text
+
+
 # ── Channel name resolution ────────────────────────────────────────────────────
 
 async def _resolve_channel_name(channel_id: str, bot_token: str) -> str:
@@ -246,7 +260,10 @@ async def _run_pipeline(
             if context:
                 print(f"[pipeline] fetched context ({len(words)} words): {context[:80]!r}")
 
-        extraction = await extract_commitment(text, sender_name=display_name, conversation_context=context)
+        # Resolve <@UXXXXXXXX> mentions to real names before LLM sees the text
+        text_for_llm = await _resolve_mentions(text, bot_token)
+
+        extraction = await extract_commitment(text_for_llm, sender_name=display_name, conversation_context=context)
         print(f"[pipeline] extraction result: is_commitment={extraction.is_commitment} confidence={extraction.confidence_score:.2f}")
 
         if not extraction.is_commitment or extraction.confidence_score < threshold or not extraction.task_summary.strip():
