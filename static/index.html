@@ -58,9 +58,9 @@
     .btn-sm{padding:9px 18px;font-size:.84rem}
 
     /* ── NAV ── */
-    nav{position:sticky;top:0;z-index:100;background:#fff;border-bottom:1px solid var(--border);padding:0 40px;height:68px;display:flex;align-items:center;justify-content:space-between}
+    nav{position:sticky;top:0;z-index:100;background:#fff;border-bottom:1px solid var(--border);padding:0 40px;height:92px;display:flex;align-items:center;justify-content:space-between}
     .nav-logo{display:flex;align-items:center;text-decoration:none}
-    .nav-logo img{height:52px;width:auto;display:block}
+    .nav-logo img{height:80px;width:auto;display:block}
     .nav-links{display:flex;align-items:center;gap:32px;list-style:none}
     .nav-links a{font-size:.88rem;font-weight:500;color:var(--text-2);text-decoration:none;transition:color .15s}
     .nav-links a:hover{color:var(--primary)}
@@ -178,16 +178,6 @@
     .f-card p{font-size:.88rem}
 
     /* ── TESTIMONIALS ── */
-    .testi-section{background:var(--bg-subtle)}
-    .testi-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
-    @media(max-width:860px){.testi-grid{grid-template-columns:1fr}}
-    .testi-card{background:#fff;border:1px solid var(--border);border-radius:var(--radius-lg);padding:30px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:18px}
-    .testi-stars{color:#f59e0b;font-size:.95rem;letter-spacing:2px}
-    .testi-quote{font-size:.9rem;color:var(--text-2);line-height:1.75;flex:1;font-style:italic}
-    .testi-person{display:flex;align-items:center;gap:12px;padding-top:18px;border-top:1px solid var(--border);margin-top:auto}
-    .testi-avatar{width:38px;height:38px;border-radius:9px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:.78rem;font-weight:800;color:#fff}
-    .testi-name{font-size:.86rem;font-weight:700;color:var(--text)}
-    .testi-role{font-size:.74rem;color:var(--text-3);margin-top:2px}
 
     /* ── PRICING ── */
     .pricing-section{background:var(--bg)}
@@ -553,56 +543,6 @@
     </div>
   </div>
 </section>
-
-<div class="section-divider"></div>
-
-<!-- TESTIMONIALS -->
-<section class="testi-section">
-  <div class="container">
-    <div style="text-align:center;margin-bottom:48px">
-      <div class="eyebrow" style="display:inline-block">What teams say</div>
-      <h2 style="margin-top:8px">Teams that made the switch</h2>
-    </div>
-    <div class="testi-grid">
-      <div class="testi-card">
-        <div class="testi-stars">★★★★★</div>
-        <p class="testi-quote">"We used to spend 20 minutes every standup asking 'whatever happened to X?' Now the bot just handles it. Follow-through on our team went from a running joke to something we actually measure."</p>
-        <div class="testi-person">
-          <div class="testi-avatar" style="background:linear-gradient(135deg,#6366f1,#8b5cf6)">RK</div>
-          <div>
-            <div class="testi-name">Rohan K.</div>
-            <div class="testi-role">Engineering Lead, Series B startup</div>
-          </div>
-        </div>
-      </div>
-      <div class="testi-card">
-        <div class="testi-stars">★★★★★</div>
-        <p class="testi-quote">"I was sceptical about AI reading our Slack but the false positive rate is genuinely impressive. It only catches real commitments. Setup took literally 30 seconds. Our team didn't even notice it was there — in the best way."</p>
-        <div class="testi-person">
-          <div class="testi-avatar" style="background:linear-gradient(135deg,#059669,#10b981)">AS</div>
-          <div>
-            <div class="testi-name">Ananya S.</div>
-            <div class="testi-role">Head of Operations, Consulting firm</div>
-          </div>
-        </div>
-      </div>
-      <div class="testi-card">
-        <div class="testi-stars">★★★★★</div>
-        <p class="testi-quote">"The Sunday integrity score is the feature we didn't know we needed. It turned accountability from a management conversation into a personal metric each person owns. Our follow-through went from 55% to over 85% in three weeks."</p>
-        <div class="testi-person">
-          <div class="testi-avatar" style="background:linear-gradient(135deg,#f59e0b,#ef4444)">MP</div>
-          <div>
-            <div class="testi-name">Marcus P.</div>
-            <div class="testi-role">Founder, Remote-first product team</div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-</section>
-
-<div class="section-divider"></div>
-
 <!-- PRICING -->
 <section id="pricing" class="pricing-section">
   <div class="container">
