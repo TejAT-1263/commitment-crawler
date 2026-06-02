@@ -43,10 +43,7 @@ def _resolve_start_time(record: CommitmentRecord) -> datetime:
     now = datetime.now(timezone.utc)
     is_meeting = getattr(record, "is_meeting", False)
     if record.deadline:
-        if is_meeting:
-            return record.deadline
-        proposed = record.deadline - timedelta(hours=1)
-        return proposed if proposed > now else now + timedelta(hours=1)
+        return record.deadline
     if record.urgency_classification == UrgencyTier.HIGH:
         return now + timedelta(hours=2)
     tomorrow_9am = (now + timedelta(days=1)).replace(hour=9, minute=0, second=0, microsecond=0)
