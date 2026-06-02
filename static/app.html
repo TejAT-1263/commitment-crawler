@@ -477,8 +477,8 @@ function renderUpgradeSection(currentPlan){
     },
     {
       key:'growth', tier:'Growth', price:'$99', sub:'/mo',
-      desc:'For growing teams. Unlimited users, flat rate.',
-      features:['Unlimited users','Unlimited commitments','Calendar blocking for all','Accountability follow-ups','Weekly team scores','Admin dashboard','Priority support'],
+      desc:'For larger teams up to 100 users, flat rate.',
+      features:['Up to 100 users','Unlimited commitments','Calendar blocking for all','Accountability follow-ups','Weekly team scores','Admin dashboard','Priority support'],
       noFeatures:[],
       cta:'Get started', primary:false,
     },
@@ -516,7 +516,7 @@ function scrollToPlans(){
 const PLAN_FEATURES_MAP = {
   professional: ['1 user · unlimited commitments','Calendar auto-blocking','Accountability follow-ups','Weekly integrity score'],
   workspace:    ['Up to 20 users · flat rate','Calendar blocking for everyone','Accountability follow-ups','Weekly team + personal scores','Admin dashboard'],
-  growth:       ['Unlimited users · flat rate','Calendar blocking for everyone','Accountability follow-ups','Weekly team + personal scores','Admin dashboard','Priority support'],
+  growth:       ['Up to 100 users · flat rate','Calendar blocking for everyone','Accountability follow-ups','Weekly team + personal scores','Admin dashboard','Priority support'],
   enterprise:   ['Unlimited users','Everything in Growth','Dedicated onboarding','Invoice billing','SLA guarantee'],
 };
 const PLAN_PRICES = { professional:'$9 / user / month', workspace:'$49 / month', growth:'$99 / month', enterprise:'Custom pricing' };
