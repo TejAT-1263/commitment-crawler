@@ -82,6 +82,8 @@
     @media(max-width:900px){.hero-trust{justify-content:center}}
     .trust-item{display:flex;align-items:center;gap:6px;font-size:.8rem;color:var(--text-3);font-weight:500}
     .trust-check{width:16px;height:16px;border-radius:50%;background:#dcfce7;display:flex;align-items:center;justify-content:center;font-size:9px;color:var(--emerald)}
+    .ph-badge{display:inline-flex;align-items:center;gap:7px;background:#fff;border:1.5px solid #FF6154;border-radius:8px;padding:8px 14px;font-size:.8rem;font-weight:700;color:#FF6154;text-decoration:none;margin-top:10px;transition:all .2s}
+    .ph-badge:hover{background:#FF6154;color:#fff}
 
     /* ── HERO MOCKUP ── */
     .hero-visual{display:flex;justify-content:center}
@@ -115,9 +117,9 @@
     @keyframes slideIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
 
     /* ── TRUST STRIP ── */
-    .trust-strip{background:var(--bg-subtle);border-top:1px solid var(--border);border-bottom:1px solid var(--border);padding:18px 0;overflow:hidden}
-    .ts-inner{display:flex;align-items:center;gap:0;overflow:hidden}
-    .ts-label{font-size:.72rem;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--text-3);padding:0 32px;flex-shrink:0;white-space:nowrap}
+    .trust-strip{background:var(--bg-subtle);border-top:1px solid var(--border);border-bottom:1px solid var(--border);padding:18px 0;display:flex;align-items:center}
+    .ts-label{font-size:.68rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--text-3);padding:0 24px 0 40px;flex-shrink:0;white-space:nowrap;background:var(--bg-subtle);z-index:2}
+    .ts-overflow{flex:1;overflow:hidden;position:relative}    .ts-overflow::before{content:'';position:absolute;left:0;top:0;bottom:0;width:32px;background:linear-gradient(to right,var(--bg-subtle),transparent);z-index:1;pointer-events:none}
     .ts-track{display:flex;gap:0;width:max-content;animation:marquee 30s linear infinite}
     @keyframes marquee{from{transform:translateX(0)}to{transform:translateX(-50%)}}
     .ts-item{font-size:.84rem;font-weight:500;color:var(--text-3);white-space:nowrap;padding:0 28px;border-right:1px solid var(--border)}
@@ -303,6 +305,10 @@
           <div class="trust-item"><span class="trust-check">✓</span>30-second setup</div>
           <div class="trust-item"><span class="trust-check">✓</span>Cancel any time</div>
         </div>
+        <a href="https://www.producthunt.com/products/commitment-crawler-ai-for-slack-teams?launch=commitment-crawler-ai-for-slack-teams" target="_blank" rel="noopener" class="ph-badge">
+          <svg width="16" height="16" viewBox="0 0 40 40" fill="none"><circle cx="20" cy="20" r="20" fill="#FF6154"/><path d="M17 13h5a5 5 0 0 1 0 10h-5V13zm0 10h3l4 7h-3l-4-7z" fill="white"/></svg>
+          <span>Upvote on Product Hunt</span>
+        </a>
       </div>
 
       <div class="hero-visual">
@@ -355,8 +361,8 @@
 
 <!-- TRUST STRIP -->
 <div class="trust-strip">
-  <div class="ts-inner">
-    <span class="ts-label">Built for</span>
+  <span class="ts-label">Built for</span><div class="ts-overflow">
+
     <div class="ts-track">
       <span class="ts-item">High-growth startups</span>
       <span class="ts-item">Remote-first teams</span>
