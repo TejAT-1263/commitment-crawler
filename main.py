@@ -121,6 +121,14 @@ _CSP = (
     "frame-ancestors 'none'"
 )
 
+class WWWRedirectMiddleware(BaseHTTPMiddleware):
+    async def dispatch(self, request: Request, call_next):
+        host = request.headers.get("host", "").split(":")[0]
+        if host == "commitmentcrawler.com":
+            url = str(request.url).replace("://commitmentcrawler.com", "://www.commitmentcrawler.com", 1)
+            return RedirectResponse(url=url, status_code=301)
+        return await call_next(request)
+
 class SecurityHeadersMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next):
         response = await call_next(request)
@@ -144,6 +152,7 @@ class BodySizeLimitMiddleware(BaseHTTPMiddleware):
 
 app.add_middleware(SecurityHeadersMiddleware)
 app.add_middleware(BodySizeLimitMiddleware)
+app.add_middleware(WWWRedirectMiddleware)
 
 # ── Routers ────────────────────────────────────────────────────────────────────
 app.include_router(health_router)
