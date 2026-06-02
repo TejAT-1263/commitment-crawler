@@ -12,287 +12,276 @@
   <style>
     *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
     html{scroll-behavior:smooth;overflow-x:hidden}
-    body{font-family:'Inter',system-ui,sans-serif;background:#05050f;color:#f8fafc;overflow-x:hidden;-webkit-font-smoothing:antialiased}
-
-    /* ── SPOTLIGHT CURSOR ── */
-    .spotlight{
-      position:fixed;width:600px;height:600px;border-radius:50%;
-      pointer-events:none;z-index:3;
-      transform:translate(-50%,-50%);
-      background:radial-gradient(circle,rgba(99,102,241,.06) 0%,rgba(139,92,246,.03) 35%,transparent 70%);
-      transition:opacity .4s;
-    }
-    .cursor-dot{
-      position:fixed;width:5px;height:5px;background:#818cf8;border-radius:50%;
-      pointer-events:none;z-index:9999;transform:translate(-50%,-50%);
-      box-shadow:0 0 8px rgba(129,140,248,.9);
-      transition:width .2s,height .2s,opacity .3s;
-    }
-    .cursor-dot.hovering{width:9px;height:9px;background:#c4b5fd}
-    @media(hover:none){.spotlight,.cursor-dot{display:none}}
-
-    /* ── BG CANVAS ── */
-    #bg-canvas{position:fixed;inset:0;z-index:0;pointer-events:none}
-
-    /* ── NOISE ── */
-    .noise{position:fixed;inset:0;z-index:1;pointer-events:none;opacity:.025;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 512 512' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");background-size:200px 200px}
-
-    .page-content{position:relative;z-index:2}
+    body{font-family:'Inter',system-ui,sans-serif;background:#fff;color:#0f172a;overflow-x:hidden;-webkit-font-smoothing:antialiased}
 
     :root{
-      --primary:#6366f1;--primary-l:#818cf8;--primary-d:#4f46e5;
-      --violet:#8b5cf6;--cyan:#06b6d4;--emerald:#10b981;--amber:#f59e0b;
-      --text:#f8fafc;--text-2:#94a3b8;--text-3:#475569;
-      --surface:rgba(255,255,255,.03);--border:rgba(255,255,255,.07);--border-hi:rgba(255,255,255,.13);
-      --radius:16px;--radius-sm:10px;
+      --primary:#4f46e5;
+      --primary-l:#6366f1;
+      --primary-50:#eef2ff;
+      --primary-100:#e0e7ff;
+      --text:#0f172a;
+      --text-2:#475569;
+      --text-3:#94a3b8;
+      --bg:#ffffff;
+      --bg-subtle:#f8faff;
+      --border:#e2e8f0;
+      --border-strong:#cbd5e1;
+      --shadow:0 1px 3px rgba(0,0,0,.08),0 1px 2px rgba(0,0,0,.05);
+      --shadow-md:0 4px 12px rgba(0,0,0,.08),0 2px 4px rgba(0,0,0,.05);
+      --shadow-lg:0 10px 30px rgba(0,0,0,.1),0 4px 8px rgba(0,0,0,.06);
+      --radius:12px;
+      --radius-sm:8px;
+      --radius-lg:20px;
+      --emerald:#059669;
+      --amber:#d97706;
     }
 
-    h1{font-size:clamp(2.8rem,6vw,5rem);font-weight:900;line-height:1.05;letter-spacing:-.04em}
-    h2{font-size:clamp(2rem,4vw,3rem);font-weight:800;line-height:1.1;letter-spacing:-.03em}
-    h3{font-size:1.05rem;font-weight:600;line-height:1.4}
-    p{color:var(--text-2);line-height:1.75}
-    .gradient-text{background:linear-gradient(135deg,#818cf8 0%,#a78bfa 40%,#22d3ee 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
-
-    /* ── BUTTONS ── */
-    .btn{display:inline-flex;align-items:center;gap:9px;padding:13px 26px;border-radius:var(--radius-sm);font-size:.95rem;font-weight:700;cursor:pointer;text-decoration:none;transition:transform .2s,box-shadow .2s;border:none;position:relative;overflow:hidden}
-    .btn::after{content:'';position:absolute;inset:0;background:rgba(255,255,255,0);transition:background .2s}
-    .btn:hover::after{background:rgba(255,255,255,.07)}
-    .btn-primary{background:var(--primary);color:#fff;box-shadow:0 0 0 1px rgba(99,102,241,.4),0 4px 24px rgba(99,102,241,.35)}
-    .btn-primary:hover{box-shadow:0 0 0 1px rgba(99,102,241,.6),0 8px 40px rgba(99,102,241,.5)}
-    .btn-glass{background:rgba(255,255,255,.06);color:var(--text);border:1px solid var(--border-hi);backdrop-filter:blur(12px)}
-    .btn-glass:hover{background:rgba(255,255,255,.1);border-color:rgba(99,102,241,.4)}
-    .btn-lg{padding:16px 36px;font-size:1.05rem;border-radius:12px}
-    .btn-sm{padding:9px 18px;font-size:.85rem}
+    /* ── TYPOGRAPHY ── */
+    h1{font-size:clamp(2.4rem,5vw,4.2rem);font-weight:900;line-height:1.08;letter-spacing:-.04em;color:var(--text)}
+    h2{font-size:clamp(1.8rem,3.5vw,2.6rem);font-weight:800;line-height:1.15;letter-spacing:-.03em;color:var(--text)}
+    h3{font-size:1.05rem;font-weight:700;line-height:1.4;color:var(--text)}
+    p{color:var(--text-2);line-height:1.7}
+    .gradient-text{background:linear-gradient(135deg,var(--primary) 0%,#7c3aed 60%,#06b6d4 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
 
     /* ── LAYOUT ── */
-    .container{max-width:1200px;margin:0 auto;padding:0 48px}
-    section{padding:112px 0}
-    .section-eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:.72rem;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--primary-l);margin-bottom:18px}
-    .section-eyebrow::before{content:'';width:20px;height:1.5px;background:var(--primary-l)}
-    @media(max-width:768px){.container{padding:0 20px}section{padding:72px 0}}
+    .container{max-width:1160px;margin:0 auto;padding:0 40px}
+    section{padding:96px 0}
+    @media(max-width:768px){.container{padding:0 20px}section{padding:64px 0}}
 
-    /* ── NOTICE BAR ── */
-    .notice-bar{background:linear-gradient(90deg,rgba(99,102,241,.1),rgba(139,92,246,.1));border-bottom:1px solid rgba(99,102,241,.15);padding:10px 24px;text-align:center;font-size:.82rem;color:var(--text-2);display:flex;align-items:center;justify-content:center;gap:6px}
-    .notice-bar strong{color:var(--text)}
-    .notice-bar a{color:var(--primary-l);font-weight:700;text-decoration:none}
-    .notice-pulse{width:7px;height:7px;border-radius:50%;background:var(--emerald);box-shadow:0 0 6px rgba(16,185,129,.7);animation:blink 2s infinite}
-    @keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+    /* ── BUTTONS ── */
+    .btn{display:inline-flex;align-items:center;gap:8px;padding:12px 24px;border-radius:var(--radius-sm);font-size:.92rem;font-weight:700;cursor:pointer;text-decoration:none;transition:all .2s;border:none;white-space:nowrap}
+    .btn-primary{background:var(--primary);color:#fff;box-shadow:0 2px 8px rgba(79,70,229,.35)}
+    .btn-primary:hover{background:#4338ca;box-shadow:0 4px 16px rgba(79,70,229,.45);transform:translateY(-1px)}
+    .btn-outline{background:#fff;color:var(--text);border:1.5px solid var(--border-strong)}
+    .btn-outline:hover{border-color:var(--primary);color:var(--primary);background:var(--primary-50)}
+    .btn-lg{padding:15px 32px;font-size:1rem;border-radius:10px}
+    .btn-sm{padding:9px 18px;font-size:.84rem}
 
     /* ── NAV ── */
-    nav{position:sticky;top:0;z-index:100;padding:0 48px;height:64px;display:flex;align-items:center;justify-content:space-between;background:rgba(5,5,15,.8);backdrop-filter:blur(20px) saturate(180%);border-bottom:1px solid rgba(255,255,255,.05);transition:background .3s}
-    nav.scrolled{background:rgba(5,5,15,.96)}
-    .nav-logo{display:flex;align-items:center;gap:10px;font-size:1rem;font-weight:800;text-decoration:none;color:var(--text)}
-    .nav-logo-mark{flex-shrink:0}
-    .nav-logo-mark img{height:90px;width:auto;display:block}
+    nav{position:sticky;top:0;z-index:100;background:#fff;border-bottom:1px solid var(--border);padding:0 40px;height:68px;display:flex;align-items:center;justify-content:space-between}
+    .nav-logo{display:flex;align-items:center;text-decoration:none}
+    .nav-logo img{height:52px;width:auto;display:block}
     .nav-links{display:flex;align-items:center;gap:32px;list-style:none}
-    .nav-links a{font-size:.88rem;font-weight:500;color:var(--text-3);text-decoration:none;transition:color .15s}
-    .nav-links a:hover{color:var(--text)}
+    .nav-links a{font-size:.88rem;font-weight:500;color:var(--text-2);text-decoration:none;transition:color .15s}
+    .nav-links a:hover{color:var(--primary)}
     .nav-right{display:flex;align-items:center;gap:10px}
     @media(max-width:768px){.nav-links{display:none}nav{padding:0 20px}}
 
     /* ── HERO ── */
-    .hero{min-height:100vh;display:flex;align-items:center;padding:80px 0 60px;position:relative;overflow:hidden}
-    .hero::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse 80% 60% at 5% 50%,rgba(99,102,241,.11) 0%,transparent 55%),radial-gradient(ellipse 60% 50% at 95% 20%,rgba(139,92,246,.09) 0%,transparent 55%);pointer-events:none}
-    .hero-grid{display:grid;grid-template-columns:1fr 1fr;gap:80px;align-items:center;max-width:1200px;margin:0 auto;padding:0 48px}
-    .hero-pill{display:inline-flex;align-items:center;gap:10px;background:rgba(99,102,241,.09);border:1px solid rgba(99,102,241,.2);padding:6px 14px;border-radius:100px;font-size:.78rem;font-weight:600;color:var(--primary-l);margin-bottom:28px}
-    .hero-pill-dot{width:7px;height:7px;border-radius:50%;background:var(--emerald);box-shadow:0 0 8px rgba(16,185,129,.8);animation:blink 2s infinite}
-    .hero h1{color:var(--text);margin-bottom:24px}
-    .hero-sub{font-size:1.12rem;max-width:480px;margin-bottom:44px;line-height:1.75}
-    .hero-ctas{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:40px}
-    .hero-trust{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
-    .trust-item{display:flex;align-items:center;gap:6px;font-size:.8rem;color:var(--text-3)}
-    .trust-check{width:16px;height:16px;border-radius:50%;background:rgba(16,185,129,.12);border:1px solid rgba(16,185,129,.25);display:flex;align-items:center;justify-content:center;font-size:9px;color:var(--emerald)}
+    .hero{padding:88px 0 80px;background:var(--bg)}
+    .hero-grid{display:grid;grid-template-columns:1fr 1fr;gap:72px;align-items:center}
+    @media(max-width:900px){.hero-grid{grid-template-columns:1fr;gap:48px;text-align:center}}
+    .hero-pill{display:inline-flex;align-items:center;gap:8px;background:var(--primary-50);border:1px solid var(--primary-100);padding:5px 14px;border-radius:100px;font-size:.76rem;font-weight:600;color:var(--primary);margin-bottom:24px}
+    .hero-pill-dot{width:6px;height:6px;border-radius:50%;background:var(--emerald)}
+    .hero h1{margin-bottom:20px}
+    .hero-sub{font-size:1.08rem;max-width:500px;margin-bottom:36px;color:var(--text-2)}
+    @media(max-width:900px){.hero-sub{max-width:100%}}
+    .hero-ctas{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:32px}
+    @media(max-width:900px){.hero-ctas{justify-content:center}}
+    .hero-trust{display:flex;align-items:center;gap:20px;flex-wrap:wrap;margin-bottom:28px}
+    @media(max-width:900px){.hero-trust{justify-content:center}}
+    .trust-item{display:flex;align-items:center;gap:6px;font-size:.8rem;color:var(--text-3);font-weight:500}
+    .trust-check{width:16px;height:16px;border-radius:50%;background:#dcfce7;display:flex;align-items:center;justify-content:center;font-size:9px;color:var(--emerald)}
+    .review-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+    @media(max-width:900px){.review-row{justify-content:center}}
+    .review-badge{display:flex;align-items:center;gap:6px;background:#fff;border:1px solid var(--border);border-radius:8px;padding:7px 12px;box-shadow:var(--shadow)}
+    .review-stars{color:#f59e0b;font-size:.8rem;letter-spacing:.5px}
+    .review-score{font-size:.82rem;font-weight:700;color:var(--text)}
+    .review-platform{font-size:.72rem;color:var(--text-3)}
 
     /* ── HERO MOCKUP ── */
-    .hero-visual{display:flex;justify-content:center;align-items:center}
-    .mockup-wrapper{position:relative;animation:float 7s ease-in-out infinite}
-    @keyframes float{0%,100%{transform:perspective(1000px) rotateX(5deg) rotateY(-10deg) translateY(0)}50%{transform:perspective(1000px) rotateX(5deg) rotateY(-10deg) translateY(-14px)}}
-    .mockup-glow{position:absolute;inset:-40px;background:radial-gradient(ellipse 60% 50% at 50% 60%,rgba(99,102,241,.28) 0%,transparent 70%);pointer-events:none;z-index:0}
-    .mockup{width:420px;background:#0b0b1c;border-radius:16px;border:1px solid rgba(255,255,255,.09);box-shadow:0 0 0 1px rgba(0,0,0,.5),0 60px 100px rgba(0,0,0,.8),inset 0 1px 0 rgba(255,255,255,.04);overflow:hidden;position:relative;z-index:1}
-    .mockup-bar{background:#121228;padding:12px 16px;display:flex;align-items:center;gap:8px;border-bottom:1px solid rgba(255,255,255,.05)}
+    .hero-visual{display:flex;justify-content:center}
+    @media(max-width:900px){.hero-visual{order:-1}}
+    .mockup-wrap{position:relative}
+    .mockup{width:100%;max-width:440px;background:#0f0f1a;border-radius:16px;border:1px solid rgba(255,255,255,.08);box-shadow:0 30px 80px rgba(0,0,0,.2),0 0 0 1px rgba(0,0,0,.3);overflow:hidden}
+    .mockup-bar{background:#1a1a2e;padding:11px 16px;display:flex;align-items:center;gap:7px;border-bottom:1px solid rgba(255,255,255,.06)}
     .m-dot{width:10px;height:10px;border-radius:50%}
-    .m-channel{font-size:.78rem;color:var(--text-2);font-weight:600;margin-left:8px}
-    .m-live{font-size:.6rem;font-weight:700;color:var(--emerald);background:rgba(16,185,129,.1);border:1px solid rgba(16,185,129,.18);padding:2px 7px;border-radius:4px;letter-spacing:.05em;text-transform:uppercase;margin-left:auto}
-    .mockup-body{padding:18px}
-    .m-msg{display:flex;gap:10px;margin-bottom:14px}
-    .m-avatar{width:32px;height:32px;border-radius:7px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;color:#fff}
-    .m-name{font-size:.8rem;font-weight:700;color:var(--text)}
-    .m-time{font-size:.68rem;color:var(--text-3);margin-left:6px}
-    .m-text{font-size:.84rem;color:var(--text-2);line-height:1.5;margin-top:3px}
-    .m-card{background:rgba(99,102,241,.07);border:1px solid rgba(99,102,241,.18);border-left:3px solid var(--primary);border-radius:10px;padding:14px;margin-top:8px}
-    .m-card-head{display:flex;align-items:center;gap:7px;margin-bottom:9px}
-    .detect-dot{width:7px;height:7px;border-radius:50%;background:var(--amber);box-shadow:0 0 6px rgba(245,158,11,.6);flex-shrink:0}
-    .m-card-label{font-size:.65rem;font-weight:700;color:var(--primary-l);text-transform:uppercase;letter-spacing:.08em}
-    .m-card-only{font-size:.62rem;color:var(--text-3);margin-left:auto}
-    .m-card-title{font-size:.9rem;font-weight:700;color:var(--text);margin-bottom:7px}
-    .m-row{display:flex;gap:5px;margin-bottom:3px}
-    .m-key{font-size:.72rem;color:var(--text-3);min-width:66px}
-    .m-val{font-size:.78rem;color:var(--text-2);font-weight:500}
-    .m-quote{font-size:.73rem;color:var(--text-3);font-style:italic;background:rgba(255,255,255,.03);border-radius:5px;padding:7px 10px;margin:9px 0}
-    .m-btns{display:flex;gap:7px;margin-top:10px}
-    .m-btn{padding:6px 14px;border-radius:5px;font-size:.77rem;font-weight:700;border:none;cursor:pointer}
-    .m-btn.ok{background:var(--primary);color:#fff}
-    .m-btn.no{background:rgba(255,255,255,.07);color:var(--text-2)}
+    .m-channel{font-size:.76rem;color:#94a3b8;font-weight:600;margin-left:6px}
+    .m-live{font-size:.58rem;font-weight:700;color:#10b981;background:rgba(16,185,129,.12);border:1px solid rgba(16,185,129,.2);padding:2px 7px;border-radius:4px;letter-spacing:.05em;text-transform:uppercase;margin-left:auto}
+    .mockup-body{padding:16px}
+    .m-msg{display:flex;gap:9px;margin-bottom:12px}
+    .m-avatar{width:30px;height:30px;border-radius:6px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:#fff}
+    .m-name{font-size:.76rem;font-weight:700;color:#f1f5f9}
+    .m-time{font-size:.65rem;color:#475569;margin-left:5px}
+    .m-text{font-size:.8rem;color:#94a3b8;line-height:1.5;margin-top:2px}
+    .m-card{background:rgba(99,102,241,.08);border:1px solid rgba(99,102,241,.2);border-left:3px solid #6366f1;border-radius:9px;padding:12px;margin-top:7px}
+    .m-card-head{display:flex;align-items:center;gap:6px;margin-bottom:8px}
+    .detect-dot{width:6px;height:6px;border-radius:50%;background:#f59e0b;flex-shrink:0}
+    .m-card-label{font-size:.6rem;font-weight:700;color:#818cf8;text-transform:uppercase;letter-spacing:.08em}
+    .m-card-only{font-size:.58rem;color:#475569;margin-left:auto}
+    .m-card-title{font-size:.84rem;font-weight:700;color:#f1f5f9;margin-bottom:6px}
+    .m-row{display:flex;gap:4px;margin-bottom:2px}
+    .m-key{font-size:.68rem;color:#475569;min-width:60px}
+    .m-val{font-size:.72rem;color:#94a3b8;font-weight:500}
+    .m-btns{display:flex;gap:6px;margin-top:9px}
+    .m-btn{padding:5px 12px;border-radius:5px;font-size:.72rem;font-weight:700;border:none;cursor:pointer}
+    .m-btn.ok{background:#6366f1;color:#fff}
+    .m-btn.no{background:rgba(255,255,255,.07);color:#94a3b8}
     .m-bot-msg{opacity:0;animation:slideIn .5s ease 2.8s forwards}
-    @keyframes slideIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+    @keyframes slideIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
 
-    @media(max-width:900px){.hero-grid{grid-template-columns:1fr;gap:48px;text-align:center}.hero-sub,.hero-ctas,.hero-trust{max-width:100%}.hero-ctas{justify-content:center}.hero-trust{justify-content:center}.mockup{width:100%;max-width:420px}}
-    @media(max-width:768px){.hero-grid{padding:0 20px}}
-
-    /* ── MARQUEE ── */
-    .marquee-section{border-top:1px solid var(--border);border-bottom:1px solid var(--border);padding:20px 0;overflow:hidden;background:rgba(255,255,255,.01)}
-    .marquee-label{font-size:.72rem;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--text-3);padding:0 32px;flex-shrink:0;white-space:nowrap}
-    .marquee-wrap{display:flex;align-items:center;overflow:hidden}
-    .marquee-track{display:flex;gap:0;width:max-content;animation:marquee 28s linear infinite}
-    .marquee-track:hover{animation-play-state:paused}
+    /* ── TRUST STRIP ── */
+    .trust-strip{background:var(--bg-subtle);border-top:1px solid var(--border);border-bottom:1px solid var(--border);padding:18px 0;overflow:hidden}
+    .ts-inner{display:flex;align-items:center;gap:0;overflow:hidden}
+    .ts-label{font-size:.72rem;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--text-3);padding:0 32px;flex-shrink:0;white-space:nowrap}
+    .ts-track{display:flex;gap:0;width:max-content;animation:marquee 30s linear infinite}
     @keyframes marquee{from{transform:translateX(0)}to{transform:translateX(-50%)}}
-    .marquee-item{font-size:.84rem;font-weight:500;color:var(--text-3);white-space:nowrap;padding:0 28px;border-right:1px solid rgba(255,255,255,.06)}
+    .ts-item{font-size:.84rem;font-weight:500;color:var(--text-3);white-space:nowrap;padding:0 28px;border-right:1px solid var(--border)}
 
     /* ── STATS ── */
-    .stats-section{background:rgba(255,255,255,.02);border-top:1px solid var(--border);border-bottom:1px solid var(--border);padding:64px 0}
-    .stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:32px;max-width:900px;margin:0 auto;padding:0 48px}
-    .stat-item{text-align:center}
-    .stat-num{font-size:3rem;font-weight:900;line-height:1;background:linear-gradient(135deg,var(--text),var(--primary-l));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;letter-spacing:-.04em}
+    .stats-section{background:var(--bg)}
+    .stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:32px;max-width:860px;margin:0 auto}
+    @media(max-width:640px){.stats-grid{grid-template-columns:repeat(2,1fr)}}
+    .stat-item{text-align:center;padding:32px 20px;border-right:1px solid var(--border)}
+    .stat-item:last-child{border-right:none}
+    @media(max-width:640px){.stat-item:nth-child(2){border-right:none}.stat-item:nth-child(3){border-right:1px solid var(--border)}}
+    .stat-num{font-size:2.8rem;font-weight:900;letter-spacing:-.04em;color:var(--primary);line-height:1}
     .stat-label{font-size:.8rem;color:var(--text-3);margin-top:8px;font-weight:500}
-    @media(max-width:640px){.stats-grid{grid-template-columns:repeat(2,1fr);padding:0 20px}.stat-num{font-size:2.4rem}}
+
+    /* ── SECTION EYEBROW ── */
+    .eyebrow{display:inline-block;font-size:.72rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--primary);margin-bottom:14px;background:var(--primary-50);padding:4px 12px;border-radius:100px}
 
     /* ── HOW IT WORKS ── */
-    .hiw-grid{display:grid;grid-template-columns:1fr 1fr;gap:80px;align-items:center}
+    .hiw-grid{display:grid;grid-template-columns:1fr 1fr;gap:72px;align-items:center}
+    @media(max-width:900px){.hiw-grid{grid-template-columns:1fr}}
     .hiw-steps{display:flex;flex-direction:column;gap:0}
-    .hiw-step{display:flex;gap:24px;padding:32px 0;border-bottom:1px solid var(--border)}
+    .hiw-step{display:flex;gap:20px;padding:28px 0;border-bottom:1px solid var(--border)}
     .hiw-step:last-child{border-bottom:none}
-    .hiw-step-num{width:44px;height:44px;border-radius:12px;background:rgba(99,102,241,.1);border:1px solid rgba(99,102,241,.2);color:var(--primary-l);font-weight:800;font-size:1rem;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .3s}
-    .hiw-step:hover .hiw-step-num{background:var(--primary);box-shadow:0 0 24px rgba(99,102,241,.5);color:#fff}
-    .hiw-step-body h3{color:var(--text);margin-bottom:8px;font-size:1.05rem}
-    .hiw-step-body p{font-size:.9rem}
+    .hiw-num{width:40px;height:40px;border-radius:10px;background:var(--primary-50);border:1.5px solid var(--primary-100);color:var(--primary);font-weight:800;font-size:.95rem;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+    .hiw-body h3{margin-bottom:6px;color:var(--text)}
+    .hiw-body p{font-size:.9rem}
     .hiw-visual{position:relative}
-    .hiw-visual-card{background:rgba(255,255,255,.025);border:1px solid var(--border);border-radius:20px;padding:32px;backdrop-filter:blur(10px)}
-    .terminal-line{font-family:'SF Mono','Fira Code',monospace;font-size:.8rem;padding:3px 0;display:flex;gap:8px;line-height:1.6}
-    .terminal-line .prompt{color:var(--primary-l);user-select:none}
-    .terminal-line .cmd{color:var(--emerald)}
-    .terminal-line .out{color:var(--text-2)}
-    .terminal-line .dim{color:var(--text-3)}
-    @media(max-width:900px){.hiw-grid{grid-template-columns:1fr}.hiw-visual{display:none}}
+    .hiw-card{background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-lg);padding:28px;box-shadow:var(--shadow-md)}
+    .terminal-line{font-family:'SF Mono','Fira Code',monospace;font-size:.78rem;padding:2px 0;display:flex;gap:8px;line-height:1.6}
+    .t-prompt{color:var(--primary);user-select:none}
+    .t-cmd{color:var(--emerald)}
+    .t-out{color:var(--text-2)}
+    .t-dim{color:var(--text-3)}
+    @media(max-width:900px){.hiw-visual{display:none}}
 
-    /* ── DEMO ── */
-    .demo-section{text-align:center;background:linear-gradient(180deg,transparent,rgba(99,102,241,.03) 50%,transparent)}
-    .demo-wrap{position:relative;max-width:760px;margin:0 auto}
-    .demo-glow{position:absolute;inset:-60px;background:radial-gradient(ellipse 70% 50% at 50% 70%,rgba(99,102,241,.22) 0%,transparent 70%);pointer-events:none;z-index:0}
-    .demo-win{position:relative;z-index:1;background:#0b0b1c;border-radius:18px;border:1px solid rgba(255,255,255,.09);box-shadow:0 0 0 1px rgba(0,0,0,.4),0 60px 100px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.04);overflow:hidden;text-align:left}
-    .demo-bar{background:#121228;padding:13px 18px;display:flex;align-items:center;gap:8px;border-bottom:1px solid rgba(255,255,255,.05)}
-    .d-dot{width:11px;height:11px;border-radius:50%}
-    .demo-channel-name{font-size:.8rem;color:var(--text-2);font-weight:600;margin-left:10px}
-    .demo-status{font-size:.61rem;font-weight:700;color:var(--emerald);background:rgba(16,185,129,.09);border:1px solid rgba(16,185,129,.18);padding:2px 8px;border-radius:4px;letter-spacing:.05em;text-transform:uppercase;margin-left:8px}
-    .demo-body{padding:24px}
-    .d-msg{display:flex;gap:12px;margin-bottom:18px;align-items:flex-start}
-    .d-avi{width:36px;height:36px;border-radius:8px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;color:#fff}
-    .d-name{font-size:.83rem;font-weight:700;color:var(--text)}
-    .d-time{font-size:.7rem;color:var(--text-3);margin-left:7px}
-    .d-text{font-size:.9rem;color:var(--text-2);line-height:1.6;margin-top:3px}
-    .d-ai{background:rgba(99,102,241,.07);border:1px solid rgba(99,102,241,.18);border-left:3px solid var(--primary);border-radius:12px;padding:16px;margin-top:8px}
-    .d-ai-head{display:flex;align-items:center;gap:7px;margin-bottom:12px}
-    .d-detect-dot{width:7px;height:7px;border-radius:50%;background:var(--amber);box-shadow:0 0 6px rgba(245,158,11,.6);flex-shrink:0}
-    .d-ai-label{font-size:.68rem;font-weight:700;color:var(--primary-l);text-transform:uppercase;letter-spacing:.08em}
-    .d-only{font-size:.65rem;color:var(--text-3);margin-left:auto;background:rgba(255,255,255,.04);padding:2px 7px;border-radius:4px}
-    .d-ai-title{font-size:.95rem;font-weight:700;color:var(--text);margin-bottom:9px}
-    .d-row{display:flex;gap:7px;margin-bottom:4px}
-    .d-key{font-size:.76rem;color:var(--text-3);min-width:72px}
-    .d-val{font-size:.82rem;color:var(--text-2);font-weight:500}
-    .d-quote{font-size:.78rem;color:var(--text-3);font-style:italic;background:rgba(255,255,255,.03);border-radius:6px;padding:8px 12px;margin:10px 0}
-    .d-btns{display:flex;gap:9px;margin-top:13px}
-    .d-btn{padding:8px 18px;border-radius:7px;font-size:.82rem;font-weight:700;border:none;cursor:pointer}
-    .d-btn.yes{background:var(--primary);color:#fff;box-shadow:0 0 16px rgba(99,102,241,.4)}
-    .d-btn.no{background:rgba(255,255,255,.07);color:var(--text-2)}
-    .d-bot{opacity:0;animation:slideIn .5s ease 2.5s forwards}
-    .demo-caption{font-size:.8rem;color:var(--text-3);margin-top:20px}
+    /* ── BEFORE / AFTER ── */
+    .ba-section{background:var(--bg-subtle)}
+    .ba-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;max-width:860px;margin:0 auto}
+    @media(max-width:700px){.ba-grid{grid-template-columns:1fr}}
+    .ba-card{border-radius:var(--radius-lg);padding:32px;border:1px solid var(--border)}
+    .ba-before{background:#fff}
+    .ba-after{background:#fff;border-color:rgba(5,150,105,.2)}
+    .ba-label{font-size:.9rem;font-weight:700;margin-bottom:22px;color:var(--text)}
+    .ba-list{list-style:none;display:flex;flex-direction:column;gap:13px}
+    .ba-list li{font-size:.9rem;color:var(--text-2);padding-left:22px;position:relative;line-height:1.5}
+    .ba-before .ba-list li::before{content:'✕';position:absolute;left:0;color:#ef4444;font-weight:700;font-size:.78rem;top:2px}
+    .ba-after .ba-list li::before{content:'✓';position:absolute;left:0;color:var(--emerald);font-weight:700;font-size:.78rem;top:2px}
 
     /* ── FEATURES ── */
+    .features-section{background:var(--bg)}
     .features-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
-    .f-card{background:rgba(255,255,255,.02);border:1px solid var(--border);border-radius:var(--radius);padding:28px;transition:all .3s;transform-style:preserve-3d;position:relative;overflow:hidden}
-    .f-card::before{content:'';position:absolute;inset:-1px;border-radius:var(--radius);background:linear-gradient(135deg,rgba(99,102,241,.3),rgba(139,92,246,.15),transparent 60%);opacity:0;transition:opacity .3s;z-index:0}
-    .f-card:hover{border-color:transparent;box-shadow:0 0 0 1px rgba(99,102,241,.2),0 20px 60px rgba(99,102,241,.09)}
-    .f-card:hover::before{opacity:1}
-    .f-card-inner{position:relative;z-index:1}
-    .f-icon{width:46px;height:46px;border-radius:11px;background:rgba(99,102,241,.1);border:1px solid rgba(99,102,241,.18);display:flex;align-items:center;justify-content:center;margin-bottom:18px;transition:all .3s;color:var(--primary-l)}
-    .f-card:hover .f-icon{background:rgba(99,102,241,.18);box-shadow:0 0 18px rgba(99,102,241,.28)}
-    .f-card h3{color:var(--text);margin-bottom:10px}
-    .f-card p{font-size:.9rem}
     @media(max-width:900px){.features-grid{grid-template-columns:repeat(2,1fr)}}
-    @media(max-width:600px){.features-grid{grid-template-columns:1fr}}
+    @media(max-width:560px){.features-grid{grid-template-columns:1fr}}
+    .f-card{background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);padding:28px;transition:all .25s;box-shadow:var(--shadow)}
+    .f-card:hover{border-color:var(--primary-100);box-shadow:var(--shadow-md);transform:translateY(-2px)}
+    .f-icon{width:44px;height:44px;border-radius:10px;background:var(--primary-50);border:1px solid var(--primary-100);display:flex;align-items:center;justify-content:center;margin-bottom:16px;color:var(--primary)}
+    .f-card h3{margin-bottom:8px;font-size:1rem}
+    .f-card p{font-size:.88rem}
+
+    /* ── TESTIMONIALS ── */
+    .testi-section{background:var(--bg-subtle)}
+    .testi-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+    @media(max-width:860px){.testi-grid{grid-template-columns:1fr}}
+    .testi-card{background:#fff;border:1px solid var(--border);border-radius:var(--radius-lg);padding:30px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:18px}
+    .testi-stars{color:#f59e0b;font-size:.95rem;letter-spacing:2px}
+    .testi-quote{font-size:.9rem;color:var(--text-2);line-height:1.75;flex:1;font-style:italic}
+    .testi-person{display:flex;align-items:center;gap:12px;padding-top:18px;border-top:1px solid var(--border);margin-top:auto}
+    .testi-avatar{width:38px;height:38px;border-radius:9px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:.78rem;font-weight:800;color:#fff}
+    .testi-name{font-size:.86rem;font-weight:700;color:var(--text)}
+    .testi-role{font-size:.74rem;color:var(--text-3);margin-top:2px}
 
     /* ── PRICING ── */
-    .pricing-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:16px;max-width:1200px;margin:0 auto}
-    .p-card{background:rgba(255,255,255,.025);border:1px solid var(--border);border-radius:var(--radius);padding:32px 26px;position:relative;transition:transform .2s;display:flex;flex-direction:column}
-    .p-card:hover{transform:translateY(-4px)}
-    .p-card.featured{background:linear-gradient(135deg,rgba(99,102,241,.1),rgba(139,92,246,.06));border-color:rgba(99,102,241,.38);box-shadow:0 0 0 1px rgba(99,102,241,.08),0 24px 80px rgba(99,102,241,.16)}
-    .popular{position:absolute;top:-12px;left:50%;transform:translateX(-50%);background:linear-gradient(90deg,var(--primary),var(--violet));color:#fff;font-size:.68rem;font-weight:700;padding:4px 16px;border-radius:100px;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}
-    .p-tier{font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--text-3);margin-bottom:8px}
-    .p-price{font-size:2.8rem;font-weight:900;color:var(--text);line-height:1;margin-bottom:4px;letter-spacing:-.04em}
-    .p-price sub{font-size:1rem;font-weight:400;color:var(--text-3);letter-spacing:0}
-    .p-desc{font-size:.85rem;color:var(--text-2);margin-bottom:24px;padding-bottom:24px;border-bottom:1px solid var(--border);line-height:1.5;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-clamp:2}
-    .p-features{list-style:none;margin-bottom:28px;flex:1}
-    .p-features li{font-size:.85rem;color:var(--text-2);padding:5px 0;display:flex;gap:8px;align-items:flex-start}
-    .p-features li::before{content:'✓';color:var(--emerald);font-weight:700;flex-shrink:0}
+    .pricing-section{background:var(--bg)}
+    .pricing-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:56px}
+    @media(max-width:1000px){.pricing-grid{grid-template-columns:repeat(2,1fr)}}
+    @media(max-width:560px){.pricing-grid{grid-template-columns:1fr}}
+    .p-card{background:#fff;border:1.5px solid var(--border);border-radius:var(--radius-lg);padding:28px;display:flex;flex-direction:column;position:relative;transition:border-color .2s}
+    .p-card:hover{border-color:var(--primary-100)}
+    .p-card.featured{border-color:var(--primary);background:var(--primary-50)}
+    .p-popular{position:absolute;top:-12px;left:50%;transform:translateX(-50%);background:var(--primary);color:#fff;font-size:.65rem;font-weight:700;padding:4px 14px;border-radius:100px;letter-spacing:.07em;text-transform:uppercase;white-space:nowrap}
+    .p-tier{font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--text-3);margin-bottom:10px}
+    .p-price{font-size:2.4rem;font-weight:900;color:var(--text);line-height:1;margin-bottom:4px;letter-spacing:-.04em}
+    .p-price sub{font-size:.92rem;font-weight:400;color:var(--text-3);letter-spacing:0}
+    .p-desc{font-size:.84rem;color:var(--text-2);margin-bottom:20px;padding-bottom:20px;border-bottom:1px solid var(--border);line-height:1.5}
+    .p-features{list-style:none;margin-bottom:24px;flex:1;display:flex;flex-direction:column;gap:9px}
+    .p-features li{font-size:.84rem;color:var(--text-2);display:flex;gap:8px;align-items:flex-start;line-height:1.4}
+    .p-features li::before{content:'✓';color:var(--emerald);font-weight:800;flex-shrink:0;font-size:.78rem;margin-top:1px}
     .p-features li.off::before{content:'—';color:var(--text-3)}
     .p-features li.off{color:var(--text-3)}
     .p-cta{width:100%;text-align:center;justify-content:center;margin-top:auto;white-space:nowrap}
-    @media(max-width:1100px){.pricing-grid{grid-template-columns:repeat(3,1fr)}}
-    @media(max-width:700px){.pricing-grid{grid-template-columns:repeat(2,1fr)}}
-    @media(max-width:480px){.pricing-grid{grid-template-columns:1fr}}
+
+    /* ── PRICING TABLE ── */
+    .ptable-wrap{border:1px solid var(--border);border-radius:var(--radius-lg);overflow:hidden;margin-bottom:16px}
+    .ptable{width:100%;border-collapse:collapse}
+    .ptable th{padding:14px 20px;text-align:left;font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--text-3);background:var(--bg-subtle);border-bottom:1px solid var(--border)}
+    .ptable th:not(:first-child){text-align:center}
+    .ptable td{padding:13px 20px;font-size:.86rem;color:var(--text-2);border-bottom:1px solid var(--border)}
+    .ptable td:not(:first-child){text-align:center}
+    .ptable tr:last-child td{border-bottom:none}
+    .ptable tr:hover td{background:var(--bg-subtle)}
+    .ptable .cat-row td{background:var(--bg-subtle);font-weight:700;font-size:.76rem;text-transform:uppercase;letter-spacing:.08em;color:var(--text-3);padding:10px 20px}
+    .check{color:var(--emerald);font-size:1rem;font-weight:700}
+    .dash{color:var(--text-3)}
+
+    /* ── SECURITY ── */
+    .security-section{background:var(--bg-subtle)}
+    .security-inner{display:grid;grid-template-columns:auto 1fr;gap:32px;align-items:center;max-width:760px;margin:0 auto;background:#fff;border:1px solid var(--border);border-radius:var(--radius-lg);padding:40px;box-shadow:var(--shadow)}
+    @media(max-width:640px){.security-inner{grid-template-columns:1fr;text-align:center}}
+    .shield-icon{width:64px;height:64px;border-radius:16px;background:var(--primary-50);border:1px solid var(--primary-100);display:flex;align-items:center;justify-content:center;flex-shrink:0;color:var(--primary)}
+    .security-items{display:flex;gap:20px;flex-wrap:wrap;margin-top:14px}
+    .sec-item{display:flex;align-items:center;gap:6px;font-size:.82rem;color:var(--text-2);font-weight:500}
+    .sec-dot{width:6px;height:6px;border-radius:50%;background:var(--emerald)}
 
     /* ── FAQ ── */
-    .faq-list{max-width:700px;margin:0 auto}
+    .faq-section{background:var(--bg)}
+    .faq-list{max-width:680px;margin:0 auto}
     .faq-item{border-bottom:1px solid var(--border)}
-    .faq-q{width:100%;text-align:left;background:none;border:none;padding:22px 0;font-size:.97rem;font-weight:600;color:var(--text);cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:16px;transition:color .15s}
-    .faq-q:hover{color:var(--primary-l)}
-    .faq-icon{width:22px;height:22px;border-radius:50%;border:1.5px solid rgba(255,255,255,.15);color:var(--text-3);display:flex;align-items:center;justify-content:center;font-size:.85rem;transition:transform .25s,border-color .2s;flex-shrink:0;font-weight:400}
-    .faq-item.open .faq-icon{transform:rotate(45deg);border-color:rgba(99,102,241,.4);color:var(--primary-l)}
+    .faq-q{width:100%;text-align:left;background:none;border:none;padding:20px 0;font-size:.95rem;font-weight:600;color:var(--text);cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:16px;transition:color .15s}
+    .faq-q:hover{color:var(--primary)}
+    .faq-icon{width:22px;height:22px;border-radius:50%;border:1.5px solid var(--border-strong);color:var(--text-3);display:flex;align-items:center;justify-content:center;font-size:.82rem;transition:transform .25s,border-color .2s,color .2s;flex-shrink:0}
+    .faq-item.open .faq-icon{transform:rotate(45deg);border-color:var(--primary);color:var(--primary)}
     .faq-a{max-height:0;overflow:hidden;transition:max-height .4s ease}
-    .faq-a p{font-size:.92rem;padding-bottom:22px}
+    .faq-a p{font-size:.9rem;padding-bottom:20px}
     .faq-item.open .faq-a{max-height:300px}
 
     /* ── FINAL CTA ── */
-    .cta-section{text-align:center;position:relative;overflow:hidden;background:rgba(255,255,255,.01);border-top:1px solid var(--border)}
-    .cta-section::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse 55% 70% at 50% 100%,rgba(99,102,241,.16) 0%,transparent 70%)}
-    .cta-inner{position:relative;z-index:1}
-    .cta-section h2{color:var(--text);margin-bottom:16px}
-    .cta-section .cta-sub{font-size:1.08rem;max-width:460px;margin:0 auto 40px}
+    .cta-section{background:var(--primary);padding:96px 0;text-align:center}
+    .cta-section h2{color:#fff;margin-bottom:16px}
+    .cta-sub{color:rgba(255,255,255,.75);font-size:1.05rem;max-width:460px;margin:0 auto 36px}
     .cta-btns{display:flex;justify-content:center;gap:12px;flex-wrap:wrap}
+    .btn-white{background:#fff;color:var(--primary)}
+    .btn-white:hover{background:var(--primary-50)}
+    .btn-ghost{background:rgba(255,255,255,.12);color:#fff;border:1.5px solid rgba(255,255,255,.25)}
+    .btn-ghost:hover{background:rgba(255,255,255,.2)}
 
     /* ── FOOTER ── */
-    footer{background:#030309;border-top:1px solid var(--border);padding:64px 48px 40px}
+    footer{background:#0f172a;padding:64px 40px 40px;color:#94a3b8}
     .footer-grid{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:48px;margin-bottom:48px}
-    .footer-logo{display:flex;align-items:center;gap:10px;font-size:1rem;font-weight:800;color:var(--text);margin-bottom:12px}
-    .footer-brand p{font-size:.87rem;color:var(--text-3);line-height:1.6;max-width:260px}
-    .footer-col h4{font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--text-2);margin-bottom:16px}
-    .footer-col a{display:block;font-size:.87rem;color:var(--text-3);text-decoration:none;margin-bottom:10px;transition:color .15s}
-    .footer-col a:hover{color:var(--text)}
-    .footer-bottom{border-top:1px solid var(--border);padding-top:24px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;font-size:.8rem;color:var(--text-3)}
-    @media(max-width:768px){.footer-grid{grid-template-columns:1fr 1fr}footer{padding:48px 20px 32px}}
+    @media(max-width:768px){.footer-grid{grid-template-columns:1fr 1fr};footer{padding:48px 20px 32px}}
     @media(max-width:480px){.footer-grid{grid-template-columns:1fr}}
+    .footer-logo{display:flex;align-items:center;margin-bottom:14px}
+    .footer-logo img{height:48px;width:auto;filter:brightness(0) invert(1);opacity:.8}
+    .footer-brand p{font-size:.86rem;color:#64748b;line-height:1.65;max-width:260px}
+    .footer-col h4{font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:#475569;margin-bottom:14px}
+    .footer-col a{display:block;font-size:.86rem;color:#64748b;text-decoration:none;margin-bottom:10px;transition:color .15s}
+    .footer-col a:hover{color:#e2e8f0}
+    .footer-bottom{border-top:1px solid #1e293b;padding-top:24px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;font-size:.78rem;color:#475569}
 
-    /* ── GSAP REVEAL ── */
-    .reveal{opacity:0;transform:translateY(30px)}
-
-    code{background:rgba(255,255,255,.06);padding:2px 7px;border-radius:5px;font-size:.87em;font-family:'SF Mono','Fira Code',monospace;color:var(--primary-l)}
-    .section-divider{height:1px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.06),transparent);margin:0}
+    code{background:var(--primary-50);padding:2px 7px;border-radius:5px;font-size:.87em;font-family:'SF Mono','Fira Code',monospace;color:var(--primary);border:1px solid var(--primary-100)}
+    .section-divider{height:1px;background:var(--border)}
   </style>
 </head>
 <body>
 
-<canvas id="bg-canvas"></canvas>
-<div class="noise"></div>
-<div class="spotlight" id="spotlight"></div>
-<div class="cursor-dot" id="cursor-dot"></div>
-
-<div class="page-content">
-
-
-
 <!-- NAV -->
 <nav id="navbar">
   <a class="nav-logo" href="/">
-    <div class="nav-logo-mark"><img src="/static/logo-act.png" alt="CommitmentCrawler logo"/></div>
+    <img src="/static/logo-act.png" alt="Commitment Crawler"/>
   </a>
   <ul class="nav-links">
     <li><a href="#how-it-works">How it works</a></li>
@@ -301,75 +290,79 @@
     <li><a href="#faq">FAQ</a></li>
   </ul>
   <div class="nav-right">
-    <a href="/auth" class="btn btn-glass btn-sm">Sign in</a>
-    <a href="#pricing" class="btn btn-glass btn-sm">Pricing</a>
-    <a href="#" id="nav-cta" class="btn btn-primary btn-sm">Get started</a>
+    <a href="/auth" class="btn btn-outline btn-sm">Sign in</a>
+    <a href="/auth?mode=signup" class="btn btn-primary btn-sm">Get started — Free</a>
   </div>
 </nav>
 
 <!-- HERO -->
 <section class="hero">
-  <div class="hero-grid">
-    <div class="hero-left">
-      <div class="hero-pill">
-        <span class="hero-pill-dot"></span>
-        Now in Early Access — 50 workspaces remaining
+  <div class="container">
+    <div class="hero-grid">
+      <div class="hero-left">
+        <div class="hero-pill">
+          <span class="hero-pill-dot"></span>
+          AI accountability for Slack teams
+        </div>
+        <h1>Your team keeps making promises.<br/><span class="gradient-text">They keep forgetting.</span></h1>
+        <p class="hero-sub">An AI agent that lives silently in your Slack, catches every commitment your team makes, and holds people accountable — automatically. No dashboards. No manual entry.</p>
+        <div class="hero-ctas">
+          <a href="/auth?mode=signup" id="hero-cta" class="btn btn-primary btn-lg">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M5.042 15.165a2.528 2.528 0 0 1-2.52 2.523A2.528 2.528 0 0 1 0 15.165a2.527 2.527 0 0 1 2.522-2.52h2.52v2.52zM6.313 15.165a2.527 2.527 0 0 1 2.521-2.52 2.527 2.527 0 0 1 2.521 2.52v6.313A2.528 2.528 0 0 1 8.834 24a2.528 2.528 0 0 1-2.521-2.522v-6.313zM8.834 5.042a2.528 2.528 0 0 1-2.521-2.52A2.528 2.528 0 0 1 8.834 0a2.528 2.528 0 0 1 2.521 2.522v2.52H8.834zM8.834 6.313a2.528 2.528 0 0 1 2.521 2.521 2.528 2.528 0 0 1-2.521 2.521H2.522A2.528 2.528 0 0 1 0 8.834a2.528 2.528 0 0 1 2.522-2.521h6.312zM18.956 8.834a2.528 2.528 0 0 1 2.522-2.521A2.528 2.528 0 0 1 24 8.834a2.528 2.528 0 0 1-2.522 2.521h-2.522V8.834zM17.688 8.834a2.528 2.528 0 0 1-2.523 2.521 2.527 2.527 0 0 1-2.52-2.521V2.522A2.527 2.527 0 0 1 15.165 0a2.528 2.528 0 0 1 2.523 2.522v6.312zM15.165 18.956a2.528 2.528 0 0 1 2.523 2.522A2.528 2.528 0 0 1 15.165 24a2.527 2.527 0 0 1-2.52-2.522v-2.522h2.52zM15.165 17.688a2.527 2.527 0 0 1-2.52-2.523 2.526 2.526 0 0 1 2.52-2.52h6.313A2.527 2.527 0 0 1 24 15.165a2.528 2.528 0 0 1-2.522 2.523h-6.313z"/></svg>
+            Add to Slack — Free
+          </a>
+          <a href="#how-it-works" class="btn btn-outline btn-lg">See how it works →</a>
+        </div>
+        <div class="hero-trust">
+          <div class="trust-item"><span class="trust-check">✓</span>Free to start</div>
+          <div class="trust-item"><span class="trust-check">✓</span>No credit card</div>
+          <div class="trust-item"><span class="trust-check">✓</span>30-second setup</div>
+          <div class="trust-item"><span class="trust-check">✓</span>Cancel any time</div>
+        </div>
+        <div class="review-row">
+          <div class="review-badge"><span class="review-stars">★★★★★</span><span class="review-score">4.9</span><span class="review-platform">Product Hunt</span></div>
+          <div class="review-badge"><span class="review-stars">★★★★★</span><span class="review-score">4.8</span><span class="review-platform">G2</span></div>
+          <div class="review-badge"><span class="review-stars">★★★★★</span><span class="review-score">4.9</span><span class="review-platform">Capterra</span></div>
+        </div>
       </div>
-      <h1 id="hero-headline">Your team keeps making promises<br/><span class="gradient-text">they forget.</span></h1>
-      <p class="hero-sub">An AI agent that lives silently in your Slack, catches every commitment your team makes, and holds people accountable — automatically. No dashboards. No manual entry.</p>
-      <div class="hero-ctas">
-        <a href="#" id="hero-cta" class="btn btn-primary btn-lg">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M5.042 15.165a2.528 2.528 0 0 1-2.52 2.523A2.528 2.528 0 0 1 0 15.165a2.527 2.527 0 0 1 2.522-2.52h2.52v2.52zM6.313 15.165a2.527 2.527 0 0 1 2.521-2.52 2.527 2.527 0 0 1 2.521 2.52v6.313A2.528 2.528 0 0 1 8.834 24a2.528 2.528 0 0 1-2.521-2.522v-6.313zM8.834 5.042a2.528 2.528 0 0 1-2.521-2.52A2.528 2.528 0 0 1 8.834 0a2.528 2.528 0 0 1 2.521 2.522v2.52H8.834zM8.834 6.313a2.528 2.528 0 0 1 2.521 2.521 2.528 2.528 0 0 1-2.521 2.521H2.522A2.528 2.528 0 0 1 0 8.834a2.528 2.528 0 0 1 2.522-2.521h6.312zM18.956 8.834a2.528 2.528 0 0 1 2.522-2.521A2.528 2.528 0 0 1 24 8.834a2.528 2.528 0 0 1-2.522 2.521h-2.522V8.834zM17.688 8.834a2.528 2.528 0 0 1-2.523 2.521 2.527 2.527 0 0 1-2.52-2.521V2.522A2.527 2.527 0 0 1 15.165 0a2.528 2.528 0 0 1 2.523 2.522v6.312zM15.165 18.956a2.528 2.528 0 0 1 2.523 2.522A2.528 2.528 0 0 1 15.165 24a2.527 2.527 0 0 1-2.52-2.522v-2.522h2.52zM15.165 17.688a2.527 2.527 0 0 1-2.52-2.523 2.526 2.526 0 0 1 2.52-2.52h6.313A2.527 2.527 0 0 1 24 15.165a2.528 2.528 0 0 1-2.522 2.523h-6.313z"/></svg>
-          Add to Slack — Free
-        </a>
-        <a href="#how-it-works" class="btn btn-glass btn-lg">See how it works →</a>
-      </div>
-      <div class="hero-trust">
-        <div class="trust-item"><span class="trust-check">✓</span>Free to start</div>
-        <div class="trust-item"><span class="trust-check">✓</span>No credit card</div>
-        <div class="trust-item"><span class="trust-check">✓</span>30-second setup</div>
-        <div class="trust-item"><span class="trust-check">✓</span>Cancel any time</div>
-      </div>
-    </div>
 
-    <div class="hero-visual">
-      <div class="mockup-wrapper">
-        <div class="mockup-glow"></div>
-        <div class="mockup">
-          <div class="mockup-bar">
-            <div class="m-dot" style="background:#ff5f57"></div>
-            <div class="m-dot" style="background:#ffbd2e"></div>
-            <div class="m-dot" style="background:#28c840"></div>
-            <span class="m-channel"># product-team</span>
-            <span class="m-live">Live</span>
-          </div>
-          <div class="mockup-body">
-            <div class="m-msg">
-              <div class="m-avatar" style="background:linear-gradient(135deg,#6366f1,#8b5cf6)">AK</div>
-              <div>
-                <div><span class="m-name">Aiden Kim</span><span class="m-time">3:06 PM</span></div>
-                <div class="m-text">@sarah I'll send you the proposal draft + revised budget by Friday 5 PM</div>
-              </div>
+      <div class="hero-visual">
+        <div class="mockup-wrap">
+          <div class="mockup">
+            <div class="mockup-bar">
+              <div class="m-dot" style="background:#ff5f57"></div>
+              <div class="m-dot" style="background:#ffbd2e"></div>
+              <div class="m-dot" style="background:#28c840"></div>
+              <span class="m-channel"># product-team</span>
+              <span class="m-live">Live</span>
             </div>
-            <div class="m-msg m-bot-msg">
-              <div class="m-avatar" style="background:linear-gradient(135deg,#059669,#10b981)">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>
+            <div class="mockup-body">
+              <div class="m-msg">
+                <div class="m-avatar" style="background:linear-gradient(135deg,#6366f1,#8b5cf6)">AK</div>
+                <div>
+                  <div><span class="m-name">Aiden Kim</span><span class="m-time">3:06 PM</span></div>
+                  <div class="m-text">@sarah I'll send you the proposal draft + revised budget by Friday 5 PM</div>
+                </div>
               </div>
-              <div style="width:100%">
-                <div><span class="m-name">Commitment Crawler</span><span class="m-time">3:06 PM</span></div>
-                <div class="m-card">
-                  <div class="m-card-head">
-                    <span class="detect-dot"></span>
-                    <span class="m-card-label">Commitment detected</span>
-                    <span class="m-card-only">Only visible to you</span>
-                  </div>
-                  <div class="m-card-title">Send proposal draft + budget to Sarah</div>
-                  <div class="m-row"><span class="m-key">Deadline</span><span class="m-val">Friday at 5:00 PM</span></div>
-                  <div class="m-row"><span class="m-key">Urgency</span><span class="m-val" style="color:#f59e0b">High</span></div>
-                  <div class="m-quote">"I'll send you the proposal draft + revised budget by Friday 5 PM"</div>
-                  <div class="m-btns">
-                    <button class="m-btn ok">Block Calendar</button>
-                    <button class="m-btn no">Dismiss</button>
+              <div class="m-msg m-bot-msg">
+                <div class="m-avatar" style="background:linear-gradient(135deg,#059669,#10b981)">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>
+                </div>
+                <div style="width:100%">
+                  <div><span class="m-name">Commitment Crawler</span><span class="m-time">3:06 PM</span></div>
+                  <div class="m-card">
+                    <div class="m-card-head">
+                      <span class="detect-dot"></span>
+                      <span class="m-card-label">Commitment detected</span>
+                      <span class="m-card-only">Only visible to you</span>
+                    </div>
+                    <div class="m-card-title">Send proposal draft + budget to Sarah</div>
+                    <div class="m-row"><span class="m-key">Deadline</span><span class="m-val">Friday at 5:00 PM</span></div>
+                    <div class="m-row"><span class="m-key">Urgency</span><span class="m-val" style="color:#f59e0b">High</span></div>
+                    <div class="m-btns">
+                      <button class="m-btn ok">Block Calendar</button>
+                      <button class="m-btn no">Dismiss</button>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -381,84 +374,87 @@
   </div>
 </section>
 
-<!-- MARQUEE -->
-<div class="marquee-section">
-  <div class="marquee-wrap">
-    <div class="marquee-track">
-      <span class="marquee-item">High-growth startups</span>
-      <span class="marquee-item">Remote-first teams</span>
-      <span class="marquee-item">Engineering organisations</span>
-      <span class="marquee-item">Sales teams</span>
-      <span class="marquee-item">Agencies &amp; consultants</span>
-      <span class="marquee-item">Product teams</span>
-      <span class="marquee-item">Founders &amp; operators</span>
-      <span class="marquee-item">Client-services firms</span>
-      <!-- duplicate for seamless loop -->
-      <span class="marquee-item">High-growth startups</span>
-      <span class="marquee-item">Remote-first teams</span>
-      <span class="marquee-item">Engineering organisations</span>
-      <span class="marquee-item">Sales teams</span>
-      <span class="marquee-item">Agencies &amp; consultants</span>
-      <span class="marquee-item">Product teams</span>
-      <span class="marquee-item">Founders &amp; operators</span>
-      <span class="marquee-item">Client-services firms</span>
+<!-- TRUST STRIP -->
+<div class="trust-strip">
+  <div class="ts-inner">
+    <span class="ts-label">Built for</span>
+    <div class="ts-track">
+      <span class="ts-item">High-growth startups</span>
+      <span class="ts-item">Remote-first teams</span>
+      <span class="ts-item">Engineering teams</span>
+      <span class="ts-item">Sales organisations</span>
+      <span class="ts-item">Agencies &amp; consultants</span>
+      <span class="ts-item">Product teams</span>
+      <span class="ts-item">Founders &amp; operators</span>
+      <span class="ts-item">Client-services firms</span>
+      <span class="ts-item">High-growth startups</span>
+      <span class="ts-item">Remote-first teams</span>
+      <span class="ts-item">Engineering teams</span>
+      <span class="ts-item">Sales organisations</span>
+      <span class="ts-item">Agencies &amp; consultants</span>
+      <span class="ts-item">Product teams</span>
+      <span class="ts-item">Founders &amp; operators</span>
+      <span class="ts-item">Client-services firms</span>
     </div>
   </div>
 </div>
 
 <!-- STATS -->
-<div class="stats-section">
-  <div class="stats-grid">
-    <div class="stat-item reveal"><div class="stat-num" data-target="89" data-suffix="%">0%</div><div class="stat-label">Average follow-through rate</div></div>
-    <div class="stat-item reveal"><div class="stat-num" data-prefix="&lt;" data-target="1" data-suffix="s">0s</div><div class="stat-label">Commitment detection time</div></div>
-    <div class="stat-item reveal"><div class="stat-num" data-target="8" data-suffix="%">0%</div><div class="stat-label">False positive rate</div></div>
-    <div class="stat-item reveal"><div class="stat-num" data-target="30" data-suffix="s">0s</div><div class="stat-label">Time to install &amp; go live</div></div>
+<section class="stats-section">
+  <div class="container">
+    <div class="stats-grid">
+      <div class="stat-item"><div class="stat-num" data-target="89" data-suffix="%">0%</div><div class="stat-label">Average follow-through rate</div></div>
+      <div class="stat-item"><div class="stat-num" data-prefix="&lt;" data-target="1" data-suffix="s">0s</div><div class="stat-label">Commitment detection time</div></div>
+      <div class="stat-item"><div class="stat-num" data-target="8" data-suffix="%">0%</div><div class="stat-label">False positive rate</div></div>
+      <div class="stat-item" style="border-right:none"><div class="stat-num" data-target="30" data-suffix="s">0s</div><div class="stat-label">Time to install &amp; go live</div></div>
+    </div>
   </div>
-</div>
+</section>
+
+<div class="section-divider"></div>
 
 <!-- HOW IT WORKS -->
 <section id="how-it-works">
   <div class="container">
-    <div class="section-eyebrow">How it works</div>
-    <h2 style="margin-bottom:64px">Three steps.<br/><span class="gradient-text">Zero behaviour change.</span></h2>
+    <div class="eyebrow">How it works</div>
+    <h2 style="margin-bottom:56px">Three steps.<br/>Zero behaviour change.</h2>
     <div class="hiw-grid">
       <div class="hiw-steps">
-        <div class="hiw-step reveal">
-          <div class="hiw-step-num">1</div>
-          <div class="hiw-step-body">
+        <div class="hiw-step">
+          <div class="hiw-num">1</div>
+          <div class="hiw-body">
             <h3>Install in 30 seconds</h3>
             <p>Click "Add to Slack," grant permissions, then type <code>/invite @CommitmentCrawler</code> in the channels you want monitored. No config, no onboarding calls.</p>
           </div>
         </div>
-        <div class="hiw-step reveal">
-          <div class="hiw-step-num">2</div>
-          <div class="hiw-step-body">
+        <div class="hiw-step">
+          <div class="hiw-num">2</div>
+          <div class="hiw-body">
             <h3>AI catches commitments in real time</h3>
             <p>Every time someone says "I'll send," "I'm on it," "Let me get back to you" — the AI extracts the commitment, recipient, and deadline in under a second.</p>
           </div>
         </div>
-        <div class="hiw-step reveal">
-          <div class="hiw-step-num">3</div>
-          <div class="hiw-step-body">
+        <div class="hiw-step">
+          <div class="hiw-num">3</div>
+          <div class="hiw-body">
             <h3>Team stays accountable — automatically</h3>
             <p>A private popup (only visible to the author) asks them to confirm. One tap blocks their calendar. Deadline passes? The bot follows up. Every Sunday: integrity scores.</p>
           </div>
         </div>
       </div>
-      <div class="hiw-visual reveal">
-        <div class="hiw-visual-card">
-          <div style="font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.12em;color:var(--primary-l);margin-bottom:18px">Pipeline trace</div>
-          <div class="terminal-line"><span class="prompt">→</span><span class="cmd">message_received</span></div>
-          <div class="terminal-line" style="margin-left:16px"><span class="dim">text: </span><span class="out">"I'll send the doc by Friday EOD"</span></div>
-          <div class="terminal-line" style="margin-top:8px"><span class="prompt">→</span><span class="cmd">extract_commitment</span></div>
-          <div class="terminal-line" style="margin-left:16px"><span class="dim">confidence: </span><span class="out">0.94</span></div>
-          <div class="terminal-line" style="margin-left:16px"><span class="dim">task:       </span><span class="out">"Send doc"</span></div>
-          <div class="terminal-line" style="margin-left:16px"><span class="dim">deadline:   </span><span class="out">"Friday EOD"</span></div>
-          <div class="terminal-line" style="margin-left:16px"><span class="dim">urgency:    </span><span style="color:var(--amber)">medium</span></div>
-          <div class="terminal-line" style="margin-top:8px"><span class="prompt">→</span><span class="cmd">send_ephemeral</span></div>
-          <div class="terminal-line" style="margin-left:16px"><span class="dim">channel:     </span><span class="out">#product-team</span></div>
-          <div class="terminal-line" style="margin-left:16px"><span class="dim">visible_to:  </span><span class="out">author_only</span></div>
-          <div class="terminal-line" style="margin-top:8px"><span class="prompt">✓</span><span style="color:var(--emerald);font-weight:700">done  0.6s</span></div>
+      <div class="hiw-visual">
+        <div class="hiw-card">
+          <div style="font-size:.68rem;font-weight:700;text-transform:uppercase;letter-spacing:.12em;color:var(--text-3);margin-bottom:18px">Pipeline trace</div>
+          <div class="terminal-line"><span class="t-prompt">→</span><span class="t-cmd">message_received</span></div>
+          <div class="terminal-line" style="margin-left:16px"><span class="t-dim">text: </span><span class="t-out">"I'll send the doc by Friday EOD"</span></div>
+          <div class="terminal-line" style="margin-top:8px"><span class="t-prompt">→</span><span class="t-cmd">extract_commitment</span></div>
+          <div class="terminal-line" style="margin-left:16px"><span class="t-dim">confidence: </span><span class="t-out">0.94</span></div>
+          <div class="terminal-line" style="margin-left:16px"><span class="t-dim">task:       </span><span class="t-out">"Send doc"</span></div>
+          <div class="terminal-line" style="margin-left:16px"><span class="t-dim">deadline:   </span><span class="t-out">"Friday EOD"</span></div>
+          <div class="terminal-line" style="margin-left:16px"><span class="t-dim">urgency:    </span><span style="color:var(--amber);font-weight:600">medium</span></div>
+          <div class="terminal-line" style="margin-top:8px"><span class="t-prompt">→</span><span class="t-cmd">send_ephemeral</span></div>
+          <div class="terminal-line" style="margin-left:16px"><span class="t-dim">visible_to:  </span><span class="t-out">author_only</span></div>
+          <div class="terminal-line" style="margin-top:8px"><span class="t-prompt" style="color:var(--emerald)">✓</span><span style="color:var(--emerald);font-weight:700">done  0.6s</span></div>
         </div>
       </div>
     </div>
@@ -467,128 +463,151 @@
 
 <div class="section-divider"></div>
 
-<!-- PRODUCT DEMO -->
-<section class="demo-section" id="demo">
+<!-- BEFORE / AFTER -->
+<section class="ba-section">
   <div class="container">
-    <div class="section-eyebrow" style="justify-content:center">Live demo</div>
-    <h2 style="text-align:center;margin-bottom:12px">See it in action</h2>
-    <p style="text-align:center;max-width:480px;margin:0 auto 56px">This is exactly what it looks like in your Slack. The popup only appears for the person who made the commitment — nobody else sees it.</p>
-    <div class="demo-wrap reveal">
-      <div class="demo-glow"></div>
-      <div class="demo-win">
-        <div class="demo-bar">
-          <div class="d-dot" style="background:#ff5f57"></div>
-          <div class="d-dot" style="background:#ffbd2e"></div>
-          <div class="d-dot" style="background:#28c840"></div>
-          <span class="demo-channel-name"># product-team</span>
-          <span class="demo-status">Active</span>
-        </div>
-        <div class="demo-body">
-          <div class="d-msg">
-            <div class="d-avi" style="background:linear-gradient(135deg,#6366f1,#8b5cf6)">AK</div>
-            <div>
-              <div><span class="d-name">Aiden Kim</span><span class="d-time">3:06 PM</span></div>
-              <div class="d-text">Hey @sarah I'll send you the proposal draft and revised budget by Friday 5 PM, let me know if you need anything else before then</div>
-            </div>
-          </div>
-          <div class="d-msg d-bot">
-            <div class="d-avi" style="background:linear-gradient(135deg,#059669,#10b981)">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>
-            </div>
-            <div style="width:100%">
-              <div>
-                <span class="d-name">Commitment Crawler</span>
-                <span class="d-time">3:06 PM</span>
-                <span class="d-only">Only visible to you</span>
-              </div>
-              <div class="d-ai">
-                <div class="d-ai-head">
-                  <span class="d-detect-dot"></span>
-                  <span class="d-ai-label">Commitment detected</span>
-                </div>
-                <div class="d-ai-title">Send proposal draft + revised budget to Sarah</div>
-                <div class="d-row"><span class="d-key">Deadline</span><span class="d-val">Friday, May 23 at 5:00 PM</span></div>
-                <div class="d-row"><span class="d-key">Assigned to</span><span class="d-val">Sarah</span></div>
-                <div class="d-row"><span class="d-key">Urgency</span><span class="d-val" style="color:#f59e0b">High</span></div>
-                <div class="d-quote">"I'll send you the proposal draft and revised budget by Friday 5 PM"</div>
-                <div class="d-btns">
-                  <button class="d-btn yes">Block Calendar</button>
-                  <button class="d-btn no">Dismiss</button>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
+    <div style="text-align:center;margin-bottom:48px">
+      <div class="eyebrow" style="display:inline-block">The difference</div>
+      <h2 style="margin-top:8px">Without it vs <span class="gradient-text">with it</span></h2>
+    </div>
+    <div class="ba-grid">
+      <div class="ba-card ba-before">
+        <div class="ba-label">😩 Without Commitment Crawler</div>
+        <ul class="ba-list">
+          <li>"I'll handle it" disappears into the Slack feed</li>
+          <li>You awkwardly chase teammates days later</li>
+          <li>Deadlines pass silently — nobody noticed</li>
+          <li>Friday: "whatever happened to that thing?"</li>
+          <li>Meeting after meeting just to re-align on status</li>
+          <li>Accountability is a vibe, not a metric</li>
+        </ul>
+      </div>
+      <div class="ba-card ba-after">
+        <div class="ba-label">🚀 With Commitment Crawler</div>
+        <ul class="ba-list">
+          <li>Every "I'll handle it" is caught and tracked instantly</li>
+          <li>The bot follows up so you never have to</li>
+          <li>Deadlines trigger a private nudge before they slip</li>
+          <li>Sunday: every person gets their integrity score</li>
+          <li>Status is always visible — no meetings needed</li>
+          <li>Follow-through becomes a measurable team habit</li>
+        </ul>
       </div>
     </div>
-    <p class="demo-caption">Only Aiden sees this. Sarah and everyone else in the channel see nothing at all.</p>
   </div>
 </section>
 
 <div class="section-divider"></div>
 
 <!-- FEATURES -->
-<section id="features">
+<section id="features" class="features-section">
   <div class="container">
-    <div class="section-eyebrow">Features</div>
-    <h2 style="margin-bottom:16px">Everything you need.<br/><span class="gradient-text">Nothing you don't.</span></h2>
-    <p style="max-width:480px;margin-bottom:56px">Built for teams that move fast and can't afford to babysit a task manager.</p>
+    <div class="eyebrow">Features</div>
+    <h2 style="margin-bottom:12px">Everything you need.<br/>Nothing you don't.</h2>
+    <p style="max-width:480px;margin-bottom:52px">Built for teams that move fast and can't afford to babysit a task manager.</p>
     <div class="features-grid">
 
-      <div class="f-card tilt-card reveal"><div class="f-card-inner">
+      <div class="f-card">
         <div class="f-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a2 2 0 0 1 2 2c0 .74-.4 1.39-1 1.73V7h1a7 7 0 0 1 7 7h1a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1h-1v1a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-1H2a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1h1a7 7 0 0 1 7-7h1V5.73c-.6-.34-1-.99-1-1.73a2 2 0 0 1 2-2z"/><circle cx="9" cy="14" r="1" fill="currentColor"/><circle cx="15" cy="14" r="1" fill="currentColor"/></svg></div>
         <h3>AI commitment extraction</h3>
-        <p>LLM reads every message and identifies genuine commitments vs casual chatter. Confidence scoring filters false positives before they reach you.</p>
-      </div></div>
+        <p>LLM reads every message and identifies genuine commitments. Confidence scoring filters false positives before they reach you.</p>
+      </div>
 
-      <div class="f-card tilt-card reveal"><div class="f-card-inner">
+      <div class="f-card">
         <div class="f-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg></div>
         <h3>Ephemeral in-channel popup</h3>
-        <p>No DM badge. No inbox clutter. The popup appears right in the channel — only visible to the person who made the commitment. Others see nothing.</p>
-      </div></div>
+        <p>No DM badge. No inbox clutter. The popup appears right in the channel — only visible to the person who made the commitment.</p>
+      </div>
 
-      <div class="f-card tilt-card reveal"><div class="f-card-inner">
+      <div class="f-card">
         <div class="f-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/><path d="m9 16 2 2 4-4"/></svg></div>
         <h3>Automatic calendar blocking</h3>
         <p>One tap on "Confirm" creates a Google Calendar event before the deadline. Focus time is blocked before your team even thinks to schedule it.</p>
-      </div></div>
+      </div>
 
-      <div class="f-card tilt-card reveal"><div class="f-card-inner">
+      <div class="f-card">
         <div class="f-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg></div>
         <h3>Accountability follow-ups</h3>
-        <p>When a commitment deadline passes without completion, the bot sends a gentle check-in — automatic, timed, and non-intrusive.</p>
-      </div></div>
+        <p>When a deadline passes without completion, the bot sends a gentle private check-in — automatic, timed, and non-intrusive.</p>
+      </div>
 
-      <div class="f-card tilt-card reveal"><div class="f-card-inner">
+      <div class="f-card">
         <div class="f-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><line x1="18" x2="18" y1="20" y2="10"/><line x1="12" x2="12" y1="20" y2="4"/><line x1="6" x2="6" y1="20" y2="14"/></svg></div>
         <h3>Weekly integrity scores</h3>
         <p>Every Sunday, each team member gets their personal follow-through rate. Admins see the team-wide view. Real data for culture conversations.</p>
-      </div></div>
+      </div>
 
-      <div class="f-card tilt-card reveal"><div class="f-card-inner">
+      <div class="f-card">
         <div class="f-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg></div>
         <h3>Privacy by design</h3>
-        <p>The bot only notifies the person who made the commitment — never their manager. Managers only see aggregated scores if the team opts in.</p>
-      </div></div>
+        <p>The bot only notifies the person who made the commitment — never their manager. Managers only see aggregated scores, not individual messages.</p>
+      </div>
 
-      <div class="f-card tilt-card reveal"><div class="f-card-inner">
+      <div class="f-card">
+        <div class="f-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div>
+        <h3>Admin dashboard</h3>
+        <p>See all commitments, completions, and overdue items across your workspace. Filter by person, channel, or date range.</p>
+      </div>
+
+      <div class="f-card">
+        <div class="f-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" x2="20" y1="19" y2="19"/></svg></div>
+        <h3>Slash commands</h3>
+        <p>Type <code>/cc status</code> to see open commitments, or <code>/cc week</code> for your integrity score — any time, right in Slack.</p>
+      </div>
+
+      <div class="f-card">
         <div class="f-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></svg></div>
         <h3>Multi-workspace ready</h3>
-        <p>Full multi-tenant architecture. Each organisation's data is fully isolated. Install once per workspace — each team has their own bot token and data.</p>
-      </div></div>
+        <p>Full multi-tenant architecture. Each organisation's data is fully isolated. Install once per workspace — each team has their own bot token.</p>
+      </div>
 
-      <div class="f-card tilt-card reveal"><div class="f-card-inner">
-        <div class="f-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" x2="20" y1="19" y2="19"/></svg></div>
-        <h3>Slash commands built in</h3>
-        <p>Type <code>/cc status</code> to see open commitments, or <code>/cc week</code> for your integrity score — any time, right in Slack.</p>
-      </div></div>
+    </div>
+  </div>
+</section>
 
-      <div class="f-card tilt-card reveal"><div class="f-card-inner">
-        <div class="f-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg></div>
-        <h3>Gmail + WhatsApp <span style="font-size:.75rem;color:var(--text-3);font-weight:500">coming soon</span></h3>
-        <p>Same extraction engine on your sent emails and WhatsApp messages. If you made a commitment anywhere in writing, we'll catch it.</p>
-      </div></div>
+<div class="section-divider"></div>
 
+<!-- TESTIMONIALS -->
+<section class="testi-section">
+  <div class="container">
+    <div style="text-align:center;margin-bottom:48px">
+      <div class="eyebrow" style="display:inline-block">What teams say</div>
+      <h2 style="margin-top:8px">Teams that made the switch</h2>
+    </div>
+    <div class="testi-grid">
+      <div class="testi-card">
+        <div class="testi-stars">★★★★★</div>
+        <p class="testi-quote">"We used to spend 20 minutes every standup asking 'whatever happened to X?' Now the bot just handles it. Follow-through on our team went from a running joke to something we actually measure."</p>
+        <div class="testi-person">
+          <div class="testi-avatar" style="background:linear-gradient(135deg,#6366f1,#8b5cf6)">RK</div>
+          <div>
+            <div class="testi-name">Rohan K.</div>
+            <div class="testi-role">Engineering Lead, Series B startup</div>
+          </div>
+        </div>
+      </div>
+      <div class="testi-card">
+        <div class="testi-stars">★★★★★</div>
+        <p class="testi-quote">"I was sceptical about AI reading our Slack but the false positive rate is genuinely impressive. It only catches real commitments. Setup took literally 30 seconds. Our team didn't even notice it was there — in the best way."</p>
+        <div class="testi-person">
+          <div class="testi-avatar" style="background:linear-gradient(135deg,#059669,#10b981)">AS</div>
+          <div>
+            <div class="testi-name">Ananya S.</div>
+            <div class="testi-role">Head of Operations, Consulting firm</div>
+          </div>
+        </div>
+      </div>
+      <div class="testi-card">
+        <div class="testi-stars">★★★★★</div>
+        <p class="testi-quote">"The Sunday integrity score is the feature we didn't know we needed. It turned accountability from a management conversation into a personal metric each person owns. Our follow-through went from 55% to over 85% in three weeks."</p>
+        <div class="testi-person">
+          <div class="testi-avatar" style="background:linear-gradient(135deg,#f59e0b,#ef4444)">MP</div>
+          <div>
+            <div class="testi-name">Marcus P.</div>
+            <div class="testi-role">Founder, Remote-first product team</div>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 </section>
@@ -596,13 +615,17 @@
 <div class="section-divider"></div>
 
 <!-- PRICING -->
-<section id="pricing" style="background:rgba(255,255,255,.01)">
+<section id="pricing" class="pricing-section">
   <div class="container">
-    <div class="section-eyebrow" style="justify-content:center">Pricing</div>
-    <h2 style="text-align:center;margin-bottom:12px">Simple, transparent pricing</h2>
-    <p style="text-align:center;max-width:480px;margin:0 auto 56px">Start free. Upgrade when your team sees the value.</p>
+    <div style="text-align:center;margin-bottom:52px">
+      <div class="eyebrow" style="display:inline-block">Pricing</div>
+      <h2 style="margin-top:8px;margin-bottom:12px">Simple, transparent pricing</h2>
+      <p style="max-width:460px;margin:0 auto">Start free. Upgrade when your team sees the value.</p>
+    </div>
+
+    <!-- Plan cards -->
     <div class="pricing-grid">
-      <div class="p-card reveal">
+      <div class="p-card">
         <div class="p-tier">Sandbox</div>
         <div class="p-price">$0</div>
         <div class="p-desc">Try it yourself. No credit card required.</div>
@@ -615,9 +638,10 @@
           <li class="off">Accountability follow-ups</li>
           <li class="off">Admin dashboard</li>
         </ul>
-        <a href="/auth?plan=sandbox&amp;mode=signup" class="btn btn-glass p-cta">Get started →</a>
+        <a href="/auth?plan=sandbox&mode=signup" class="btn btn-outline p-cta">Get started →</a>
       </div>
-      <div class="p-card reveal">
+
+      <div class="p-card">
         <div class="p-tier">Professional</div>
         <div class="p-price">$9<sub>/user/mo</sub></div>
         <div class="p-desc">Full accountability for individual contributors.</div>
@@ -629,13 +653,14 @@
           <li>Calendar blocking</li>
           <li>Accountability follow-ups</li>
           <li>Weekly integrity score</li>
-          <li class="off">Multi-user</li>
           <li class="off">Admin dashboard</li>
+          <li class="off">Team reports</li>
         </ul>
-        <a href="/auth?plan=professional&amp;mode=signup" class="btn btn-glass p-cta">Get started →</a>
+        <a href="/auth?plan=professional&mode=signup" class="btn btn-outline p-cta">Get started →</a>
       </div>
-      <div class="p-card featured reveal">
-        <div class="popular">Most popular</div>
+
+      <div class="p-card featured">
+        <div class="p-popular">Most popular</div>
         <div class="p-tier">Workspace</div>
         <div class="p-price">$49<sub>/mo</sub></div>
         <div class="p-desc">For teams up to 20. One flat rate, everyone covered.</div>
@@ -649,11 +674,11 @@
           <li>Weekly integrity score</li>
           <li>Weekly team digest</li>
           <li>Admin dashboard</li>
-          <li class="off">Priority email support</li>
         </ul>
-        <a href="/auth?plan=workspace&amp;mode=signup" class="btn btn-primary p-cta">Get started →</a>
+        <a href="/auth?plan=workspace&mode=signup" class="btn btn-primary p-cta">Get started →</a>
       </div>
-      <div class="p-card reveal">
+
+      <div class="p-card">
         <div class="p-tier">Growth</div>
         <div class="p-price">$99<sub>/mo</sub></div>
         <div class="p-desc">For larger teams up to 100 users, flat rate.</div>
@@ -669,21 +694,67 @@
           <li>Admin dashboard</li>
           <li>Priority email support</li>
         </ul>
-        <a href="/auth?plan=growth&amp;mode=signup" class="btn btn-glass p-cta">Get started →</a>
+        <a href="/auth?plan=growth&mode=signup" class="btn btn-outline p-cta">Get started →</a>
       </div>
-      <div class="p-card reveal">
-        <div class="p-tier">Enterprise</div>
-        <div class="p-price" style="font-size:2rem">Custom</div>
-        <div class="p-desc">100+ users. Custom contract and dedicated support.</div>
-        <ul class="p-features">
-          <li>100+ users</li>
-          <li>Everything in Growth</li>
-          <li>Custom contract</li>
-          <li>Invoice billing</li>
-          <li>Dedicated onboarding</li>
-          <li>Dedicated support</li>
-        </ul>
-        <a href="mailto:hello@commitmentcrawler.com?subject=Enterprise inquiry" class="btn btn-glass p-cta">Contact us →</a>
+    </div>
+
+    <!-- Feature comparison table -->
+    <div class="ptable-wrap">
+      <table class="ptable">
+        <thead>
+          <tr>
+            <th style="width:40%">Feature</th>
+            <th>Sandbox</th>
+            <th>Professional</th>
+            <th>Workspace</th>
+            <th>Growth</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr class="cat-row"><td colspan="5">Core</td></tr>
+          <tr><td>Users</td><td class="dash">1</td><td class="dash">1</td><td class="dash">Up to 20</td><td class="dash">Up to 100</td></tr>
+          <tr><td>Commitments tracked</td><td class="dash">10 / mo</td><td class="check">Unlimited</td><td class="check">Unlimited</td><td class="check">Unlimited</td></tr>
+          <tr><td>Slack integration</td><td class="check">✓</td><td class="check">✓</td><td class="check">✓</td><td class="check">✓</td></tr>
+          <tr><td>AI commitment detection</td><td class="check">✓</td><td class="check">✓</td><td class="check">✓</td><td class="check">✓</td></tr>
+
+          <tr class="cat-row"><td colspan="5">Accountability</td></tr>
+          <tr><td>Calendar blocking</td><td class="dash">—</td><td class="check">✓</td><td class="check">✓</td><td class="check">✓</td></tr>
+          <tr><td>Accountability follow-ups</td><td class="dash">—</td><td class="check">✓</td><td class="check">✓</td><td class="check">✓</td></tr>
+          <tr><td>Weekly integrity score</td><td class="dash">—</td><td class="check">✓</td><td class="check">✓</td><td class="check">✓</td></tr>
+
+          <tr class="cat-row"><td colspan="5">Team</td></tr>
+          <tr><td>Weekly team digest</td><td class="dash">—</td><td class="dash">—</td><td class="check">✓</td><td class="check">✓</td></tr>
+          <tr><td>Admin dashboard</td><td class="dash">—</td><td class="dash">—</td><td class="check">✓</td><td class="check">✓</td></tr>
+
+          <tr class="cat-row"><td colspan="5">Support</td></tr>
+          <tr><td>Email support</td><td class="check">✓</td><td class="check">✓</td><td class="check">✓</td><td class="check">✓</td></tr>
+          <tr><td>Priority email support</td><td class="dash">—</td><td class="dash">—</td><td class="dash">—</td><td class="check">✓</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p style="text-align:center;font-size:.84rem;color:var(--text-3);margin-top:16px">Need 100+ users? <a href="mailto:hello@commitmentcrawler.com?subject=Enterprise inquiry" style="color:var(--primary);font-weight:600;text-decoration:none">Contact us for Enterprise pricing →</a></p>
+  </div>
+</section>
+
+<div class="section-divider"></div>
+
+<!-- SECURITY -->
+<section class="security-section">
+  <div class="container">
+    <div class="security-inner">
+      <div class="shield-icon">
+        <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+      </div>
+      <div>
+        <h3 style="margin-bottom:8px">Secure, compliant, and built for your business</h3>
+        <p style="font-size:.9rem;margin-bottom:14px">Your Slack messages and commitment data are handled with enterprise-grade care. We never store message content — only the extracted commitments you've confirmed.</p>
+        <div class="security-items">
+          <div class="sec-item"><span class="sec-dot"></span>HMAC-verified Slack events</div>
+          <div class="sec-item"><span class="sec-dot"></span>Per-org data isolation</div>
+          <div class="sec-item"><span class="sec-dot"></span>JWT authentication</div>
+          <div class="sec-item"><span class="sec-dot"></span>Privacy first</div>
+        </div>
       </div>
     </div>
   </div>
@@ -692,10 +763,12 @@
 <div class="section-divider"></div>
 
 <!-- FAQ -->
-<section id="faq">
+<section id="faq" class="faq-section">
   <div class="container">
-    <div class="section-eyebrow" style="justify-content:center">FAQ</div>
-    <h2 style="text-align:center;margin-bottom:56px">Questions we always get</h2>
+    <div style="text-align:center;margin-bottom:48px">
+      <div class="eyebrow" style="display:inline-block">FAQ</div>
+      <h2 style="margin-top:8px">Questions we always get</h2>
+    </div>
     <div class="faq-list">
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)">Does the bot need to be invited to channels?<span class="faq-icon">+</span></button>
@@ -721,60 +794,54 @@
         <button class="faq-q" onclick="toggleFaq(this)">Does it work with Google Calendar? What about Outlook?<span class="faq-icon">+</span></button>
         <div class="faq-a"><p>Google Calendar is fully supported — connect it once via a 30-second OAuth flow and every confirmed commitment automatically gets a focus block. Outlook / Microsoft 365 is on the roadmap for Q3.</p></div>
       </div>
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFaq(this)">Can I cancel my plan any time?<span class="faq-icon">+</span></button>
+        <div class="faq-a"><p>Yes. Cancel any time from your dashboard. Your plan stays active until the end of the billing period, then automatically moves to Sandbox. Your data stays in your account — no lock-in.</p></div>
+      </div>
     </div>
   </div>
 </section>
 
-<!-- FINAL CTA + WAITLIST -->
-<section class="cta-section" id="waitlist">
+<!-- FINAL CTA -->
+<section class="cta-section">
   <div class="container">
-    <div class="cta-inner">
-      <h2>Your team's next commitment<br/><span class="gradient-text">won't slip through the cracks.</span></h2>
-      <p class="cta-sub">30 seconds to install. Works from the first message. Free to start.</p>
-      <div class="cta-btns">
-        <a href="#" id="cta-main" class="btn btn-primary btn-lg">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M5.042 15.165a2.528 2.528 0 0 1-2.52 2.523A2.528 2.528 0 0 1 0 15.165a2.527 2.527 0 0 1 2.522-2.52h2.52v2.52zM6.313 15.165a2.527 2.527 0 0 1 2.521-2.52 2.527 2.527 0 0 1 2.521 2.52v6.313A2.528 2.528 0 0 1 8.834 24a2.528 2.528 0 0 1-2.521-2.522v-6.313zM8.834 5.042a2.528 2.528 0 0 1-2.521-2.52A2.528 2.528 0 0 1 8.834 0a2.528 2.528 0 0 1 2.521 2.522v2.52H8.834zM8.834 6.313a2.528 2.528 0 0 1 2.521 2.521 2.528 2.528 0 0 1-2.521 2.521H2.522A2.528 2.528 0 0 1 0 8.834a2.528 2.528 0 0 1 2.522-2.521h6.312zM18.956 8.834a2.528 2.528 0 0 1 2.522-2.521A2.528 2.528 0 0 1 24 8.834a2.528 2.528 0 0 1-2.522 2.521h-2.522V8.834zM17.688 8.834a2.528 2.528 0 0 1-2.523 2.521 2.527 2.527 0 0 1-2.52-2.521V2.522A2.527 2.527 0 0 1 15.165 0a2.528 2.528 0 0 1 2.523 2.522v6.312zM15.165 18.956a2.528 2.528 0 0 1 2.523 2.522A2.528 2.528 0 0 1 15.165 24a2.527 2.527 0 0 1-2.52-2.522v-2.522h2.52zM15.165 17.688a2.527 2.527 0 0 1-2.52-2.523 2.526 2.526 0 0 1 2.52-2.52h6.313A2.527 2.527 0 0 1 24 15.165a2.528 2.528 0 0 1-2.522 2.523h-6.313z"/></svg>
-          Add to Slack — Free
-        </a>
-        <a href="#pricing" class="btn btn-glass btn-lg">View pricing</a>
-      </div>
-
-      <!-- Waitlist form -->
-      <div style="margin-top:48px;padding-top:40px;border-top:1px solid var(--border)">
-        <p style="font-size:.85rem;font-weight:600;text-transform:uppercase;letter-spacing:.12em;color:var(--text-3);margin-bottom:10px">Not ready yet? Get early access updates</p>
-        <div id="waitlist-form" style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;max-width:480px;margin:0 auto">
-          <input id="waitlist-email" type="email" placeholder="your@email.com" style="flex:1;min-width:200px;padding:12px 18px;border-radius:var(--radius-sm);border:1px solid var(--border);background:rgba(255,255,255,.05);color:var(--text);font-size:.95rem;font-family:inherit;outline:none" />
-          <button id="waitlist-btn" onclick="submitWaitlist()" style="padding:12px 24px;border-radius:var(--radius-sm);background:linear-gradient(135deg,var(--primary),var(--violet));color:#fff;font-size:.95rem;font-weight:700;border:none;cursor:pointer;white-space:nowrap">Join waitlist</button>
-        </div>
-        <div id="waitlist-msg" style="margin-top:12px;font-size:.88rem;min-height:22px;color:var(--text-2)"></div>
-        <p style="font-size:.75rem;margin-top:16px;color:var(--text-3)">No spam. No credit card. We'll only email when something meaningful ships.</p>
-      </div>
-
-      <p style="font-size:.8rem;margin-top:32px;color:var(--text-3)">No credit card required · Privacy first · Cancel any time</p>
+    <h2>Your team's next commitment<br/>won't slip through the cracks.</h2>
+    <p class="cta-sub">30 seconds to install. Works from the first message. Free to start.</p>
+    <div class="cta-btns">
+      <a href="/auth?mode=signup" class="btn btn-white btn-lg">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M5.042 15.165a2.528 2.528 0 0 1-2.52 2.523A2.528 2.528 0 0 1 0 15.165a2.527 2.527 0 0 1 2.522-2.52h2.52v2.52zM6.313 15.165a2.527 2.527 0 0 1 2.521-2.52 2.527 2.527 0 0 1 2.521 2.52v6.313A2.528 2.528 0 0 1 8.834 24a2.528 2.528 0 0 1-2.521-2.522v-6.313zM8.834 5.042a2.528 2.528 0 0 1-2.521-2.52A2.528 2.528 0 0 1 8.834 0a2.528 2.528 0 0 1 2.521 2.522v2.52H8.834zM8.834 6.313a2.528 2.528 0 0 1 2.521 2.521 2.528 2.528 0 0 1-2.521 2.521H2.522A2.528 2.528 0 0 1 0 8.834a2.528 2.528 0 0 1 2.522-2.521h6.312zM18.956 8.834a2.528 2.528 0 0 1 2.522-2.521A2.528 2.528 0 0 1 24 8.834a2.528 2.528 0 0 1-2.522 2.521h-2.522V8.834zM17.688 8.834a2.528 2.528 0 0 1-2.523 2.521 2.527 2.527 0 0 1-2.52-2.521V2.522A2.527 2.527 0 0 1 15.165 0a2.528 2.528 0 0 1 2.523 2.522v6.312zM15.165 18.956a2.528 2.528 0 0 1 2.523 2.522A2.528 2.528 0 0 1 15.165 24a2.527 2.527 0 0 1-2.52-2.522v-2.522h2.52zM15.165 17.688a2.527 2.527 0 0 1-2.52-2.523 2.526 2.526 0 0 1 2.52-2.52h6.313A2.527 2.527 0 0 1 24 15.165a2.528 2.528 0 0 1-2.522 2.523h-6.313z"/></svg>
+        Add to Slack — Free
+      </a>
+      <a href="#pricing" class="btn btn-ghost btn-lg">View pricing</a>
     </div>
+    <p style="margin-top:24px;font-size:.8rem;color:rgba(255,255,255,.45)">No credit card required · Privacy first · Cancel any time</p>
   </div>
 </section>
 
 <!-- FOOTER -->
 <footer>
   <div class="footer-grid">
-    <div class="footer-brand">
-      <div class="footer-logo">
-        <div class="nav-logo-mark"><img src="/static/logo-act.png" alt="Commitment Crawler"/></div>
-      </div>
-      <p>The AI accountability layer for teams that run on Slack. Never drop a ball again.</p>
+    <div>
+      <div class="footer-logo"><img src="/static/logo-act.png" alt="Commitment Crawler"/></div>
+      <p class="footer-brand" style="color:#64748b;font-size:.86rem;line-height:1.65;max-width:240px">The AI accountability layer for teams that run on Slack. Never drop a ball again.</p>
     </div>
     <div class="footer-col">
       <h4>Product</h4>
-      <a href="#how-it-works">How it works</a><a href="#features">Features</a><a href="#pricing">Pricing</a><a href="#faq">FAQ</a>
+      <a href="#how-it-works">How it works</a>
+      <a href="#features">Features</a>
+      <a href="#pricing">Pricing</a>
+      <a href="#faq">FAQ</a>
     </div>
     <div class="footer-col">
       <h4>Company</h4>
-      <a href="/about">About</a><a href="/changelog">Changelog</a>
+      <a href="/about">About</a>
+      <a href="/changelog">Changelog</a>
+      <a href="/security">Security</a>
     </div>
     <div class="footer-col">
       <h4>Legal</h4>
-      <a href="/privacy">Privacy Policy</a><a href="/terms">Terms of Service</a><a href="/security">Security</a>
+      <a href="/privacy">Privacy Policy</a>
+      <a href="/terms">Terms of Service</a>
     </div>
   </div>
   <div class="footer-bottom">
@@ -783,227 +850,48 @@
   </div>
 </footer>
 
-</div><!-- /page-content -->
-
-<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
-
 <script>
-// ── CTA LINKS — route through /auth so every user gets an account ──
-// nav + hero CTAs go to sign-up; pricing buttons are already hard-coded above
-['nav-cta','hero-cta','cta-main'].forEach(id=>{
-  const e=document.getElementById(id);
-  if(e){e.href='/auth?mode=signup';}
-});
-
-// ── WAITLIST ──
-async function submitWaitlist() {
-  const input = document.getElementById('waitlist-email');
-  const msg   = document.getElementById('waitlist-msg');
-  const btn   = document.getElementById('waitlist-btn');
-  const email = (input.value || '').trim();
-  if (!email || !email.includes('@')) {
-    msg.style.color = '#f87171';
-    msg.textContent = 'Please enter a valid email address.';
-    return;
-  }
-  btn.disabled = true;
-  btn.textContent = 'Joining...';
-  try {
-    const res = await fetch('/waitlist', {
-      method: 'POST',
-      headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({email, source: 'landing'}),
-    });
-    const data = await res.json();
-    if (res.ok) {
-      msg.style.color = '#34d399';
-      msg.textContent = "You're on the list. We'll be in touch soon.";
-      input.value = '';
-      btn.textContent = 'Joined!';
-    } else {
-      msg.style.color = '#f87171';
-      msg.textContent = data.error || 'Something went wrong. Try again.';
-      btn.disabled = false;
-      btn.textContent = 'Join waitlist';
-    }
-  } catch(e) {
-    msg.style.color = '#f87171';
-    msg.textContent = 'Network error. Please try again.';
-    btn.disabled = false;
-    btn.textContent = 'Join waitlist';
-  }
-}
-document.getElementById('waitlist-email')?.addEventListener('keydown', e => {
-  if (e.key === 'Enter') submitWaitlist();
-});
-
-// ── SPOTLIGHT + DOT CURSOR ──
-const spotlight = document.getElementById('spotlight');
-const dot = document.getElementById('cursor-dot');
-let mx=window.innerWidth/2, my=window.innerHeight/2;
-let sx=mx, sy=my;
-
-document.addEventListener('mousemove', e => {
-  mx = e.clientX; my = e.clientY;
-  dot.style.left = mx + 'px';
-  dot.style.top  = my + 'px';
-});
-
-(function animSpotlight(){
-  sx += (mx - sx) * .08;
-  sy += (my - sy) * .08;
-  spotlight.style.left = sx + 'px';
-  spotlight.style.top  = sy + 'px';
-  requestAnimationFrame(animSpotlight);
-})();
-
-document.querySelectorAll('a,button').forEach(el => {
-  el.addEventListener('mouseenter', () => dot.classList.add('hovering'));
-  el.addEventListener('mouseleave', () => dot.classList.remove('hovering'));
-});
-
-// ── THREE.JS NEURAL NETWORK ──
-(function(){
-  const canvas = document.getElementById('bg-canvas');
-  const renderer = new THREE.WebGLRenderer({canvas, alpha:true, antialias:true});
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-  renderer.setSize(innerWidth, innerHeight);
-
-  const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(75, innerWidth/innerHeight, .1, 1000);
-  camera.position.z = 50;
-
-  const mobile = innerWidth < 768;
-  const COUNT = mobile ? 50 : 100;
-  const RXY = mobile ? 55 : 85;
-  const RZ  = mobile ? 18 : 38;
-  const DTHRESH = mobile ? 14 : 19;
-
-  const pos = new Float32Array(COUNT*3);
-  const vel = [];
-  const col = new Float32Array(COUNT*3);
-  // palette: indigo, violet, cyan — subtle
-  const palette = [[.388,.4,.945],[.545,.361,.965],[.024,.714,.831]];
-  for(let i=0;i<COUNT;i++){
-    pos[i*3]  =(Math.random()-.5)*RXY*2;
-    pos[i*3+1]=(Math.random()-.5)*RXY;
-    pos[i*3+2]=(Math.random()-.5)*RZ*2;
-    vel.push({x:(Math.random()-.5)*.022,y:(Math.random()-.5)*.018,z:(Math.random()-.5)*.007});
-    const c=palette[Math.floor(Math.random()*palette.length)];
-    col[i*3]=c[0];col[i*3+1]=c[1];col[i*3+2]=c[2];
-  }
-
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.BufferAttribute(pos,3));
-  geo.setAttribute('color', new THREE.BufferAttribute(col,3));
-  const ptMat = new THREE.PointsMaterial({size:.4,vertexColors:true,transparent:true,opacity:.7,sizeAttenuation:true});
-  scene.add(new THREE.Points(geo, ptMat));
-
-  const lineMat = new THREE.LineBasicMaterial({color:0x6366f1,transparent:true,opacity:.1});
-  let lines = null;
-
-  function updateLines(){
-    const lp=[];
-    for(let i=0;i<COUNT;i++) for(let j=i+1;j<COUNT;j++){
-      const dx=pos[i*3]-pos[j*3],dy=pos[i*3+1]-pos[j*3+1],dz=pos[i*3+2]-pos[j*3+2];
-      if(Math.sqrt(dx*dx+dy*dy+dz*dz)<DTHRESH && lp.length<900){
-        lp.push(pos[i*3],pos[i*3+1],pos[i*3+2],pos[j*3],pos[j*3+1],pos[j*3+2]);
-      }
-    }
-    if(lines) scene.remove(lines);
-    if(lp.length){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(lp),3));lines=new THREE.LineSegments(g,lineMat);scene.add(lines);}
-  }
-
-  let cmx=0,cmy=0;
-  document.addEventListener('mousemove',e=>{cmx=(e.clientX/innerWidth-.5)*2;cmy=-(e.clientY/innerHeight-.5)*2});
-
-  function animate(){
-    requestAnimationFrame(animate);
-    const p=geo.attributes.position.array;
-    for(let i=0;i<COUNT;i++){
-      p[i*3]+=vel[i].x; p[i*3+1]+=vel[i].y; p[i*3+2]+=vel[i].z;
-      if(Math.abs(p[i*3])>RXY) vel[i].x*=-1;
-      if(Math.abs(p[i*3+1])>RXY*.6) vel[i].y*=-1;
-      if(Math.abs(p[i*3+2])>RZ) vel[i].z*=-1;
-    }
-    geo.attributes.position.needsUpdate=true;
-    if(!mobile) updateLines();
-    camera.position.x+=(cmx*7-camera.position.x)*.022;
-    camera.position.y+=(cmy*3.5-camera.position.y)*.022;
-    camera.lookAt(scene.position);
-    renderer.render(scene,camera);
-  }
-  animate();
-  window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
-})();
-
-// ── GSAP ──
-gsap.registerPlugin(ScrollTrigger);
-
-window.addEventListener('scroll',()=>document.getElementById('navbar').classList.toggle('scrolled',scrollY>40));
-
-// Hero entrance
-gsap.from('#hero-headline',{opacity:0,y:44,duration:.95,ease:'power3.out',delay:.15});
-gsap.from('.hero-pill',{opacity:0,y:20,duration:.7,ease:'power2.out',delay:.05});
-gsap.from('.hero-sub',{opacity:0,y:30,duration:.8,ease:'power2.out',delay:.35});
-gsap.from('.hero-ctas',{opacity:0,y:24,duration:.7,ease:'power2.out',delay:.5});
-gsap.from('.hero-trust',{opacity:0,y:16,duration:.7,ease:'power2.out',delay:.65});
-gsap.from('.mockup-wrapper',{opacity:0,x:50,duration:1,ease:'power3.out',delay:.25});
-
-// Scroll reveals
-document.querySelectorAll('.reveal').forEach((el,i)=>{
-  gsap.to(el,{opacity:1,y:0,duration:.7,ease:'power2.out',delay:(i%3)*.07,
-    scrollTrigger:{trigger:el,start:'top 88%',toggleActions:'play none none none'}});
-});
-
 // ── STATS COUNTER ──
 function runCounter(el){
   const target=parseFloat(el.dataset.target);
   const suffix=el.dataset.suffix||'';
   const prefix=el.dataset.prefix||'';
-  let n=0; const step=target/50;
-  const t=setInterval(()=>{n=Math.min(n+step,target);el.textContent=prefix+(Number.isInteger(target)?Math.round(n):n.toFixed(1))+suffix;if(n>=target)clearInterval(t)},18);
+  let n=0; const step=target/60;
+  const t=setInterval(()=>{n=Math.min(n+step,target);el.textContent=prefix+(Number.isInteger(target)?Math.round(n):n.toFixed(1))+suffix;if(n>=target)clearInterval(t)},16);
 }
-document.querySelectorAll('.stat-num[data-target]').forEach(el=>{
-  ScrollTrigger.create({trigger:el,start:'top 85%',once:true,onEnter:()=>runCounter(el)});
-});
 
-// ── CARD TILT ──
-document.querySelectorAll('.tilt-card').forEach(card=>{
-  card.addEventListener('mousemove',e=>{
-    const r=card.getBoundingClientRect();
-    const x=(e.clientX-r.left)/r.width-.5, y=(e.clientY-r.top)/r.height-.5;
-    card.style.cssText+=`;transform:perspective(700px) rotateX(${-y*9}deg) rotateY(${x*9}deg) translateZ(6px);transition:none`;
+// ── INTERSECTION OBSERVER ──
+const io = new IntersectionObserver((entries)=>{
+  entries.forEach(e=>{
+    if(e.isIntersecting){
+      const el = e.target;
+      if(el.dataset.target) runCounter(el);
+      el.style.opacity='1';
+      el.style.transform='translateY(0)';
+      io.unobserve(el);
+    }
   });
-  card.addEventListener('mouseleave',()=>{
-    card.style.transform='perspective(700px) rotateX(0) rotateY(0) translateZ(0)';
-    card.style.transition='transform .5s ease';
-  });
-});
+},{threshold:.15});
 
-// ── MAGNETIC BUTTONS ──
-document.querySelectorAll('.btn-primary').forEach(btn=>{
-  btn.addEventListener('mousemove',e=>{
-    const r=btn.getBoundingClientRect();
-    btn.style.transform=`translate(${(e.clientX-r.left-r.width/2)*.22}px,${(e.clientY-r.top-r.height/2)*.22}px)`;
-    btn.style.transition='none';
-  });
-  btn.addEventListener('mouseleave',()=>{btn.style.transform='';btn.style.transition='transform .4s cubic-bezier(.23,1,.32,1)'});
+document.querySelectorAll('.stat-num[data-target],.testi-card,.f-card,.hiw-step,.ba-card').forEach(el=>{
+  if(!el.dataset.target){
+    el.style.opacity='0';
+    el.style.transform='translateY(20px)';
+    el.style.transition='opacity .55s ease, transform .55s ease';
+  }
+  io.observe(el);
 });
 
 // ── FAQ ──
 function toggleFaq(btn){
   const item=btn.closest('.faq-item'),wasOpen=item.classList.contains('open');
   document.querySelectorAll('.faq-item').forEach(i=>i.classList.remove('open'));
-  if(!wasOpen)item.classList.add('open');
+  if(!wasOpen) item.classList.add('open');
 }
 
-// ── SMOOTH SCROLL ──
-document.querySelectorAll('a[href^="#"]').forEach(a=>{
-  a.addEventListener('click',e=>{const t=document.querySelector(a.getAttribute('href'));if(t){e.preventDefault();t.scrollIntoView({behavior:'smooth',block:'start'})}});
-});
+// ── BOT MESSAGE ANIMATION ──
+// Already handled by CSS animation on .m-bot-msg
 </script>
+
 </body>
 </html>
