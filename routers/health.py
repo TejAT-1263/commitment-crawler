@@ -16,6 +16,32 @@ async def health():
     }
 
 
+@router.get("/health/pipeline-test", summary="Test commitment extraction for a message")
+async def pipeline_test(msg: str, tz: str = "Asia/Kolkata"):
+    """
+    Dry-run the extractor for a given message without touching Slack or DB.
+    Usage: GET /health/pipeline-test?msg=I will send the report by friday eod
+    """
+    from services.extractor import extract_commitment
+    from datetime import datetime, timezone as tz_mod
+    result = await extract_commitment(
+        message_text=msg,
+        sender_name="TestUser",
+        user_tz=tz,
+        current_dt=datetime.now(tz_mod.utc),
+    )
+    return {
+        "is_commitment":  result.is_commitment,
+        "is_meeting":     result.is_meeting,
+        "task_owner":     result.task_owner,
+        "confidence":     round(result.confidence_score, 2),
+        "deadline":       result.deadline.isoformat() if result.deadline else None,
+        "task_summary":   result.task_summary,
+        "recipient":      result.recipient_identity,
+        "urgency":        result.urgency_classification.value,
+    }
+
+
 @router.get("/health/email-test", summary="Test email delivery")
 async def email_test(to: str = Query(..., description="Email address to send test to")):
     """
