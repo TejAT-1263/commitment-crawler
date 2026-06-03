@@ -53,7 +53,7 @@ async def lifespan(app: FastAPI):
     print(f"   Slack token   : {'✓' if settings.slack_bot_token else '✗ MISSING'}")
     print(f"   Supabase URL  : {settings.supabase_url or '✗ MISSING'}")
     print(f"   Google OAuth  : {'✓' if settings.google_client_id else '✗ MISSING'}")
-    print(f"   Razorpay key  : {'✓' if settings.razorpay_key_id else '✗ MISSING'}")
+    print(f"   LemonSqueezy  : {'✓' if settings.lemonsqueezy_webhook_secret else '✗ MISSING'}")
     _DEFAULT_JWT = "change-this-to-a-long-random-secret-in-production"
     jwt_ok     = settings.jwt_secret != _DEFAULT_JWT and len(settings.jwt_secret) >= 32
     admin_ok   = bool(settings.admin_email_set)
@@ -112,12 +112,12 @@ app.add_middleware(
 
 _CSP = (
     "default-src 'self'; "
-    "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://checkout.razorpay.com; "
+    "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://app.lemonsqueezy.com; "
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
     "font-src https://fonts.gstatic.com; "
     "img-src 'self' data: https:; "
-    "connect-src 'self' https://api.razorpay.com https://lumberjack.razorpay.com; "
-    "frame-src https://api.razorpay.com https://checkout.razorpay.com; "
+    "connect-src 'self' https://app.lemonsqueezy.com; "
+    "frame-src https://app.lemonsqueezy.com; "
     "frame-ancestors 'none'"
 )
 
