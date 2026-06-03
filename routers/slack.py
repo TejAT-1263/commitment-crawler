@@ -57,6 +57,7 @@ from db.client import (
     update_last_reminded,
     update_commitment_status,
     get_commitment,
+    get_commitment_by_message_ts,
     get_weekly_stats,
     get_open_commitments_for_user,
     insert_commitment,
@@ -301,6 +302,16 @@ async def _run_pipeline(
         org_id = org["id"]
         threshold = org.get("confidence_threshold", 0.72)
         print(f"[pipeline] org found org_id={org_id} threshold={threshold}")
+
+        # ── Dedup: skip if we've already processed this exact message ─────────
+        # Slack fires message_changed events for link unfurls, reactions, etc.
+        # Without this check, each one re-inserts a new row and re-sends the card —
+        # making dismissed notifications reappear.
+        existing_by_ts = await get_commitment_by_message_ts(message_ts, org_id)
+        if existing_by_ts:
+            print(f"[pipeline] DEDUP — message_ts={message_ts} already processed, skipping")
+            return
+        # ─────────────────────────────────────────────────────────────────────
 
         # ── Plan enforcement ──────────────────────────────────────────────────
         # get_effective_plan checks plan_status AND plan_expires_at so a

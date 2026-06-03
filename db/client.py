@@ -338,6 +338,23 @@ async def update_commitment_status(
         return False
 
 
+async def get_commitment_by_message_ts(message_ts: str, org_id: str) -> Optional[CommitmentRecord]:
+    """Look up a commitment by its Slack message timestamp + org — used for dedup."""
+    client = _get_client()
+    try:
+        res = (
+            client.table("commitments")
+            .select("*")
+            .eq("message_ts", message_ts)
+            .eq("org_id", org_id)
+            .limit(1)
+            .execute()
+        )
+        return CommitmentRecord(**res.data[0]) if res.data else None
+    except Exception:  # noqa: BLE001
+        return None
+
+
 async def get_commitment(record_id: str) -> Optional[CommitmentRecord]:
     client = _get_client()
     try:
