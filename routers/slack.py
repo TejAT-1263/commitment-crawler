@@ -465,21 +465,26 @@ async def _run_pipeline(
                 logfire.info("Skipped: open-ended question, no deadline", user=user_id)
                 return
 
-            # Has a deadline or urgency — redirect notification to the assignee
-            clean_name = (extraction.recipient_identity or "").lstrip("@").strip()
+            # Has a deadline or urgency — redirect notification to the assignee.
+            # Try to match by the name the LLM extracted; if that fails, fall back
+            # to the first @mentioned user in the message (there's always one).
+            clean_name = (extraction.recipient_identity or "").lstrip("@").strip().lower()
             assignee_id = (
                 mention_name_to_id.get(clean_name) or
-                mention_name_to_id.get(f"@{clean_name}")
+                mention_name_to_id.get(f"@{clean_name}") or
+                # case-insensitive search across the map
+                next((v for k, v in mention_name_to_id.items() if k.lower() == clean_name), None) or
+                # last resort: first mentioned user (message has at least one @mention)
+                next(iter(mention_name_to_id.values()), None)
             )
             if assignee_id:
                 notify_user_id = assignee_id
-                print(f"[pipeline] task_owner=assignee → redirecting card to {clean_name} ({assignee_id})")
-                # Ensure assignee has a user record
+                print(f"[pipeline] task_owner=assignee → redirecting card to {clean_name!r} ({assignee_id})")
                 if not await get_user(assignee_id, org_id):
                     assignee_name = await _resolve_display_name(assignee_id, bot_token)
                     await upsert_user(slack_user_id=assignee_id, org_id=org_id, display_name=assignee_name)
             else:
-                print(f"[pipeline] task_owner=assignee but could not resolve assignee '{clean_name}' — skipping")
+                print(f"[pipeline] task_owner=assignee but no @mentions found in message — sending to requester")
 
         # ⑦ Insert commitment + send confirmation DM
         record = CommitmentRecord(
