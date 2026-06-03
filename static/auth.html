@@ -257,7 +257,8 @@ function showForgot(){
 
 function showMsg(txt,type='error'){
   const el=document.getElementById('auth-msg');
-  el.textContent=txt; el.className='auth-msg '+type;
+  if(txt.includes('<a ')){el.innerHTML=txt;}else{el.textContent=txt;}
+  el.className='auth-msg '+type;
 }
 function clearMsg(){
   const el=document.getElementById('auth-msg');
