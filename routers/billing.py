@@ -58,10 +58,11 @@ def _verify_ls_signature(raw_body: bytes, signature: str) -> bool:
 # ── Checkout URL ──────────────────────────────────────────────────────────────
 
 @router.get("/api/billing/checkout-url")
-async def get_checkout_url(plan: str, org_id: str, email: str = ""):
+async def get_checkout_url(request: Request, plan: str, org_id: str = "", email: str = ""):
     """
     Returns the Lemon Squeezy hosted checkout URL for the requested plan.
     Passes org_id + plan_key as custom_data so the webhook can identify the org.
+    If org_id is not provided, looks it up from the authenticated user's account.
     """
     variant_map = {
         "professional": settings.lemonsqueezy_variant_professional,
@@ -73,7 +74,25 @@ async def get_checkout_url(plan: str, org_id: str, email: str = ""):
     if not variant_id or not variant_id.strip():
         raise HTTPException(status_code=400, detail=f"Plan '{plan}' not configured — set variant IDs in .env")
 
-    base   = f"https://commitment-crawler.lemonsqueezy.com/checkout/buy/{variant_id}"
+    # Resolve org_id from the authenticated user if not passed by frontend
+    if not org_id:
+        try:
+            from routers.auth_api import _require_user
+            from db.client import get_org_by_admin_user_id, get_org_by_admin_email
+            auth_header = request.headers.get("Authorization", "")
+            user = await _require_user(auth_header)
+            org = await get_org_by_admin_user_id(str(user["id"]))
+            if not org:
+                org = await get_org_by_admin_email(user["email"])
+            if org:
+                org_id = str(org["id"])
+            if not email:
+                email = user.get("email", "")
+        except Exception:
+            pass
+
+    store_slug = settings.lemonsqueezy_store_slug or "commitment-crawler"
+    base   = f"https://{store_slug}.lemonsqueezy.com/checkout/buy/{variant_id}"
     params = [
         f"checkout[custom][org_id]={org_id}",
         f"checkout[custom][plan_key]={plan_lower}",
@@ -83,7 +102,7 @@ async def get_checkout_url(plan: str, org_id: str, email: str = ""):
 
     url      = base + "?" + "&".join(params)
     plan_cfg = PLAN_CONFIG.get(plan_lower, {})
-    return {"url": url, "plan": plan_lower, "price_display": plan_cfg.get("price_display", "")}
+    return {"url": url, "plan": plan_lower, "price_display": plan_cfg.get("price_display", ""), "org_id": org_id}
 
 
 # ── Webhook handler ────────────────────────────────────────────────────────────

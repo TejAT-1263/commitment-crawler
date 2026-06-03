@@ -72,6 +72,7 @@ class Settings(BaseSettings):
     lemonsqueezy_api_key: str = ""          # from LS dashboard → API Keys
     lemonsqueezy_webhook_secret: str = ""   # from LS dashboard → Webhooks (signing secret)
     lemonsqueezy_store_id: str = ""         # your LS store ID (numeric)
+    lemonsqueezy_store_slug: str = ""             # your LS store slug (e.g. "commitment-crawler")
     # Variant IDs — 3 plans, all ₹749/user/mo, differ in user cap + features
     lemonsqueezy_variant_professional: str = ""   # up to 5 users
     lemonsqueezy_variant_workspace: str = ""      # up to 20 users, admin dashboard
