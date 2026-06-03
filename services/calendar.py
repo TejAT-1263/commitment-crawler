@@ -117,17 +117,42 @@ async def _resolve_recipient_email(recipient_identity: str, bot_token: str) -> O
     return None
 
 
+async def _get_user_email_by_id(user_id: str, bot_token: str) -> Optional[str]:
+    """Fetch a user's email directly by their Slack user ID."""
+    try:
+        from slack_sdk.web.async_client import AsyncWebClient
+        client = AsyncWebClient(token=bot_token)
+        resp    = await client.users_info(user=user_id)
+        email   = resp.get("user", {}).get("profile", {}).get("email", "")
+        return email or None
+    except Exception as exc:
+        print(f"[calendar] email lookup by ID failed for {user_id}: {exc}")
+    return None
+
+
 async def _resolve_all_mention_emails(text: str, bot_token: str) -> list[str]:
     """
-    Extract all @Name mentions from text and resolve each to a Slack email.
+    Extract all mentions from text and resolve each to a Slack email.
+    Handles both raw Slack format <@UXXXXXXXX> and resolved @Name format.
     Used to add all meeting participants as Google Calendar attendees.
     """
     import re
+    emails = []
+
+    # Handle raw Slack user IDs: <@U0B8HNJKCJC>
+    raw_ids = re.findall(r'<@(U[A-Z0-9]+)>', text)
+    if raw_ids:
+        results = await asyncio.gather(*[_get_user_email_by_id(uid, bot_token) for uid in raw_ids])
+        emails.extend(e for e in results if e)
+
+    # Handle resolved @Name mentions
     names = re.findall(r'@([A-Za-z0-9._\-]+)', text)
-    if not names:
-        return []
-    results = await asyncio.gather(*[_resolve_recipient_email(n, bot_token) for n in names])
-    return [e for e in results if e]
+    if names:
+        results = await asyncio.gather(*[_resolve_recipient_email(n, bot_token) for n in names])
+        emails.extend(e for e in results if e)
+
+    # Deduplicate
+    return list(dict.fromkeys(emails))
 
 
 def _format_dt(dt: Optional[datetime]) -> str:
@@ -259,15 +284,16 @@ async def schedule_commitment_block(
         "end":         {"dateTime": _dt_str(end_time),   "timeZone": user_tz},
     }
 
-    # For meetings: add all @mentioned people as attendees, not just recipient_identity.
+    # For meetings: add all @mentioned people as attendees.
+    # Search both the raw snippet (may have <@UXXXXXX>) and the task summary.
     if is_meeting:
-        attendee_emails = await _resolve_all_mention_emails(
-            record.raw_context_snippet or "", bot_token
-        )
+        search_text = (record.raw_context_snippet or "") + " " + (record.task_summary or "")
+        attendee_emails = await _resolve_all_mention_emails(search_text, bot_token)
         if recipient_email and recipient_email not in attendee_emails:
             attendee_emails.append(recipient_email)
         if attendee_emails:
             event_body["attendees"] = [{"email": e} for e in attendee_emails]
+            print(f"[calendar] meeting attendees: {attendee_emails}")
     elif recipient_email:
         event_body["attendees"] = [{"email": recipient_email}]
     if is_meeting:
