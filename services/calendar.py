@@ -322,6 +322,7 @@ async def schedule_commitment_block(
                 calendarId="primary",
                 body=event_body,
                 conferenceDataVersion=conference_version,
+                sendUpdates="all",   # always email ALL attendees the invite
             ).execute()
 
         with logfire.span("create_calendar_event", record_id=record_id, user=user_id):
@@ -397,7 +398,11 @@ async def reschedule_to_tomorrow(
             if creds.expired and creds.refresh_token:
                 creds.refresh(Request())
             service = build("calendar", "v3", credentials=creds, cache_discovery=False)
-            return service.events().insert(calendarId="primary", body=event_body).execute()
+            return service.events().insert(
+                calendarId="primary",
+                body=event_body,
+                sendUpdates="all",
+            ).execute()
 
         result = await asyncio.wait_for(
             loop.run_in_executor(None, _create),
