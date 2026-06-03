@@ -262,7 +262,7 @@ async def insert_commitment(record: CommitmentRecord) -> Optional[str]:
     # Exclude user-action fields so a message edit never resets a confirmed commitment
     data = record.model_dump(
         mode="json",
-        exclude={"id", "created_at", "confirmed", "completed", "calendar_event_id"},
+        exclude={"id", "created_at", "confirmed", "completed", "calendar_event_id", "task_owner"},
     )
     # Remove any None org_id to avoid NOT NULL constraint errors (org_id is always set by pipeline)
     if data.get("org_id") is None:
@@ -290,21 +290,9 @@ async def insert_commitment(record: CommitmentRecord) -> Optional[str]:
     except Exception as exc:  # noqa: BLE001
         err = str(exc)
         if "duplicate" in err.lower() or "unique" in err.lower() or "23505" in err:
-            # Duplicate (Slack retry or message edit) — return existing record id
-            try:
-                existing = (
-                    client.table("commitments")
-                    .select("id")
-                    .eq("message_ts", data.get("message_ts", ""))
-                    .eq("user_id", data.get("user_id", ""))
-                    .limit(1)
-                    .execute()
-                )
-                if existing.data:
-                    print(f"[db] duplicate insert — returning existing id={existing.data[0]['id']}")
-                    return existing.data[0]["id"]
-            except Exception as lookup_exc:
-                print(f"[db] duplicate lookup failed: {lookup_exc}")
+            # Duplicate (Slack retry or message_changed event) — return None so the
+            # pipeline skips sending a second notification for an already-seen message.
+            print(f"[db] duplicate insert — record already exists, suppressing re-notification")
             return None
         print(f"[db] INSERT FAILED: {exc}")
         logfire.error("insert_commitment failed", error=str(exc))
@@ -677,7 +665,7 @@ async def save_waitlist_email(email: str, source: str = "landing") -> bool:
 
 PLAN_CONFIG: dict[str, dict] = {
     "sandbox": {
-        "display_name": "Sandbox",
+        "display_name": "Free",
         "price_display": "Free",
         "user_limit": 1,
         "monthly_commitment_limit": 10,
@@ -689,7 +677,9 @@ PLAN_CONFIG: dict[str, dict] = {
     "professional": {
         "display_name": "Professional",
         "price_display": "$9 / user / mo",
-        "user_limit": 1,
+        "price_display_inr": "₹299 / user / mo",
+        "user_min": 1,
+        "user_limit": 5,
         "monthly_commitment_limit": None,
         "calendar_blocking": True,
         "follow_ups": True,
@@ -698,7 +688,9 @@ PLAN_CONFIG: dict[str, dict] = {
     },
     "workspace": {
         "display_name": "Workspace",
-        "price_display": "$49 / mo",
+        "price_display": "$7 / user / mo",
+        "price_display_inr": "₹249 / user / mo",
+        "user_min": 5,
         "user_limit": 20,
         "monthly_commitment_limit": None,
         "calendar_blocking": True,
@@ -708,8 +700,22 @@ PLAN_CONFIG: dict[str, dict] = {
     },
     "growth": {
         "display_name": "Growth",
-        "price_display": "$99 / mo",
+        "price_display": "$5 / user / mo",
+        "price_display_inr": "₹199 / user / mo",
+        "user_min": 20,
         "user_limit": 100,
+        "monthly_commitment_limit": None,
+        "calendar_blocking": True,
+        "follow_ups": True,
+        "integrity_scores": True,
+        "admin_dashboard": True,
+    },
+    "team": {
+        "display_name": "Workspace",
+        "price_display": "$7 / user / mo",
+        "price_display_inr": "₹249 / user / mo",
+        "user_min": 5,
+        "user_limit": 20,
         "monthly_commitment_limit": None,
         "calendar_blocking": True,
         "follow_ups": True,
@@ -868,15 +874,25 @@ def get_effective_plan(org: dict) -> str:
 
 async def update_org_plan(
     org_id: str,
-    plan: str,
+    plan_key: str,
     plan_status: str = "active",
     plan_expires_at: Optional[datetime] = None,
+    paid_seats: Optional[int] = None,
+    subscription_id: Optional[str] = None,
 ) -> bool:
-    """Update an org's plan tier and optionally set when it expires."""
+    """
+    Update an org's plan.
+    paid_seats — how many seats the admin actually purchased (from LS quantity).
+                 This is the real per-org user limit, enforced by the pipeline.
+    """
     client = _get_client()
-    payload: dict = {"plan": plan, "plan_status": plan_status}
+    payload: dict = {"plan": plan_key, "plan_status": plan_status}
     if plan_expires_at is not None:
         payload["plan_expires_at"] = plan_expires_at.isoformat()
+    if paid_seats is not None:
+        payload["paid_seats"] = paid_seats
+    if subscription_id is not None:
+        payload["subscription_id"] = subscription_id
     try:
         client.table("organizations").update(payload).eq("id", org_id).execute()
         return True

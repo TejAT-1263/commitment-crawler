@@ -76,6 +76,14 @@ class CommitmentExtraction(BaseModel):
             "False for async deliverables like sending docs, reviewing PRs, etc."
         )
     )
+    task_owner: str = Field(
+        default="sender",
+        description=(
+            "'sender' if the message sender is the one doing the task. "
+            "'assignee' if the sender is directing the task at a @mentioned person "
+            "(e.g. 'Hey @Daemian, can you send the report?')."
+        )
+    )
 
 
 class CommitmentRecord(CommitmentExtraction):

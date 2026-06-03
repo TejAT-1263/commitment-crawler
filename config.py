@@ -68,14 +68,14 @@ class Settings(BaseSettings):
     jwt_algorithm: str = "HS256"
     jwt_expiry_days: int = 30
 
-    # ── Razorpay ───────────────────────────────────────────────────────────────
-    razorpay_key_id: str = ""          # rzp_live_xxx  (safe for frontend)
-    razorpay_key_secret: str = ""      # private — never expose to frontend
-    razorpay_webhook_secret: str = ""  # set in Razorpay dashboard → Webhooks
-    # Plan IDs — create these in Razorpay Dashboard → Products → Plans
-    razorpay_plan_professional: str = ""   # e.g. plan_xxx
-    razorpay_plan_workspace: str = ""
-    razorpay_plan_growth: str = ""
+    # ── Lemon Squeezy ─────────────────────────────────────────────────────────
+    lemonsqueezy_api_key: str = ""          # from LS dashboard → API Keys
+    lemonsqueezy_webhook_secret: str = ""   # from LS dashboard → Webhooks (signing secret)
+    lemonsqueezy_store_id: str = ""         # your LS store ID (numeric)
+    # Variant IDs — 3 plans, all ₹749/user/mo, differ in user cap + features
+    lemonsqueezy_variant_professional: str = ""   # up to 5 users
+    lemonsqueezy_variant_workspace: str = ""      # up to 20 users, admin dashboard
+    lemonsqueezy_variant_growth: str = ""         # up to 100 users
 
     # ── Email ──────────────────────────────────────────────────────────────────
     resend_api_key: str = ""

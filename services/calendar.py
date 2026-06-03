@@ -117,6 +117,19 @@ async def _resolve_recipient_email(recipient_identity: str, bot_token: str) -> O
     return None
 
 
+async def _resolve_all_mention_emails(text: str, bot_token: str) -> list[str]:
+    """
+    Extract all @Name mentions from text and resolve each to a Slack email.
+    Used to add all meeting participants as Google Calendar attendees.
+    """
+    import re
+    names = re.findall(r'@([A-Za-z0-9._\-]+)', text)
+    if not names:
+        return []
+    results = await asyncio.gather(*[_resolve_recipient_email(n, bot_token) for n in names])
+    return [e for e in results if e]
+
+
 def _format_dt(dt: Optional[datetime]) -> str:
     if not dt:
         return ""
@@ -226,8 +239,18 @@ async def schedule_commitment_block(
         _resolve_recipient_email(record.recipient_identity or "", bot_token),
     )
 
+    # Convert UTC datetimes to the user's local timezone before sending to Google.
+    # Google Calendar interprets the "dateTime" string in the accompanying "timeZone"
+    # field — so we must pass the local time, not the UTC value.
+    import pytz as _pytz
+    try:
+        _tz_obj = _pytz.timezone(user_tz)
+    except Exception:
+        _tz_obj = _pytz.utc
+
     def _dt_str(dt: datetime) -> str:
-        return dt.strftime("%Y-%m-%dT%H:%M:%S")
+        local = dt.astimezone(_tz_obj).replace(tzinfo=None)
+        return local.strftime("%Y-%m-%dT%H:%M:%S")
 
     event_body: dict = {
         "summary":     event_title,
@@ -235,7 +258,17 @@ async def schedule_commitment_block(
         "start":       {"dateTime": _dt_str(start_time), "timeZone": user_tz},
         "end":         {"dateTime": _dt_str(end_time),   "timeZone": user_tz},
     }
-    if recipient_email:
+
+    # For meetings: add all @mentioned people as attendees, not just recipient_identity.
+    if is_meeting:
+        attendee_emails = await _resolve_all_mention_emails(
+            record.raw_context_snippet or "", bot_token
+        )
+        if recipient_email and recipient_email not in attendee_emails:
+            attendee_emails.append(recipient_email)
+        if attendee_emails:
+            event_body["attendees"] = [{"email": e} for e in attendee_emails]
+    elif recipient_email:
         event_body["attendees"] = [{"email": recipient_email}]
     if is_meeting:
         event_body["conferenceData"] = {
@@ -313,11 +346,20 @@ async def reschedule_to_tomorrow(
     def _dt_str(dt: datetime) -> str:
         return dt.strftime("%Y-%m-%dT%H:%M:%S")
 
+    import pytz as _pytz
+    try:
+        _tz_obj = _pytz.timezone(user_tz)
+    except Exception:
+        _tz_obj = _pytz.utc
+
+    def _dt_str_local(dt: datetime) -> str:
+        return dt.astimezone(_tz_obj).replace(tzinfo=None).strftime("%Y-%m-%dT%H:%M:%S")
+
     event_body = {
         "summary":     event_title,
         "description": description,
-        "start":       {"dateTime": _dt_str(start_time), "timeZone": user_tz},
-        "end":         {"dateTime": _dt_str(end_time),   "timeZone": user_tz},
+        "start":       {"dateTime": _dt_str_local(start_time), "timeZone": user_tz},
+        "end":         {"dateTime": _dt_str_local(end_time),   "timeZone": user_tz},
     }
 
     creds = _build_google_creds(tokens)

@@ -20,10 +20,31 @@ import aiohttp
 from fastapi import APIRouter, Request, Response, HTTPException, BackgroundTasks
 from slack_sdk.web.async_client import AsyncWebClient
 
+# ── In-process TTL caches ──────────────────────────────────────────────────────
+# These eliminate redundant Supabase + Slack API round-trips for data that
+# barely changes (org config, user display names, timezones, channel names).
+# Each entry: (timestamp_stored, value).  TTL = 5 minutes.
+_CACHE_TTL = 300  # seconds
+
+_org_cache:      dict[str, tuple[float, dict]]  = {}   # team_id   → org row
+_name_cache:     dict[str, tuple[float, str]]   = {}   # user_id   → display_name
+_tz_cache:       dict[str, tuple[float, str]]   = {}   # user_id   → tz string
+_channel_cache:  dict[str, tuple[float, str]]   = {}   # channel_id → channel_name
+
+
+def _cache_get(store: dict, key: str):
+    entry = store.get(key)
+    if entry and (time.monotonic() - entry[0]) < _CACHE_TTL:
+        return entry[1]
+    return None
+
+
+def _cache_set(store: dict, key: str, value) -> None:
+    store[key] = (time.monotonic(), value)
+
 from config import settings
 from security import make_calendar_token
 from services.extractor import extract_commitment, should_skip
-from services.calendar import _get_user_timezone
 from services.notifier import send_confirmation_dm
 from services.onboarder import (
     send_employee_intro_dm,
@@ -79,9 +100,9 @@ def _require_valid_signature(request: Request, body: bytes) -> None:
 
 async def _fetch_channel_context(channel_id: str, before_ts: str, bot_token: str, limit: int = 5) -> str:
     """
-    Fetch the last N human messages before this one.
-    Used to give the LLM context for short replies like 'ok', 'sure', 'on it'.
-    Skips bot messages and empty messages.
+    Fetch the last N human messages before this one, with sender display names.
+    The sender attribution ("Alice: ...") lets the LLM identify who is "me" in
+    requests like 'send me the report' without guessing.
     """
     if not channel_id or not bot_token:
         return ""
@@ -93,12 +114,20 @@ async def _fetch_channel_context(channel_id: str, before_ts: str, bot_token: str
             limit=limit,
             inclusive=False,
         )
-        lines = []
-        for msg in reversed(resp.get("messages", [])):
-            text = (msg.get("text") or "").strip()
-            if text and not msg.get("bot_id") and not msg.get("subtype"):
-                lines.append(f"- {text}")
-        return "\n".join(lines) if lines else ""
+        raw_msgs = [
+            msg for msg in reversed(resp.get("messages", []))
+            if (msg.get("text") or "").strip()
+            and not msg.get("bot_id")
+            and not msg.get("subtype")
+        ]
+        if not raw_msgs:
+            return ""
+        # Resolve sender names in parallel, then resolve @mentions in each text
+        user_ids = [msg.get("user", "") for msg in raw_msgs]
+        names = await asyncio.gather(*[_resolve_display_name(uid, bot_token) for uid in user_ids])
+        texts = await asyncio.gather(*[_resolve_mentions(msg.get("text", ""), bot_token) for msg in raw_msgs])
+        lines = [f"- {name}: {text}" for name, text in zip(names, texts)]
+        return "\n".join(lines)
     except Exception as exc:
         print(f"[pipeline] context fetch failed: {exc}")
         return ""
@@ -107,14 +136,39 @@ async def _fetch_channel_context(channel_id: str, before_ts: str, bot_token: str
 # ── Display name resolution ────────────────────────────────────────────────────
 
 async def _resolve_display_name(user_id: str, bot_token: str) -> str:
-    """Call Slack users.info to get the real display name. Falls back to user_id."""
+    """Return display name, using cache to avoid repeat users.info calls."""
+    cached = _cache_get(_name_cache, user_id)
+    if cached is not None:
+        return cached
     try:
         client = AsyncWebClient(token=bot_token)
         resp = await client.users_info(user=user_id)
         profile = resp["user"]["profile"]
-        return profile.get("display_name") or profile.get("real_name") or user_id
+        name = profile.get("display_name") or profile.get("real_name") or user_id
+        tz = resp["user"].get("tz", "UTC") or "UTC"
+        _cache_set(_name_cache, user_id, name)
+        _cache_set(_tz_cache, user_id, tz)   # store tz while we have it
+        return name
     except Exception:  # noqa: BLE001
         return user_id
+
+
+async def _resolve_user_tz(user_id: str, bot_token: str) -> str:
+    """Return user timezone, using cache to avoid repeat users.info calls."""
+    cached = _cache_get(_tz_cache, user_id)
+    if cached is not None:
+        return cached
+    try:
+        client = AsyncWebClient(token=bot_token)
+        resp = await client.users_info(user=user_id)
+        profile = resp["user"]["profile"]
+        name = profile.get("display_name") or profile.get("real_name") or user_id
+        tz = resp["user"].get("tz", "UTC") or "UTC"
+        _cache_set(_name_cache, user_id, name)
+        _cache_set(_tz_cache, user_id, tz)
+        return tz
+    except Exception:  # noqa: BLE001
+        return "UTC"
 
 
 async def _resolve_mentions(text: str, bot_token: str) -> str:
@@ -123,7 +177,7 @@ async def _resolve_mentions(text: str, bot_token: str) -> str:
     mention_ids = re.findall(r"<@(U[A-Z0-9]+)>", text)
     if not mention_ids:
         return text
-    unique_ids = list(dict.fromkeys(mention_ids))  # deduplicate, preserve order
+    unique_ids = list(dict.fromkeys(mention_ids))
     names = await asyncio.gather(*[_resolve_display_name(uid, bot_token) for uid in unique_ids])
     id_to_name = dict(zip(unique_ids, names))
     for uid, name in id_to_name.items():
@@ -131,13 +185,64 @@ async def _resolve_mentions(text: str, bot_token: str) -> str:
     return text
 
 
+async def _resolve_mentions_with_map(text: str, bot_token: str) -> tuple[str, dict[str, str]]:
+    """
+    Replace all <@UXXXXXXXX> Slack mentions with display names AND return
+    a mapping of {display_name: user_id} for assignee redirection.
+    """
+    import re
+    mention_ids = re.findall(r"<@(U[A-Z0-9]+)>", text)
+    if not mention_ids:
+        return text, {}
+    unique_ids = list(dict.fromkeys(mention_ids))
+    names = await asyncio.gather(*[_resolve_display_name(uid, bot_token) for uid in unique_ids])
+    id_to_name = dict(zip(unique_ids, names))
+    name_to_id = {name: uid for uid, name in id_to_name.items()}
+    for uid, name in id_to_name.items():
+        text = text.replace(f"<@{uid}>", f"@{name}")
+    return text, name_to_id
+
+
+async def _fetch_thread_context(channel_id: str, thread_ts: str, current_ts: str, bot_token: str, limit: int = 5) -> str:
+    """Fetch prior messages within a thread for LLM context, with sender attribution."""
+    if not channel_id or not bot_token or not thread_ts:
+        return ""
+    try:
+        client = AsyncWebClient(token=bot_token)
+        resp = await client.conversations_replies(
+            channel=channel_id,
+            ts=thread_ts,
+            limit=limit + 2,
+        )
+        raw_msgs = [
+            msg for msg in resp.get("messages", [])
+            if msg.get("ts") != current_ts
+            and (msg.get("text") or "").strip()
+            and not msg.get("bot_id")
+        ][-limit:]
+        if not raw_msgs:
+            return ""
+        user_ids = [msg.get("user", "") for msg in raw_msgs]
+        names = await asyncio.gather(*[_resolve_display_name(uid, bot_token) for uid in user_ids])
+        texts = await asyncio.gather(*[_resolve_mentions(msg.get("text", ""), bot_token) for msg in raw_msgs])
+        return "\n".join(f"- {name}: {text}" for name, text in zip(names, texts))
+    except Exception as exc:
+        print(f"[pipeline] thread context fetch failed: {exc}")
+        return ""
+
+
 # ── Channel name resolution ────────────────────────────────────────────────────
 
 async def _resolve_channel_name(channel_id: str, bot_token: str) -> str:
+    cached = _cache_get(_channel_cache, channel_id)
+    if cached is not None:
+        return cached
     try:
         client = AsyncWebClient(token=bot_token)
         resp = await client.conversations_info(channel=channel_id)
-        return resp["channel"].get("name", channel_id)
+        name = resp["channel"].get("name", channel_id)
+        _cache_set(_channel_cache, channel_id, name)
+        return name
     except Exception:  # noqa: BLE001
         return channel_id
 
@@ -150,6 +255,7 @@ async def _process_slack_message(
     channel_id: str,
     message_ts: str,
     text: str,
+    thread_ts: str = "",
 ) -> None:
     """
     Full async pipeline — runs in background after 200 OK is returned to Slack.
@@ -160,9 +266,9 @@ async def _process_slack_message(
     4. Extract commitment via LLM
     5. If valid → insert DB record → send confirmation DM
     """
-    print(f"[pipeline] START team={team_id} user={user_id} text={text[:60]!r}")
+    print(f"[pipeline] START team={team_id} user={user_id} thread={thread_ts!r} text={text[:60]!r}")
     try:
-        await _run_pipeline(team_id, user_id, channel_id, message_ts, text)
+        await _run_pipeline(team_id, user_id, channel_id, message_ts, text, thread_ts=thread_ts)
     except Exception as exc:
         import traceback
         print(f"[pipeline] UNCAUGHT ERROR: {exc}")
@@ -175,12 +281,17 @@ async def _run_pipeline(
     channel_id: str,
     message_ts: str,
     text: str,
+    thread_ts: str = "",
 ) -> None:
     with logfire.span("process_slack_message", team=team_id, user=user_id):
 
-        # ① Org lookup
+        # ① Org lookup (cached 5 min — same org row on every message)
         print(f"[pipeline] looking up org for team_id={team_id}")
-        org = await get_org_by_team_id(team_id)
+        org = _cache_get(_org_cache, team_id)
+        if org is None:
+            org = await get_org_by_team_id(team_id)
+            if org:
+                _cache_set(_org_cache, team_id, org)
         if not org:
             print(f"[pipeline] ORG NOT FOUND for team_id={team_id}")
             logfire.warn("Message from unregistered org", team_id=team_id)
@@ -202,11 +313,17 @@ async def _run_pipeline(
         user = await get_user(user_id, org_id)
         is_new_user = user is None
 
-        # User-limit check: only block NEW users when org is at capacity
-        if is_new_user and plan_cfg["user_limit"] is not None:
+        # User-limit check: only block NEW users when org is at capacity.
+        # paid_seats (from LS quantity) is the real limit — it reflects exactly
+        # how many seats the admin purchased. Falls back to plan_cfg["user_limit"]
+        # (the plan maximum) if the org was activated before per-seat billing.
+        paid_seats    = org.get("paid_seats")
+        plan_max      = plan_cfg["user_limit"]
+        effective_cap = paid_seats if paid_seats else plan_max
+        if is_new_user and effective_cap is not None:
             user_count = await get_org_user_count(org_id)
-            if user_count >= plan_cfg["user_limit"]:
-                print(f"[pipeline] PLAN LIMIT user_count={user_count} limit={plan_cfg['user_limit']}")
+            if user_count >= effective_cap:
+                print(f"[pipeline] SEAT LIMIT user_count={user_count} paid_seats={paid_seats} plan_max={plan_max}")
                 await _notify_plan_limit(org, bot_token, "user_limit", plan_cfg)
                 return
 
@@ -222,11 +339,13 @@ async def _run_pipeline(
                 return
         # ─────────────────────────────────────────────────────────────────────
 
-        # ② Resolve real name, channel name, and user timezone in parallel
+        # ② Resolve real name, channel name, and user timezone in parallel.
+        #    _resolve_display_name also populates the tz cache in one users.info
+        #    call, so _resolve_user_tz is a free cache hit on the same user.
         display_name, channel_name, user_tz = await asyncio.gather(
             _resolve_display_name(user_id, bot_token),
             _resolve_channel_name(channel_id, bot_token),
-            _get_user_timezone(user_id, bot_token),
+            _resolve_user_tz(user_id, bot_token),
         )
         print(f"[pipeline] resolved name={display_name!r}")
 
@@ -249,24 +368,29 @@ async def _run_pipeline(
                 )
             return
 
-        # ⑤ For short messages that aren't questions, fetch conversation context.
-        #    Covers any reply pattern ("ok", "sure", "sending now", "on it",
-        #    "absolutely", or anything the person uses to agree to a request).
-        #    We don't hardcode what an affirmative looks like — the LLM decides.
-        # ⑤ For short messages fetch prior context — the LLM decides if it's
-        #    an affirmative reply to a request or just casual chat.
+        # ⑤ Fetch conversation context for short messages.
+        #    Thread replies use thread history; channel messages use channel history.
         context = ""
         words = text.split()
         if len(words) <= 15:
-            context = await _fetch_channel_context(channel_id, message_ts, bot_token)
+            if thread_ts:
+                context = await _fetch_thread_context(channel_id, thread_ts, message_ts, bot_token)
+            if not context:
+                context = await _fetch_channel_context(channel_id, message_ts, bot_token)
             if context:
-                print(f"[pipeline] fetched context ({len(words)} words): {context[:80]!r}")
+                print(f"[pipeline] fetched context ({len(words)} words, thread={bool(thread_ts)}): {context[:80]!r}")
 
-        # Resolve <@UXXXXXXXX> mentions to real names before LLM sees the text
-        text_for_llm = await _resolve_mentions(text, bot_token)
+        # Resolve <@UXXXXXXXX> mentions to real names AND build name→id map
+        text_for_llm, mention_name_to_id = await _resolve_mentions_with_map(text, bot_token)
 
-        extraction = await extract_commitment(text_for_llm, sender_name=display_name, conversation_context=context, user_tz=user_tz)
-        print(f"[pipeline] extraction result: is_commitment={extraction.is_commitment} confidence={extraction.confidence_score:.2f}")
+        extraction = await extract_commitment(
+            text_for_llm,
+            sender_name=display_name,
+            conversation_context=context,
+            user_tz=user_tz,
+            is_thread_reply=bool(thread_ts),
+        )
+        print(f"[pipeline] extraction result: is_commitment={extraction.is_commitment} confidence={extraction.confidence_score:.2f} task_owner={extraction.task_owner}")
 
         if not extraction.is_commitment or extraction.confidence_score < threshold or not extraction.task_summary.strip():
             logfire.info(
@@ -309,10 +433,28 @@ async def _run_pipeline(
                 )
                 await update_last_reminded(user_id, org_id)
 
-        # ⑥ Insert commitment + send confirmation DM
+        # ⑥ Task ownership routing
+        #
+        # task_owner == "assignee" means the sender is ASKING someone else to do
+        # something (e.g. "Hey @Zenitsu, send me the report by Friday").
+        # We do NOT show a card immediately — that would be premature since the
+        # assignee hasn't committed yet. Instead we let the natural flow handle it:
+        # when the assignee replies ("okay", "sure", etc.), the LLM sees the prior
+        # request in context and creates the commitment at that point.
+        #
+        # Exception: meetings (task_owner == "assignee" + is_meeting) still go
+        # to the sender because they are the organiser; all @mentions become attendees.
+        if extraction.task_owner == "assignee" and not extraction.is_meeting:
+            print(f"[pipeline] task_owner=assignee and not a meeting — skipping card, waiting for assignee reply")
+            logfire.info("Skipped: asking-tone message, awaiting assignee reply", user=user_id)
+            return
+
+        notify_user_id = user_id
+
+        # ⑦ Insert commitment + send confirmation DM
         record = CommitmentRecord(
             **extraction.model_dump(),
-            user_id=user_id,
+            user_id=notify_user_id,
             channel_id=channel_id,
             message_ts=message_ts,
             org_id=org_id,
@@ -327,13 +469,15 @@ async def _run_pipeline(
                 print(f"[pipeline] commitment already acted on (confirmed/dismissed) — skipping DM")
                 logfire.info("Skipped DM: commitment already acted on", record_id=record_id)
                 return
-            print(f"[pipeline] sending ephemeral notification to user={user_id} in channel={channel_id}")
+            print(f"[pipeline] sending ephemeral notification to user={notify_user_id} in channel={channel_id} thread={thread_ts!r}")
             client = AsyncWebClient(token=bot_token)
             dm_result = await send_confirmation_dm(
-                user_id, extraction, record_id,
+                notify_user_id, extraction, record_id,
                 channel_id=channel_id,
                 slack_client=client,
                 calendar_available=plan_cfg["calendar_blocking"],
+                thread_ts=thread_ts,
+                user_tz=user_tz,
             )
             print(f"[pipeline] notification sent: {dm_result}")
             logfire.info("Commitment queued", record_id=record_id, user=display_name)
@@ -370,29 +514,38 @@ async def slack_events(request: Request, background_tasks: BackgroundTasks):
             channel_id = event.get("channel", "")
             message_ts = event.get("ts", "")
             text       = event.get("text", "")
+            # thread_ts is set only for replies inside a thread
+            thread_ts  = event.get("thread_ts", "")
+            # Skip the thread root message itself (thread_ts == ts means it's the parent)
+            if thread_ts == message_ts:
+                thread_ts = ""
             if user_id and text.strip() and team_id:
-                background_tasks.add_task(
-                    _process_slack_message,
-                    team_id=team_id, user_id=user_id,
-                    channel_id=channel_id, message_ts=message_ts,
-                    text=text[:3000],  # guard against extremely long messages
-                )
-
-        elif subtype == "message_changed":
-            # User edited a message — re-run pipeline on the updated text
-            # Deduplication: same message_ts means same record will be upserted
-            msg = event.get("message", {})
-            user_id    = msg.get("user", "")
-            channel_id = event.get("channel", "")
-            message_ts = msg.get("ts", "")
-            text       = msg.get("text", "")
-            if user_id and text.strip() and team_id:
-                print(f"[events] message_changed ts={message_ts} — re-running pipeline")
                 background_tasks.add_task(
                     _process_slack_message,
                     team_id=team_id, user_id=user_id,
                     channel_id=channel_id, message_ts=message_ts,
                     text=text[:3000],
+                    thread_ts=thread_ts,
+                )
+
+        elif subtype == "message_changed":
+            # User edited a message — re-run pipeline on the updated text
+            msg = event.get("message", {})
+            user_id    = msg.get("user", "")
+            channel_id = event.get("channel", "")
+            message_ts = msg.get("ts", "")
+            text       = msg.get("text", "")
+            thread_ts  = msg.get("thread_ts", "")
+            if thread_ts == message_ts:
+                thread_ts = ""
+            if user_id and text.strip() and team_id:
+                print(f"[events] message_changed ts={message_ts} thread={thread_ts!r} — re-running pipeline")
+                background_tasks.add_task(
+                    _process_slack_message,
+                    team_id=team_id, user_id=user_id,
+                    channel_id=channel_id, message_ts=message_ts,
+                    text=text[:3000],
+                    thread_ts=thread_ts,
                 )
 
     return Response(status_code=200)
@@ -452,7 +605,11 @@ async def slack_interact(request: Request):
         ))
         return Response(status_code=200)
 
-    # All other actions are fast — replace message immediately in this response.
+    # All other actions: fire DB task then replace the ephemeral via response_url.
+    # Using response_url is more reliable than returning a JSON body, especially
+    # for ephemeral messages on mobile where direct-response replacement can fail.
+    ack_text = ACTION_MAP[action_id]
+
     if action_id == "confirm_commitment_free":
         asyncio.create_task(_handle_confirm(record_id=record_id, user_id=user_id, team_id=team_id, channel_id=channel_id))
     elif action_id == "dismiss_commitment":
@@ -462,10 +619,14 @@ async def slack_interact(request: Request):
     elif action_id == "delay_commitment":
         asyncio.create_task(_handle_delay(record_id=record_id, user_id=user_id, team_id=team_id))
 
+    if response_url:
+        asyncio.create_task(_replace_ephemeral(response_url, ack_text))
+        return Response(status_code=200)
+
     return {
         "response_type": "ephemeral",
         "replace_original": True,
-        "text": ACTION_MAP[action_id],
+        "text": ack_text,
         "blocks": [],
     }
 
@@ -540,6 +701,19 @@ async def slack_commands(request: Request):
                 for c in commitments[:10]
             )
             lines_text = f"📋 *Your open commitments ({len(commitments)}):*\n{lines}"
+
+        # Show seat usage so admin knows when they're close to their limit
+        if plan_cfg["user_limit"] is not None or org.get("paid_seats"):
+            active_users = await get_org_user_count(org_id)
+            paid_seats   = org.get("paid_seats")
+            seat_cap     = paid_seats if paid_seats else plan_cfg["user_limit"]
+            if seat_cap:
+                remaining = seat_cap - active_users
+                if remaining <= 2:
+                    upgrade_url = f"{settings.app_base_url}/app"
+                    lines_text += f"\n\n⚠️ *Seats:* {active_users}/{seat_cap} used — <{upgrade_url}|add more seats>"
+                else:
+                    lines_text += f"\n\n👥 *Seats:* {active_users}/{seat_cap} active"
 
         if not plan_cfg["calendar_blocking"]:
             blocks_used = await count_calendar_blocks_this_month(user_id, org_id)
@@ -616,18 +790,30 @@ async def slack_commands(request: Request):
             }
 
         sandbox_note = (
-            f"_Your Sandbox plan includes 1 user and {current_cfg['monthly_commitment_limit']} commitments/month._\n"
+            f"_You're on the free plan: 1 user, {current_cfg['monthly_commitment_limit']} commitments/month, no calendar blocking._\n"
             if current_plan_key == "sandbox" else ""
         )
+        pro_cfg = PLAN_CONFIG["professional"]
+        ws_cfg  = PLAN_CONFIG["workspace"]
+        gr_cfg  = PLAN_CONFIG["growth"]
         lines = [
             f"*Your current plan: {current_cfg['display_name']}* ({current_cfg['price_display']})",
             sandbox_note,
-            "*Available upgrades:*",
-            f"• *Professional* — $9/user/mo · 1 user · Calendar blocking · Follow-ups · Weekly score",
-            f"• *Workspace* — $49/mo flat · Up to 20 users · All features · Admin dashboard ⭐ Most popular",
-            f"• *Growth* — $99/mo flat · Up to 100 users · All features · Priority email support",
+            "*Plans — per user / month  ·  🇮🇳 India pricing shown in ₹*",
+            (
+                f"• *Professional* — $9  ·  ₹299 per user"
+                f"  ·  1–5 users  ·  Calendar · Follow-ups · Weekly score"
+            ),
+            (
+                f"• *Workspace* — $7  ·  ₹249 per user"
+                f"  ·  5–20 users  ·  Everything + Admin dashboard  ⭐ Most popular"
+            ),
+            (
+                f"• *Growth* — $5  ·  ₹199 per user"
+                f"  ·  20–100 users  ·  Everything"
+            ),
             "",
-            f"<{dashboard_url}|View upgrade options →>",
+            f"<{dashboard_url}|View plans and upgrade →>",
         ]
         return {"response_type": "ephemeral", "text": "\n".join(lines)}
 
@@ -821,9 +1007,8 @@ async def _handle_confirm(record_id: str, user_id: str, team_id: str, channel_id
             return
 
         if record and getattr(record, "is_meeting", False) and record.deadline:
-            from services.calendar import _get_user_timezone
             from zoneinfo import ZoneInfo
-            user_tz_str = await _get_user_timezone(user_id, bot_token)
+            user_tz_str = await _resolve_user_tz(user_id, bot_token)
             user_tz = ZoneInfo(user_tz_str)
             if record.deadline.replace(tzinfo=None) < datetime.now(user_tz).replace(tzinfo=None):
                 return

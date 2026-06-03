@@ -23,19 +23,27 @@ def _get_slack_client() -> AsyncWebClient:
     return AsyncWebClient(token=settings.slack_bot_token)
 
 
-def _format_deadline(dt: Optional[datetime]) -> str:
+def _format_deadline(dt: Optional[datetime], user_tz: str = "UTC") -> str:
     """
     Cross-platform deadline formatter — avoids Linux-only %-d / %-I codes.
-    Returns e.g. "Friday, 23 May at 5:00 PM"
+    Converts the UTC datetime to the user's local timezone before formatting
+    so the displayed time matches what the user expects (e.g. 5:00 PM IST not 11:30 AM UTC).
+    Returns e.g. "Friday, 23 May 2026 at 5:00 PM"
     """
     if not dt:
         return ""
-    weekday  = dt.strftime("%A")
-    day      = str(dt.day)               # no leading zero
-    month    = dt.strftime("%b %Y")
-    hour     = str(int(dt.strftime("%I")))  # strip leading zero
-    minute   = dt.strftime("%M")
-    ampm     = dt.strftime("%p")
+    import pytz
+    try:
+        tz_obj = pytz.timezone(user_tz)
+    except Exception:
+        tz_obj = pytz.utc
+    local_dt = dt.astimezone(tz_obj)
+    weekday  = local_dt.strftime("%A")
+    day      = str(local_dt.day)
+    month    = local_dt.strftime("%b %Y")
+    hour     = str(int(local_dt.strftime("%I")))
+    minute   = local_dt.strftime("%M")
+    ampm     = local_dt.strftime("%p")
     return f"{weekday}, {day} {month} at {hour}:{minute} {ampm}"
 
 
@@ -44,6 +52,7 @@ def _build_confirmation_blocks(
     record_id: str,
     deadline_str: str,
     calendar_available: bool = True,
+    user_tz: str = "UTC",
 ) -> list[dict]:
     urgency_label = URGENCY_LABEL.get(extraction.urgency_classification, "")
     now_utc = datetime.now(timezone.utc)
@@ -116,6 +125,8 @@ async def send_confirmation_dm(
     channel_id: str = "",
     slack_client: Optional[AsyncWebClient] = None,
     calendar_available: bool = True,
+    thread_ts: str = "",
+    user_tz: str = "UTC",
 ) -> bool:
     """
     Send a one-tap confirmation to the user.
@@ -127,8 +138,8 @@ async def send_confirmation_dm(
     Falls back to a DM if channel_id is not available.
     """
     client = slack_client or _get_slack_client()
-    deadline_str = _format_deadline(extraction.deadline)
-    blocks = _build_confirmation_blocks(extraction, record_id, deadline_str, calendar_available=calendar_available)
+    deadline_str = _format_deadline(extraction.deadline, user_tz=user_tz)
+    blocks = _build_confirmation_blocks(extraction, record_id, deadline_str, calendar_available=calendar_available, user_tz=user_tz)
 
     fallback_text = f"Commitment detected: {extraction.task_summary}"
 
@@ -136,12 +147,15 @@ async def send_confirmation_dm(
     try:
         with logfire.span("send_confirmation_notification", user_id=user_id):
             if channel_id:
-                response = await client.chat_postEphemeral(
-                    channel=channel_id,
-                    user=user_id,
-                    text=fallback_text,
-                    blocks=blocks,
-                )
+                kwargs: dict = {
+                    "channel": channel_id,
+                    "user": user_id,
+                    "text": fallback_text,
+                    "blocks": blocks,
+                }
+                if thread_ts:
+                    kwargs["thread_ts"] = thread_ts
+                response = await client.chat_postEphemeral(**kwargs)
             else:
                 response = await client.chat_postMessage(
                     channel=user_id,

@@ -226,55 +226,55 @@ class TestShouldSkip:
         assert should_skip("!@#$%") is True
 
 
-# ── Deadline resolver unit tests ───────────────────────────────────────────────
+# ── Deadline parser unit tests ────────────────────────────────────────────────
+# The LLM now computes deadlines and returns ISO 8601 UTC strings.
+# _parse_iso_deadline handles parsing that output — these tests cover it.
 
 class TestResolveDeadline:
     def test_none_returns_none(self):
-        from services.extractor import _resolve_deadline
-        assert _resolve_deadline(None) is None
+        from services.extractor import _parse_iso_deadline
+        assert _parse_iso_deadline(None) is None
 
     def test_null_string_returns_none(self):
-        from services.extractor import _resolve_deadline
-        assert _resolve_deadline("null") is None
+        from services.extractor import _parse_iso_deadline
+        assert _parse_iso_deadline("null") is None
 
-    def test_eod_resolves_to_today_5pm(self):
-        from services.extractor import _resolve_deadline
-        result = _resolve_deadline("EOD")
-        assert result is not None
-        assert result.hour == 17
-
-    def test_tomorrow_resolves_to_tomorrow(self):
-        from services.extractor import _resolve_deadline
+    def test_iso_utc_z_suffix(self):
+        from services.extractor import _parse_iso_deadline
         from datetime import datetime, timezone
-        result = _resolve_deadline("tomorrow")
-        assert result is not None
-        tomorrow = (datetime.now(timezone.utc).date().day + 1)
-        # Just check it's in the future
-        assert result > datetime.now(timezone.utc)
+        result = _parse_iso_deadline("2026-06-05T11:30:00Z")
+        assert result == datetime(2026, 6, 5, 11, 30, tzinfo=timezone.utc)
 
-    def test_kal_tak_resolves(self):
-        from services.extractor import _resolve_deadline
-        result = _resolve_deadline("kal tak")
-        assert result is not None
+    def test_iso_utc_offset(self):
+        from services.extractor import _parse_iso_deadline
+        from datetime import datetime, timezone
+        result = _parse_iso_deadline("2026-06-05T11:30:00+00:00")
+        assert result == datetime(2026, 6, 5, 11, 30, tzinfo=timezone.utc)
 
-    def test_friday_resolves_to_next_friday(self):
-        from services.extractor import _resolve_deadline
-        result = _resolve_deadline("Friday")
+    def test_result_is_utc(self):
+        from services.extractor import _parse_iso_deadline
+        from datetime import timezone
+        result = _parse_iso_deadline("2026-06-05T11:30:00Z")
+        assert result.tzinfo == timezone.utc
+
+    def test_empty_string_returns_none(self):
+        from services.extractor import _parse_iso_deadline
+        assert _parse_iso_deadline("") is None
+
+    def test_ist_eod_iso(self):
+        # 17:00 IST = 11:30 UTC — LLM should output this, we just parse it
+        from services.extractor import _parse_iso_deadline
+        from datetime import datetime, timezone
+        result = _parse_iso_deadline("2026-06-04T11:30:00Z")
+        assert result is not None
+        assert result.hour == 11 and result.minute == 30
+
+    def test_friday_eod_ist_iso(self):
+        from services.extractor import _parse_iso_deadline
+        from datetime import datetime, timezone
+        result = _parse_iso_deadline("2026-06-05T11:30:00Z")
         assert result is not None
         assert result.weekday() == 4  # Friday
-
-    def test_aaj_resolves_to_today(self):
-        from services.extractor import _resolve_deadline
-        from datetime import datetime, timezone
-        result = _resolve_deadline("aaj")
-        assert result is not None
-        assert result.date() == datetime.now(timezone.utc).date()
-
-    def test_end_of_week_resolves_to_friday(self):
-        from services.extractor import _resolve_deadline
-        result = _resolve_deadline("end of week")
-        assert result is not None
-        assert result.weekday() == 4
 
 
 # ── Parametrised few-shot examples ────────────────────────────────────────────
