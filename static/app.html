@@ -184,7 +184,7 @@ body{font-family:'Inter',system-ui,sans-serif;background:#f8faff;color:#0f172a;-
     <div class="modal-features" id="modal-features"></div>
     <div class="modal-price" id="modal-price">$49 / month</div>
     <div class="modal-price-note">Billed monthly. Cancel any time. Secured by Lemon Squeezy — we never see your card details.</div>
-    <button class="modal-submit" id="modal-submit" onclick="doRazorpayCheckout()" style="width:100%;margin-top:4px;padding:14px 20px;font-size:.95rem">
+    <button class="modal-submit" id="modal-submit" onclick="doLemonSqueezyCheckout()" style="width:100%;margin-top:4px;padding:14px 20px;font-size:.95rem">
       Pay with Lemon Squeezy →
     </button>
     <div class="modal-success" id="modal-success" style="text-align:center;margin-top:10px">✓ Payment confirmed! Refreshing your dashboard…</div>
@@ -522,7 +522,7 @@ const PLAN_FEATURES_MAP = {
   growth:       ['Up to 100 users · flat rate','Calendar blocking for all','Accountability follow-ups','Weekly integrity score','Weekly team digest','Admin dashboard','Priority email support'],
   enterprise:   ['100+ users','Everything in Growth','Custom contract','Invoice billing','Dedicated onboarding','Dedicated support'],
 };
-const PLAN_PRICES = { professional:'$9 / user / month', workspace:'$49 / month', growth:'$99 / month', enterprise:'Custom pricing' };
+const PLAN_PRICES = { professional:'$9 / user / month  ·  ₹299 in India', workspace:'$7 / user / month  ·  ₹249 in India', growth:'$5 / user / month  ·  ₹199 in India', enterprise:'Custom pricing' };
 
 let _upgradePlanKey = null;
 
@@ -551,93 +551,42 @@ document.getElementById('upgrade-modal').addEventListener('click', e => {
   if(e.target === e.currentTarget) closeUpgradeModal();
 });
 
-async function doRazorpayCheckout(){
+async function doLemonSqueezyCheckout(){
   if(!_upgradePlanKey) return;
-  const btn = document.getElementById('modal-submit');
+  const btn   = document.getElementById('modal-submit');
   const errEl = document.getElementById('modal-error');
-  btn.disabled=true; btn.textContent='Preparing checkout…';
+  btn.disabled=true; btn.textContent='Opening checkout…';
   errEl.style.display='none';
 
   const token = localStorage.getItem('cc_token');
 
-  // Step 1: create order on backend
-  let data;
   try{
-    const res = await fetch('/api/billing/create-order', {
-      method:'POST',
-      headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},
-      body: JSON.stringify({plan: _upgradePlanKey}),
+    const meRes  = await fetch('/api/me', {headers:{'Authorization':'Bearer '+token}});
+    const meData = await meRes.json();
+    const orgId  = meData?.org?.id || '';
+    const email  = meData?.user?.email || '';
+
+    const params = new URLSearchParams({plan: _upgradePlanKey, org_id: orgId, email});
+    const res    = await fetch('/api/billing/checkout-url?' + params.toString(), {
+      headers:{'Authorization':'Bearer '+token},
     });
-    data = await res.json();
+    const data = await res.json();
+
     if(!res.ok){
-      errEl.textContent = data.error || 'Could not start checkout. Please try again.';
+      errEl.textContent = data.detail || data.error || 'Could not start checkout. Please try again.';
       errEl.style.display='block';
       btn.disabled=false; btn.textContent='Pay with Lemon Squeezy →';
       return;
     }
+
+    window.open(data.url, '_blank');
+    btn.disabled=false; btn.textContent='Pay with Lemon Squeezy →';
+    const successEl = document.getElementById('modal-success');
+    successEl.textContent = '✓ Checkout opened in a new tab. Your plan activates automatically once payment is complete.';
+    successEl.style.display='block';
+
   }catch{
     errEl.textContent='Network error. Please check your connection and try again.';
-    errEl.style.display='block';
-    btn.disabled=false; btn.textContent='Pay with Lemon Squeezy →';
-    return;
-  }
-
-  // Step 2: open Razorpay checkout modal with order_id
-  const options = {
-    key:         data.key_id,
-    order_id:    data.order_id,
-    amount:      data.amount,
-    currency:    data.currency,
-    name:        'Commitment Crawler',
-    description: data.plan_display + ' — ' + data.price_display,
-    image:       '/static/n_logo.png',
-    prefill:     { email: data.email, name: data.name },
-    theme:       { color: '#6366f1' },
-    modal:       { confirm_close: true },
-
-    // Step 3: on success, verify signature on backend then activate plan
-    handler: async function(response){
-      btn.disabled=true; btn.textContent='Activating plan…';
-      try{
-        const vRes = await fetch('/api/billing/verify-payment', {
-          method:'POST',
-          headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},
-          body: JSON.stringify({
-            razorpay_payment_id: response.razorpay_payment_id,
-            razorpay_order_id:   response.razorpay_order_id,
-            razorpay_signature:  response.razorpay_signature,
-            plan: _upgradePlanKey,
-          }),
-        });
-        const vData = await vRes.json();
-        if(vRes.ok && vData.ok){
-          document.getElementById('modal-success').style.display='block';
-          btn.style.display='none';
-          setTimeout(() => { closeUpgradeModal(); loadDashboard(); }, 2000);
-        } else {
-          errEl.textContent = vData.error || 'Payment verification failed. Contact support.';
-          errEl.style.display='block';
-          btn.disabled=false; btn.textContent='Try again →';
-        }
-      }catch{
-        errEl.textContent='Verification request failed. Contact support@commitmentcrawler.com.';
-        errEl.style.display='block';
-        btn.disabled=false; btn.textContent='Try again →';
-      }
-    },
-  };
-
-  try{
-    const rzp = new Razorpay(options);
-    rzp.on('payment.failed', function(resp){
-      errEl.textContent = 'Payment failed: ' + (resp.error?.description || 'unknown error. Please try a different card.');
-      errEl.style.display='block';
-      btn.disabled=false; btn.textContent='Try again →';
-    });
-    rzp.open();
-    btn.disabled=false; btn.textContent='Pay with Lemon Squeezy →';
-  }catch(e){
-    errEl.textContent='Could not open payment window. Disable ad-blockers and try again.';
     errEl.style.display='block';
     btn.disabled=false; btn.textContent='Pay with Lemon Squeezy →';
   }
