@@ -336,9 +336,18 @@ async function doForgot(){
   const email=(document.getElementById('fp-email').value||'').trim().toLowerCase();
   if(!EMAIL_RE.test(email)){showMsg('Please enter a valid email.');shakeInput('fp-email');return;}
   try{
-    await fetch('/api/auth/forgot-password',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email})});
+    const res  = await fetch('/api/auth/forgot-password',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email})});
+    const data = await res.json();
+    if(!res.ok && data.not_found){
+      showMsg('No account found for that email. <a href="/auth?mode=signup" style="color:#6366f1;font-weight:600">Create an account →</a>');
+      return;
+    }
+    if(!res.ok){
+      showMsg(data.message || 'Something went wrong. Please try again.');
+      return;
+    }
   }catch{}
-  showMsg('Got it — we\'ll email you at that address within a few hours to reset your password.','success');
+  showMsg('Reset link sent — check your inbox (and spam folder).','success');
 }
 
 // Enter key support

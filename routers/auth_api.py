@@ -343,17 +343,23 @@ async def forgot_password(request: Request):
     if not _EMAIL_RE.match(email):
         return JSONResponse({"error": "Please enter a valid email address."}, status_code=400)
 
-    # Only send if the account exists — but always return the same response
     user = await get_app_user_by_email(email)
-    if user:
-        token = await create_password_reset_token(email)
-        if token:
-            reset_url = f"{settings.app_base_url}/reset-password?token={token}"
-            await send_password_reset_email(to=email, reset_url=reset_url)
+    if not user:
+        # Tell them to sign up — no account exists for this email
+        return JSONResponse({
+            "ok": False,
+            "not_found": True,
+            "message": "No account found for that email. Please create an account first.",
+        }, status_code=404)
+
+    token = await create_password_reset_token(email)
+    if token:
+        reset_url = f"{settings.app_base_url}/reset-password?token={token}"
+        await send_password_reset_email(to=email, reset_url=reset_url)
 
     return JSONResponse({
         "ok": True,
-        "message": "If that email is registered, you'll receive a reset link shortly.",
+        "message": "Reset link sent — check your inbox (and spam folder).",
     })
 
 
