@@ -446,21 +446,40 @@ async def _run_pipeline(
 
         # ⑥ Task ownership routing
         #
-        # task_owner == "assignee" means the sender is ASKING someone else to do
-        # something (e.g. "Hey @Zenitsu, send me the report by Friday").
-        # We do NOT show a card immediately — that would be premature since the
-        # assignee hasn't committed yet. Instead we let the natural flow handle it:
-        # when the assignee replies ("okay", "sure", etc.), the LLM sees the prior
-        # request in context and creates the commitment at that point.
+        # task_owner == "assignee" means the sender assigned a task to a @mentioned
+        # person (e.g. "@Zenitsu send me the report by Saturday EOD").
+        # We redirect the notification to the assignee so they see the card and can
+        # block their own calendar — not the requester.
         #
-        # Exception: meetings (task_owner == "assignee" + is_meeting) still go
-        # to the sender because they are the organiser; all @mentions become attendees.
-        if extraction.task_owner == "assignee" and not extraction.is_meeting:
-            print(f"[pipeline] task_owner=assignee and not a meeting — skipping card, waiting for assignee reply")
-            logfire.info("Skipped: asking-tone message, awaiting assignee reply", user=user_id)
-            return
-
+        # Pure questions with NO deadline (e.g. "Hey @Zenitsu, when can you send
+        # the report?") are skipped — there's nothing concrete to track yet.
+        #
+        # Meetings always go to the sender (they are the organiser).
         notify_user_id = user_id
+
+        if extraction.task_owner == "assignee" and not extraction.is_meeting:
+            if not extraction.deadline and extraction.urgency_classification.value == "low":
+                # Pure open-ended question — no deadline, no urgency. Skip and wait
+                # for the assignee to reply with an affirmative.
+                print(f"[pipeline] task_owner=assignee, no deadline/urgency — skipping, waiting for reply")
+                logfire.info("Skipped: open-ended question, no deadline", user=user_id)
+                return
+
+            # Has a deadline or urgency — redirect notification to the assignee
+            clean_name = (extraction.recipient_identity or "").lstrip("@").strip()
+            assignee_id = (
+                mention_name_to_id.get(clean_name) or
+                mention_name_to_id.get(f"@{clean_name}")
+            )
+            if assignee_id:
+                notify_user_id = assignee_id
+                print(f"[pipeline] task_owner=assignee → redirecting card to {clean_name} ({assignee_id})")
+                # Ensure assignee has a user record
+                if not await get_user(assignee_id, org_id):
+                    assignee_name = await _resolve_display_name(assignee_id, bot_token)
+                    await upsert_user(slack_user_id=assignee_id, org_id=org_id, display_name=assignee_name)
+            else:
+                print(f"[pipeline] task_owner=assignee but could not resolve assignee '{clean_name}' — skipping")
 
         # ⑦ Insert commitment + send confirmation DM
         record = CommitmentRecord(
