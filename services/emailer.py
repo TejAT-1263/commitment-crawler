@@ -262,7 +262,7 @@ async def send_plan_expiry_email(
         _p("Your workspace has been moved to the <strong>Sandbox plan</strong> "
            "(1 user · 10 commitments/month · no calendar blocking).") +
         _p("To restore full access for your team, renew your plan:") +
-        _btn(renew_url, "Renew Plan →") +
+        _btn(renew_url, "Renew Plan") +
         _divider() +
         _p("All your existing commitment data is safe — nothing has been deleted. "
            "Renewing restores access immediately.")
