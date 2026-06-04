@@ -143,10 +143,18 @@ async def send_confirmation_dm(
 
     fallback_text = f"Commitment detected: {extraction.task_summary}"
 
-    print(f"[notifier] sending to user={user_id} channel={channel_id or 'DM'} task={extraction.task_summary!r}")
+    # DM channels (D...) and group DMs / MPIMs (G... without a channel invite)
+    # don't support chat_postEphemeral — must use chat_postMessage instead.
+    is_dm = channel_id.startswith("D") if channel_id else False
+    is_mpim = channel_id.startswith("G") if channel_id else False
+
+    print(f"[notifier] sending to user={user_id} channel={channel_id or 'DM'} "
+          f"is_dm={is_dm} is_mpim={is_mpim} task={extraction.task_summary!r}")
     try:
         with logfire.span("send_confirmation_notification", user_id=user_id):
-            if channel_id:
+            if channel_id and not is_dm:
+                # Channel or MPIM group DM — use ephemeral (only sender sees it)
+                # For MPIMs chat_postEphemeral also works to keep it private
                 kwargs: dict = {
                     "channel": channel_id,
                     "user": user_id,
@@ -156,7 +164,19 @@ async def send_confirmation_dm(
                 if thread_ts:
                     kwargs["thread_ts"] = thread_ts
                 response = await client.chat_postEphemeral(**kwargs)
+            elif channel_id and is_dm:
+                # 1:1 DM — post directly in the DM conversation
+                # No ephemeral needed since only the two people are in the DM
+                kwargs2: dict = {
+                    "channel": channel_id,
+                    "text": fallback_text,
+                    "blocks": blocks,
+                }
+                if thread_ts:
+                    kwargs2["thread_ts"] = thread_ts
+                response = await client.chat_postMessage(**kwargs2)
             else:
+                # No channel — fall back to user's personal DM with the bot
                 response = await client.chat_postMessage(
                     channel=user_id,
                     text=fallback_text,
