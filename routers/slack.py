@@ -298,7 +298,7 @@ async def _run_pipeline(
         bot_token = org["bot_token"]
         org_id = org["id"]
         threshold = org.get("confidence_threshold", 0.72)
-        print(f"[pipeline] org found org_id={org_id} threshold={threshold}")
+        print(f"[pipeline] org found org_id={org_id} threshold={threshold} force={force}")
 
         # ── Dedup: skip if we've already processed this exact message ─────────
         # Slack fires message_changed events for link unfurls, reactions, etc.
@@ -316,11 +316,11 @@ async def _run_pipeline(
         # cancelled or lapsed subscription is automatically treated as sandbox.
         plan_key = get_effective_plan(org)
         plan_cfg = PLAN_CONFIG.get(plan_key, PLAN_CONFIG["sandbox"])
+        print(f"[pipeline] plan={plan_key}")
 
-        # Check existing user BEFORE limit enforcement — existing users are
-        # always allowed through; the limit only blocks new users from joining.
         user = await get_user(user_id, org_id)
         is_new_user = user is None
+        print(f"[pipeline] user lookup done is_new={is_new_user}")
 
         # User-limit check: only block NEW users when org is at capacity.
         # paid_seats (from LS quantity) is the real limit — it reflects exactly
@@ -349,14 +349,13 @@ async def _run_pipeline(
         # ─────────────────────────────────────────────────────────────────────
 
         # ② Resolve real name, channel name, and user timezone in parallel.
-        #    _resolve_display_name also populates the tz cache in one users.info
-        #    call, so _resolve_user_tz is a free cache hit on the same user.
+        print(f"[pipeline] resolving name/channel/tz for user={user_id} channel={channel_id}")
         display_name, channel_name, user_tz = await asyncio.gather(
             _resolve_display_name(user_id, bot_token),
             _resolve_channel_name(channel_id, bot_token),
             _resolve_user_tz(user_id, bot_token),
         )
-        print(f"[pipeline] resolved name={display_name!r}")
+        print(f"[pipeline] resolved name={display_name!r} tz={user_tz}")
 
         # ③ Create user record if first time
         if is_new_user:
