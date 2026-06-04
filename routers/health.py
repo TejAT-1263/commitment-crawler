@@ -43,23 +43,19 @@ async def pipeline_test(msg: str, tz: str = "Asia/Kolkata"):
 
 
 @router.get("/health/email-preview", summary="Preview email templates in browser")
-async def email_preview(type: str = "reset_password"):
+async def email_preview(t: str = "reset_password"):
     """
     Render any email template as HTML in the browser — no email sent.
-    ?type=reset_password | welcome | upgrade | waitlist | integrity | expiry
+    ?t=reset_password | welcome | upgrade | waitlist | integrity | expiry
     """
     from fastapi.responses import HTMLResponse
-    from services.emailer import (
-        _wrap, _h1, _p, _btn, _divider,
-        send_password_reset_email, send_welcome_email,
-        send_plan_upgrade_email, send_waitlist_confirmation,
-        send_integrity_digest_email, send_plan_expiry_email,
-    )
+    from services.emailer import _wrap, _h1, _p, _btn, _divider
     from config import settings
 
-    base = settings.app_base_url
+    base  = settings.app_base_url
+    etype = t.lower().strip()
 
-    if type == "reset_password":
+    if etype == "reset_password":
         body = (
             _h1("Reset your password") +
             _p("We received a request to reset the password for your Commitment Crawler account.") +
@@ -70,7 +66,7 @@ async def email_preview(type: str = "reset_password"):
         )
         html = _wrap(body, "Reset your password — link expires in 1 hour")
 
-    elif type == "welcome":
+    elif etype == "welcome":
         body = (
             _h1("Welcome, Tej 👋") +
             _p("Your Commitment Crawler account is ready. You can now install the Slack bot for your team, connect your Google Calendar, and start tracking commitments automatically.") +
@@ -81,7 +77,7 @@ async def email_preview(type: str = "reset_password"):
         )
         html = _wrap(body, "Your account is ready — install the Slack bot to get started")
 
-    elif type == "upgrade":
+    elif etype == "upgrade":
         body = (
             _h1("You're on Workspace 🎉") +
             _p("Your workspace <strong>Acme Corp</strong> has been upgraded to the <strong>Workspace</strong> plan.") +
@@ -92,7 +88,7 @@ async def email_preview(type: str = "reset_password"):
         )
         html = _wrap(body, "Your upgrade to Workspace is confirmed")
 
-    elif type == "waitlist":
+    elif etype == "waitlist":
         body = (
             _h1("You're on the list ✅") +
             _p("Thanks for signing up! You're now on the Commitment Crawler early access list.") +
@@ -102,7 +98,7 @@ async def email_preview(type: str = "reset_password"):
         )
         html = _wrap(body, "You're in — we'll reach out when your spot is ready")
 
-    elif type == "integrity":
+    elif etype == "integrity":
         from services.emailer import _wrap, _h1, _p, _divider
         items_html = "".join(
             f'<li style="margin-bottom:8px;color:#475569;font-size:.9rem">{item}</li>'
@@ -119,7 +115,7 @@ async def email_preview(type: str = "reset_password"):
         )
         html = _wrap(body, "83% follow-through this week — 5/6 commitments completed")
 
-    elif type == "expiry":
+    elif etype == "expiry":
         body = (
             _h1("Your plan has expired") +
             _p("Your Commitment Crawler plan for <strong>Acme Corp</strong> has expired.") +
@@ -132,7 +128,7 @@ async def email_preview(type: str = "reset_password"):
         html = _wrap(body, "Your plan expired — renew to restore full access")
 
     else:
-        return {"error": f"Unknown type '{type}'. Use: reset_password, welcome, upgrade, waitlist, integrity, expiry"}
+        return {"error": f"Unknown type '{etype}'. Use: reset_password, welcome, upgrade, waitlist, integrity, expiry"}
 
     return HTMLResponse(content=html)
 
