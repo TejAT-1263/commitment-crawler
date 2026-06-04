@@ -356,14 +356,38 @@ async def reschedule_to_tomorrow(
     entity_id: str = "",
     bot_token: str = "",
 ) -> Optional[str]:
-    """Pushes a delayed commitment to next morning at 9 AM."""
+    """
+    Pushes a commitment to the same time tomorrow in the user's local timezone.
+    If the record has a deadline, reuses that time. Otherwise defaults to 9 AM local.
+    """
     tokens = await get_google_tokens(user_id)
     if not tokens:
         return None
 
-    user_tz = await _get_user_timezone(user_id, bot_token) if bot_token else "UTC"
-    now = datetime.now(timezone.utc)
-    start_time = (now + timedelta(days=1)).replace(hour=9, minute=0, second=0, microsecond=0)
+    import pytz as _pytz
+    user_tz    = await _get_user_timezone(user_id, bot_token) if bot_token else "UTC"
+    try:
+        tz_obj = _pytz.timezone(user_tz)
+    except Exception:
+        tz_obj = _pytz.utc
+
+    now_local = datetime.now(timezone.utc).astimezone(tz_obj)
+
+    if record.deadline:
+        # Same time as the original deadline, just one day later in local tz
+        original_local = record.deadline.astimezone(tz_obj)
+        start_local    = (now_local + timedelta(days=1)).replace(
+            hour=original_local.hour,
+            minute=original_local.minute,
+            second=0, microsecond=0,
+        )
+    else:
+        # No deadline — default to 9 AM local tomorrow
+        start_local = (now_local + timedelta(days=1)).replace(
+            hour=9, minute=0, second=0, microsecond=0,
+        )
+
+    start_time = start_local.astimezone(timezone.utc)
     duration   = _estimate_duration_minutes(record.urgency_classification)
     end_time   = start_time + timedelta(minutes=duration)
 
