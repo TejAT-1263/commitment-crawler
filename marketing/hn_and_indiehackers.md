@@ -5,14 +5,14 @@
 ## HACKER NEWS — Show HN
 
 **Title:**
-> Show HN: Commitment Crawler – AI that passively catches Slack commitments and holds people accountable
+> Show HN: Commitment Crawler – AI productivity bot that surfaces Slack action items and helps teams follow through
 
 **Body (keep under 300 words — HN penalizes walls of text):**
 
 I built this after noticing that our team made 20–35 commitment-style messages per day in Slack ("I'll send by EOD", "let me handle it", "will get back Monday") and less than 40% had natural follow-up.
 
 **How it works:**
-Slack bot sits silently in channels. Each message runs through Groq's Llama 3.3 70b to detect if the sender "owns an outcome" (broader than just explicit promises — handles delegations, affirmatives, implicit commitments). If confidence ≥ 75%: private ephemeral popup to the author only. One tap → Google Calendar focus block. Deadline passes without completion → accountability DM. Every Sunday → private integrity score.
+Slack bot works in channels it's explicitly invited to. Each message runs through Groq's Llama 3.3 70b to detect if the sender "owns an outcome" (broader than just explicit promises — handles delegations, affirmatives, implicit commitments). If confidence ≥ 75%: private ephemeral popup to the author only. One tap → Google Calendar focus block. Deadline passes without completion → follow-up reminder. Every Sunday → private follow-through score.
 
 **Technical decisions I'd discuss:**
 - The LLM prompt went through 3 rewrites. Key insight: framing around "does the sender own this outcome?" instead of "is this a commitment?" is what made delegation detection work.
@@ -68,8 +68,8 @@ So I built Commitment Crawler.
 
 ### What it does
 
-1. Slack bot lives silently in channels (only where invited)
-2. LLM reads each message and scores: "does the sender own an outcome here?"
+1. Slack bot works in channels it's been explicitly invited to
+2. LLM scores each message: "does the sender own an outcome here?"
 3. If yes (≥75% confidence): private ephemeral message to the author only
 4. One tap → Google Calendar focus block created
 5. Deadline passes → accountability DM ("Did you complete this?")

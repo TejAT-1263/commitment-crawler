@@ -45,9 +45,9 @@
 **Tweet 5:**
 > So we built Commitment Crawler.
 >
-> An AI bot that lives silently in your Slack channels.
+> An AI productivity bot that works alongside your Slack channels.
 >
-> It reads every message and asks: "Does this person own an outcome?"
+> It identifies action items and asks: "Does this person own an outcome?"
 >
 > If yes (with ≥75% confidence): sends them a private popup. Only they see it.
 

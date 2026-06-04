@@ -1,10 +1,10 @@
 # Commitment Crawler
 
-> AI accountability layer for Slack teams. Catches every commitment, promise, and action item before it disappears.
+> AI productivity tool for Slack teams. Surfaces action items your team commits to and helps everyone follow through — automatically.
 
 ## What it does
 
-Commitment Crawler is a Slack bot that automatically detects commitments ("I'll handle it", "I'll send that over by Friday") in your team's Slack conversations, logs them, and sends follow-up reminders so nothing falls through the cracks.
+Commitment Crawler is a B2B SaaS Slack bot that identifies action items from team conversations in the channels it's invited to, logs confirmed tasks, and sends private follow-up reminders to help people follow through. No message content is stored — only confirmed action items.
 
 ## Key pages
 

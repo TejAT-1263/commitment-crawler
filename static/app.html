@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet"/>
-<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+<script src="https://cdn.paddle.com/paddle/v2/paddle.js"></script>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 html{scroll-behavior:smooth;overflow-x:hidden}
@@ -183,9 +183,9 @@ body{font-family:'Inter',system-ui,sans-serif;background:#f8faff;color:#0f172a;-
     <div class="modal-sub" id="modal-sub">Everything your team needs, billed monthly. Cancel any time.</div>
     <div class="modal-features" id="modal-features"></div>
     <div class="modal-price" id="modal-price">$49 / month</div>
-    <div class="modal-price-note">Billed monthly. Cancel any time. Secured by Lemon Squeezy — we never see your card details.</div>
-    <button class="modal-submit" id="modal-submit" onclick="doLemonSqueezyCheckout()" style="width:100%;margin-top:4px;padding:14px 20px;font-size:.95rem">
-      Pay with Lemon Squeezy →
+    <div class="modal-price-note">Billed monthly. Cancel any time. Secured by Paddle — we never see your card details.</div>
+    <button class="modal-submit" id="modal-submit" onclick="doPaddleCheckout()" style="width:100%;margin-top:4px;padding:14px 20px;font-size:.95rem">
+      Pay securely →
     </button>
     <div class="modal-success" id="modal-success" style="text-align:center;margin-top:10px">✓ Payment confirmed! Refreshing your dashboard…</div>
     <div id="modal-error" style="font-size:.82rem;color:#ef4444;margin-top:8px;display:none"></div>
@@ -286,7 +286,7 @@ body{font-family:'Inter',system-ui,sans-serif;background:#f8faff;color:#0f172a;-
           </svg>
         </div>
         <div class="connect-title" id="sc-title">Connect your Slack workspace</div>
-        <div class="connect-sub" id="sc-sub">Add the bot to your Slack in 30 seconds. It starts catching commitments immediately — no training, no onboarding for your team.</div>
+        <div class="connect-sub" id="sc-sub">Add the bot to your Slack in 30 seconds. It starts surfacing action items immediately — no training, no onboarding for your team.</div>
         <div id="sc-action"></div>
       </div>
 
@@ -441,13 +441,13 @@ function renderSlackCard(org, user){
   if(org && org.slack_team_id){
     card.className='connect-card connected';
     title.textContent = org.slack_team_name || 'Slack connected';
-    sub.textContent = 'Your workspace is active. Invite the bot to any channel you want monitored.';
+    sub.textContent = 'Your workspace is active. Invite the bot to any channel you want active.';
     action.innerHTML = `<div class="connected-badge"><span class="connected-dot"></span>Connected</div>
       <p style="margin-top:12px;font-size:.8rem;color:var(--text-3)">In Slack, type <code style="background:rgba(255,255,255,.06);padding:1px 5px;border-radius:3px;color:#818cf8">/invite @CommitmentCrawler</code> in any channel.</p>`;
   } else {
     card.className='connect-card disconnected';
     title.textContent = 'Connect your Slack workspace';
-    sub.textContent = 'Add the bot to your Slack in 30 seconds. It starts catching commitments immediately.';
+    sub.textContent = 'Add the bot to your Slack in 30 seconds. It starts surfacing action items immediately.';
     const SCOPE='app_mentions:read,channels:history,channels:read,chat:write,groups:history,groups:read,im:history,im:read,im:write,mpim:history,mpim:read,mpim:write,users:read,users:read.email,commands';
     const origin = window.location.origin;
     const slackUrl = `https://slack.com/oauth/v2/authorize?client_id=11147026449858.11140665275235&scope=${SCOPE}&redirect_uri=${encodeURIComponent(origin+'/oauth/callback')}&state=${encodeURIComponent(user.id)}`;
@@ -537,7 +537,7 @@ function showUpgradeModal(planKey, planName){
   document.getElementById('modal-success').style.display='none';
   document.getElementById('modal-error').style.display='none';
   const btn = document.getElementById('modal-submit');
-  btn.disabled=false; btn.textContent='Pay with Lemon Squeezy →';
+  btn.disabled=false; btn.textContent='Pay securely →';
   modal.classList.add('open');
   document.body.style.overflow='hidden';
 }
@@ -551,22 +551,20 @@ document.getElementById('upgrade-modal').addEventListener('click', e => {
   if(e.target === e.currentTarget) closeUpgradeModal();
 });
 
-async function doLemonSqueezyCheckout(){
+let _paddleInitialized = false;
+
+async function doPaddleCheckout(){
   if(!_upgradePlanKey) return;
   const btn   = document.getElementById('modal-submit');
   const errEl = document.getElementById('modal-error');
-  btn.disabled=true; btn.textContent='Opening checkout…';
+  btn.disabled=true; btn.textContent='Loading checkout…';
   errEl.style.display='none';
 
   const token = localStorage.getItem('cc_token');
 
   try{
-    const meRes  = await fetch('/api/me', {headers:{'Authorization':'Bearer '+token}});
-    const meData = await meRes.json();
-    const orgId  = meData?.org?.id || '';
-    const email  = meData?.user?.email || '';
-
-    const params = new URLSearchParams({plan: _upgradePlanKey, org_id: orgId, email});
+    // Fetch price_id + client_token + org context from backend
+    const params = new URLSearchParams({plan: _upgradePlanKey});
     const res    = await fetch('/api/billing/checkout-url?' + params.toString(), {
       headers:{'Authorization':'Bearer '+token},
     });
@@ -575,20 +573,49 @@ async function doLemonSqueezyCheckout(){
     if(!res.ok){
       errEl.textContent = data.detail || data.error || 'Could not start checkout. Please try again.';
       errEl.style.display='block';
-      btn.disabled=false; btn.textContent='Pay with Lemon Squeezy →';
+      btn.disabled=false; btn.textContent='Pay securely →';
       return;
     }
 
-    window.open(data.url, '_blank');
-    btn.disabled=false; btn.textContent='Pay with Lemon Squeezy →';
-    const successEl = document.getElementById('modal-success');
-    successEl.textContent = '✓ Checkout opened in a new tab. Your plan activates automatically once payment is complete.';
-    successEl.style.display='block';
+    const { price_id, client_token, environment, org_id, email } = data;
 
-  }catch{
+    // Initialise Paddle.js once (idempotent)
+    if(!_paddleInitialized){
+      Paddle.Environment.set(environment === 'production' ? 'production' : 'sandbox');
+      Paddle.Initialize({ token: client_token });
+      _paddleInitialized = true;
+    }
+
+    // Open Paddle overlay checkout
+    Paddle.Checkout.open({
+      items: [{ priceId: price_id, quantity: 1 }],
+      customData: { org_id: org_id, plan_key: _upgradePlanKey },
+      customer:   { email: email || undefined },
+      settings: {
+        displayMode: 'overlay',
+        theme: 'light',
+        locale: 'en',
+      },
+      successCallback: () => {
+        const successEl = document.getElementById('modal-success');
+        successEl.textContent = '✓ Payment confirmed! Your plan will activate within a few seconds.';
+        successEl.style.display='block';
+        btn.disabled=false; btn.textContent='Pay securely →';
+        // Reload dashboard after short delay to reflect new plan
+        setTimeout(() => { closeUpgradeModal(); loadDashboard(); }, 3000);
+      },
+      closeCallback: () => {
+        btn.disabled=false; btn.textContent='Pay securely →';
+      },
+    });
+
+    btn.disabled=false; btn.textContent='Pay securely →';
+
+  }catch(e){
+    console.error('Paddle checkout error:', e);
     errEl.textContent='Network error. Please check your connection and try again.';
     errEl.style.display='block';
-    btn.disabled=false; btn.textContent='Pay with Lemon Squeezy →';
+    btn.disabled=false; btn.textContent='Pay securely →';
   }
 }
 

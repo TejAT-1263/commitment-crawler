@@ -4,7 +4,7 @@
 
 <br/>
 
-**An AI agent that lives silently in your Slack, catches every commitment your team makes, and holds people accountable — automatically.**
+**A productivity bot that works alongside your Slack workflow, surfacing action items your team commits to and helping everyone follow through — automatically.**
 
 No dashboards. No manual entry. No behaviour change required.
 

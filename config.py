@@ -68,15 +68,15 @@ class Settings(BaseSettings):
     jwt_algorithm: str = "HS256"
     jwt_expiry_days: int = 30
 
-    # ── Lemon Squeezy ─────────────────────────────────────────────────────────
-    lemonsqueezy_api_key: str = ""          # from LS dashboard → API Keys
-    lemonsqueezy_webhook_secret: str = ""   # from LS dashboard → Webhooks (signing secret)
-    lemonsqueezy_store_id: str = ""         # your LS store ID (numeric)
-    lemonsqueezy_store_slug: str = ""             # your LS store slug (e.g. "commitment-crawler")
-    # Variant IDs — 3 plans, all ₹749/user/mo, differ in user cap + features
-    lemonsqueezy_variant_professional: str = ""   # up to 5 users
-    lemonsqueezy_variant_workspace: str = ""      # up to 20 users, admin dashboard
-    lemonsqueezy_variant_growth: str = ""         # up to 100 users
+    # ── Paddle Billing ────────────────────────────────────────────────────────
+    paddle_api_key: str = ""               # from Paddle dashboard → Developer → Authentication
+    paddle_client_token: str = ""          # from Paddle dashboard → Developer → Client-side token (safe for frontend)
+    paddle_webhook_secret: str = ""        # from Paddle dashboard → Notifications → secret key
+    paddle_environment: str = "sandbox"    # "sandbox" or "production"
+    # Price IDs — create these in Paddle dashboard → Catalog → Prices
+    paddle_price_professional: str = ""    # $9/user/mo — 1 user
+    paddle_price_workspace: str = ""       # $49/mo flat — up to 20 users
+    paddle_price_growth: str = ""          # $99/mo flat — up to 100 users
 
     # ── Email ──────────────────────────────────────────────────────────────────
     resend_api_key: str = ""

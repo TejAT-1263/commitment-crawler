@@ -53,7 +53,7 @@ async def lifespan(app: FastAPI):
     print(f"   Slack token   : {'✓' if settings.slack_bot_token else '✗ MISSING'}")
     print(f"   Supabase URL  : {settings.supabase_url or '✗ MISSING'}")
     print(f"   Google OAuth  : {'✓' if settings.google_client_id else '✗ MISSING'}")
-    print(f"   LemonSqueezy  : {'✓' if settings.lemonsqueezy_webhook_secret else '✗ MISSING'}")
+    print(f"   Paddle        : {'✓' if settings.paddle_webhook_secret else '✗ MISSING'}")
     _DEFAULT_JWT = "change-this-to-a-long-random-secret-in-production"
     jwt_ok     = settings.jwt_secret != _DEFAULT_JWT and len(settings.jwt_secret) >= 32
     admin_ok   = bool(settings.admin_email_set)
@@ -112,12 +112,12 @@ app.add_middleware(
 
 _CSP = (
     "default-src 'self'; "
-    "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://app.lemonsqueezy.com; "
-    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
+    "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdn.paddle.com; "
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.paddle.com; "
     "font-src https://fonts.gstatic.com; "
     "img-src 'self' data: https:; "
-    "connect-src 'self' https://app.lemonsqueezy.com; "
-    "frame-src https://app.lemonsqueezy.com; "
+    "connect-src 'self' https://api.paddle.com https://sandbox-api.paddle.com; "
+    "frame-src https://checkout.paddle.com https://sandbox-checkout.paddle.com; "
     "frame-ancestors 'none'"
 )
 

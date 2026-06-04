@@ -23,7 +23,7 @@ This is the thing that kills team trust slowly. Not the big misses. The small "I
 
 I got so frustrated with this — both as the person who forgot and as the person who got forgotten — that I built something to fix it.
 
-It's an AI that lives silently in your Slack channels. When you say you'll do something, it sends you a private message only you can see. One tap and it's blocked on your calendar. If the deadline passes and you haven't marked it done, it follows up. Every Sunday you get your personal score — how many things you said you'd do, how many you actually did.
+It's an AI productivity bot that works alongside your Slack channels. When you say you'll do something, it sends you a private message only you can see. One tap and it's blocked on your calendar. If the deadline passes and you haven't marked it done, it follows up. Every Sunday you get your personal score — how many things you said you'd do, how many you actually did.
 
 Nobody else on the team sees any of this. No public board. No manager pinging. Just a quiet safety net that catches the thing before it falls.
 

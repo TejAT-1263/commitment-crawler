@@ -24,7 +24,7 @@ Slack was designed for communication, not accountability. Once a message drops o
 
 So we built something that does it automatically.
 
-**Commitment Crawler** is an AI bot that lives silently in your Slack channels. It reads every message and detects when someone makes a commitment — "I'll send by Friday," "let me handle this," "will get back to you by EOD," even in Hinglish.
+**Commitment Crawler** is an AI productivity bot that works within your Slack channels. It identifies action items — "I'll send by Friday," "let me handle this," "will get back to you by EOD," even in Hinglish — and helps the right person follow through.
 
 If it's a commitment (≥75% confidence): it sends the person a **private popup** — only they see it, not the channel. One tap → Google Calendar focus block created for the deadline.
 
