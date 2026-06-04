@@ -601,29 +601,17 @@ async def slack_interact(request: Request):
     # Works in DMs, group DMs, channels — anywhere in Slack.
     if payload.get("type") == "message_action":
         callback_id = payload.get("callback_id", "")
+        print(f"[shortcut] type=message_action callback_id={callback_id}")
         if callback_id == "track_commitment":
-            msg_user_id = payload.get("user", {}).get("id", "")
-            team_id_ma  = payload.get("team", {}).get("id", "")
+            msg_user_id   = payload.get("user", {}).get("id", "")
+            team_id_ma    = payload.get("team", {}).get("id", "")
             channel_id_ma = payload.get("channel", {}).get("id", "")
-            message     = payload.get("message", {})
-            text        = message.get("text", "")
-            message_ts  = message.get("ts", "")
-            # The person who triggered the shortcut is tracking this message.
-            # Use the original message's author as user_id so the commitment
-            # is attributed to whoever made the statement.
+            message       = payload.get("message", {})
+            text          = message.get("text", "") or payload.get("message_ts", "")
+            message_ts    = message.get("ts", "") or payload.get("message_ts", "")
             original_user = message.get("user", "") or msg_user_id
-            if text and team_id_ma:
-                background_tasks = BackgroundTasks()
-                background_tasks.add_task(
-                    _process_slack_message,
-                    team_id=team_id_ma,
-                    user_id=original_user,
-                    channel_id=channel_id_ma,
-                    message_ts=message_ts,
-                    text=text[:3000],
-                    thread_ts="",
-                )
-                # Run it immediately since we don't have a BackgroundTasks injected here
+            print(f"[shortcut] team={team_id_ma} user={original_user} channel={channel_id_ma} text={text[:60]!r}")
+            if text.strip() and team_id_ma:
                 asyncio.create_task(
                     _process_slack_message(
                         team_id=team_id_ma,
@@ -634,7 +622,9 @@ async def slack_interact(request: Request):
                         thread_ts="",
                     )
                 )
-            return Response(status_code=200)
+            else:
+                print(f"[shortcut] SKIPPED — text empty or team missing")
+        return Response(status_code=200)
 
     actions = payload.get("actions", [])
     if not actions:
