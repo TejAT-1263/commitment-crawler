@@ -257,19 +257,15 @@ async def _process_slack_message(
     message_ts: str,
     text: str,
     thread_ts: str = "",
+    force: bool = False,
 ) -> None:
     """
     Full async pipeline — runs in background after 200 OK is returned to Slack.
-
-    1. Look up org (get bot_token, org_id, confidence_threshold)
-    2. Look up or create user record
-    3. If first-time user → send intro DM (even before extraction)
-    4. Extract commitment via LLM
-    5. If valid → insert DB record → send confirmation DM
+    force=True bypasses the dedup check (used by manual shortcuts).
     """
-    print(f"[pipeline] START team={team_id} user={user_id} thread={thread_ts!r} text={text[:60]!r}")
+    print(f"[pipeline] START team={team_id} user={user_id} thread={thread_ts!r} force={force} text={text[:60]!r}")
     try:
-        await _run_pipeline(team_id, user_id, channel_id, message_ts, text, thread_ts=thread_ts)
+        await _run_pipeline(team_id, user_id, channel_id, message_ts, text, thread_ts=thread_ts, force=force)
     except Exception as exc:
         import traceback
         print(f"[pipeline] UNCAUGHT ERROR: {exc}")
@@ -283,6 +279,7 @@ async def _run_pipeline(
     message_ts: str,
     text: str,
     thread_ts: str = "",
+    force: bool = False,
 ) -> None:
     with logfire.span("process_slack_message", team=team_id, user=user_id):
 
@@ -305,12 +302,13 @@ async def _run_pipeline(
 
         # ── Dedup: skip if we've already processed this exact message ─────────
         # Slack fires message_changed events for link unfurls, reactions, etc.
-        # Without this check, each one re-inserts a new row and re-sends the card —
-        # making dismissed notifications reappear.
-        existing_by_ts = await get_commitment_by_message_ts(message_ts, org_id)
-        if existing_by_ts:
-            print(f"[pipeline] DEDUP — message_ts={message_ts} already processed, skipping")
-            return
+        # Without this check, each one re-inserts a new row and re-sends the card.
+        # force=True bypasses this — used when user manually triggers via shortcut.
+        if not force:
+            existing_by_ts = await get_commitment_by_message_ts(message_ts, org_id)
+            if existing_by_ts:
+                print(f"[pipeline] DEDUP — message_ts={message_ts} already processed, skipping")
+                return
         # ─────────────────────────────────────────────────────────────────────
 
         # ── Plan enforcement ──────────────────────────────────────────────────
@@ -621,6 +619,7 @@ async def slack_interact(request: Request):
                         message_ts=message_ts,
                         text=text[:3000],
                         thread_ts="",
+                        force=True,   # bypass dedup — user explicitly triggered this
                     )
                 )
             else:
