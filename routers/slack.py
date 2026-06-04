@@ -369,6 +369,15 @@ async def _run_pipeline(
             await upsert_user(slack_user_id=user_id, org_id=org_id, display_name=display_name)
             user = await get_user(user_id, org_id)
 
+            # Re-check seat count AFTER upsert to close the race condition window:
+            # two concurrent requests could both pass the pre-check then both insert.
+            if effective_cap is not None:
+                recheck = await get_org_user_count(org_id)
+                if recheck > effective_cap:
+                    print(f"[pipeline] RACE-CONDITION seat overflow recheck={recheck} cap={effective_cap} — blocking")
+                    await _notify_plan_limit(org, bot_token, "user_limit", plan_cfg)
+                    return
+
         # ④ Skip only provably empty/emoji-only messages — everything with words → LLM.
         #    Human language is too varied to pre-filter with regex without missing things.
         print(f"[pipeline] extracting commitment from: {text[:60]!r}")
@@ -1004,7 +1013,12 @@ async def _handle_confirm(record_id: str, user_id: str, team_id: str, channel_id
         record = await get_commitment(record_id)
         print(f"[confirm] got record confirmed={getattr(record, 'confirmed', None)} cal={getattr(record, 'calendar_event_id', None)}")
 
-        if record and getattr(record, "confirmed", False) and getattr(record, "calendar_event_id", None):
+        # Ownership check — the person clicking must own this commitment
+        if not record or record.user_id != user_id:
+            print(f"[confirm] OWNERSHIP DENIED record.user_id={getattr(record, 'user_id', None)} vs {user_id}")
+            return
+
+        if getattr(record, "confirmed", False) and getattr(record, "calendar_event_id", None):
             if response_url:
                 await _replace_ephemeral(response_url, "✅ Already logged — your calendar is up to date.")
             return

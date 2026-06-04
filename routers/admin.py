@@ -10,6 +10,7 @@ GET  /admin/logout         — clear session cookie
 Admin access is controlled by the ADMIN_EMAILS env var (comma-separated).
 No shared token — uses the same app_users credentials as the main app.
 """
+import hmac
 import hmac as _hmac
 import hashlib as _hashlib
 import html as _html
@@ -95,6 +96,7 @@ button:hover{{opacity:.9}}
   <h1>Admin Access</h1>
   <p>Sign in with your Commitment Crawler account.</p>
   <form method="POST" action="/admin/login">
+    <input type="hidden" name="csrf_token" value="{csrf_token}"/>
     <label for="e">Email</label>
     <input type="email" id="e" name="email" placeholder="you@example.com" autocomplete="email" required/>
     <label for="pw">Password</label>
@@ -105,9 +107,17 @@ button:hover{{opacity:.9}}
 </div></body></html>"""
 
 
+def _generate_csrf() -> str:
+    import secrets
+    return secrets.token_urlsafe(32)
+
+
 @router.get("/admin/login", include_in_schema=False)
-async def admin_login_page():
-    return HTMLResponse(_LOGIN_HTML.format(error=""))
+async def admin_login_page(request: Request):
+    token = _generate_csrf()
+    response = HTMLResponse(_LOGIN_HTML.format(csrf_token=token, error=""))
+    response.set_cookie("admin_csrf", token, httponly=True, samesite="strict", max_age=3600)
+    return response
 
 
 @router.post("/admin/login", include_in_schema=False)
@@ -116,13 +126,20 @@ async def admin_login_submit(request: Request):
     from db.client import get_app_user_by_email
 
     form = await request.form()
-    email    = (form.get("email") or "").strip().lower()
-    password = (form.get("password") or "").strip()
+    email      = (form.get("email") or "").strip().lower()
+    password   = (form.get("password") or "").strip()
+    csrf_form  = (form.get("csrf_token") or "").strip()
+    csrf_cookie = request.cookies.get("admin_csrf", "")
 
     err = HTMLResponse(
-        _LOGIN_HTML.format(error='<p class="err">Incorrect credentials or not an admin account.</p>'),
+        _LOGIN_HTML.format(csrf_token=_generate_csrf(),
+                           error='<p class="err">Incorrect credentials or not an admin account.</p>'),
         status_code=401,
     )
+
+    # CSRF check — form token must match the cookie set on GET
+    if not csrf_form or not csrf_cookie or not hmac.compare_digest(csrf_form, csrf_cookie):
+        return err
 
     # Must be in the admin email list
     if email not in settings.admin_email_set:
@@ -135,6 +152,7 @@ async def admin_login_submit(request: Request):
 
     resp = RedirectResponse(url="/admin", status_code=303)
     _set_admin_cookie(resp, email)
+    resp.delete_cookie("admin_csrf")   # consume the CSRF token
     return resp
 
 
@@ -193,9 +211,10 @@ async def admin_dashboard(request: Request):
 
     def src_badge(src: str) -> str:
         palette = {"hero": "#6366f1", "mid": "#7c3aed", "bottom": "#06b6d4", "landing": "#10b981"}
-        c = palette.get(src, "#475569")
+        safe_src = _html.escape(str(src or ""))   # always escape, regardless of call-site
+        c = palette.get(safe_src, "#475569")
         return (f'<span style="background:{c}22;color:{c};border:1px solid {c}44;'
-                f'padding:2px 10px;border-radius:100px;font-size:.72rem;font-weight:700">{src}</span>')
+                f'padding:2px 10px;border-radius:100px;font-size:.72rem;font-weight:700">{safe_src}</span>')
 
     signups_rows = "".join(
         f'<tr>'

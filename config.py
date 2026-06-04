@@ -63,6 +63,10 @@ class Settings(BaseSettings):
     # ── Logfire ────────────────────────────────────────────────────────────────
     logfire_token: str = ""
 
+    # ── Encryption (tokens at rest) ────────────────────────────────────────────
+    # Generate with: python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
+    encryption_key: str = ""   # if empty, tokens stored as plaintext (backward compat)
+
     # ── Auth (JWT) ─────────────────────────────────────────────────────────────
     jwt_secret: str = "change-this-to-a-long-random-secret-in-production"
     jwt_algorithm: str = "HS256"

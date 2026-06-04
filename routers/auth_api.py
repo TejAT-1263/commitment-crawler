@@ -256,6 +256,12 @@ async def signup(request: Request):
         return JSONResponse({"error": "Invalid JSON"}, status_code=400)
 
     email = (body.get("email") or "").strip().lower()
+
+    # Per-email rate limit — prevents account creation spam even with IP rotation
+    if email:
+        record_attempt_key(email, "signup_email")
+        if rate_check_key(email, "signup_email", 3, 3600):
+            return JSONResponse({"error": "Too many signup attempts for this email. Try again later."}, status_code=429)
     password = (body.get("password") or "").strip()
     full_name = (body.get("full_name") or "").strip()[:100]
 
@@ -342,6 +348,11 @@ async def forgot_password(request: Request):
     email = (body.get("email") or "").strip().lower()
     if not _EMAIL_RE.match(email):
         return JSONResponse({"error": "Please enter a valid email address."}, status_code=400)
+
+    # Per-email rate limit — 3 reset requests per hour per email address
+    record_attempt_key(email, "forgot_email")
+    if rate_check_key(email, "forgot_email", 3, 3600):
+        return JSONResponse({"error": "Too many reset requests for this email. Try again later."}, status_code=429)
 
     user = await get_app_user_by_email(email)
     if not user:

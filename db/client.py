@@ -5,6 +5,7 @@ All database interactions go through these functions.
 Every query that touches commitments or users is scoped by org_id
 to guarantee multi-tenant data isolation.
 """
+import base64
 import logfire
 from supabase import create_client, Client
 from typing import Optional
@@ -12,6 +13,47 @@ from datetime import datetime, timezone, timedelta
 
 from config import settings
 from schemas.commitment import CommitmentRecord
+
+
+# ── Token encryption helpers ──────────────────────────────────────────────────
+# Google OAuth tokens are encrypted at rest using Fernet symmetric encryption.
+# ENCRYPTION_KEY in env must be a 32-byte URL-safe base64 string (generate with:
+#   python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())")
+# Falls back gracefully: if key not set, tokens are stored as-is (backward compat).
+
+def _get_fernet():
+    """Return a Fernet instance if ENCRYPTION_KEY is set, else None."""
+    key = settings.encryption_key
+    if not key:
+        return None
+    try:
+        from cryptography.fernet import Fernet
+        return Fernet(key.encode() if isinstance(key, str) else key)
+    except Exception as exc:
+        print(f"[db] encryption key invalid: {exc}")
+        return None
+
+
+def _encrypt(value: str) -> str:
+    """Encrypt a string token. Returns ciphertext prefixed with 'enc:' or plaintext if no key."""
+    f = _get_fernet()
+    if not f or not value:
+        return value
+    return "enc:" + f.encrypt(value.encode()).decode()
+
+
+def _decrypt(value: str) -> str:
+    """Decrypt a token. Handles both encrypted ('enc:' prefix) and legacy plaintext."""
+    if not value or not value.startswith("enc:"):
+        return value   # legacy plaintext — return as-is
+    f = _get_fernet()
+    if not f:
+        return value   # key not configured — return raw (will fail at use time)
+    try:
+        return f.decrypt(value[4:].encode()).decode()
+    except Exception as exc:
+        print(f"[db] token decryption failed: {exc}")
+        return value   # return as-is so caller can surface the auth error normally
 
 
 # ── Singleton client ───────────────────────────────────────────────────────────
@@ -182,14 +224,14 @@ async def save_google_tokens(
     refresh_token: str,
     token_expiry=None,
 ) -> bool:
-    """Upsert Google OAuth tokens for a user."""
+    """Upsert Google OAuth tokens for a user. Tokens are encrypted at rest."""
     client = _get_client()
     try:
         data: dict = {
             "user_id": user_id,
             "org_id": org_id,
-            "access_token": access_token,
-            "refresh_token": refresh_token,
+            "access_token": _encrypt(access_token),
+            "refresh_token": _encrypt(refresh_token),
             "updated_at": datetime.now(timezone.utc).isoformat(),
         }
         if token_expiry:
@@ -203,7 +245,7 @@ async def save_google_tokens(
 
 
 async def get_google_tokens(user_id: str) -> Optional[dict]:
-    """Return Google OAuth tokens for a user, or None if not connected."""
+    """Return decrypted Google OAuth tokens for a user, or None if not connected."""
     client = _get_client()
     try:
         resp = (
@@ -213,7 +255,13 @@ async def get_google_tokens(user_id: str) -> Optional[dict]:
             .limit(1)
             .execute()
         )
-        return resp.data[0] if resp.data else None
+        if not resp.data:
+            return None
+        row = resp.data[0]
+        # Decrypt tokens — handles both encrypted and legacy plaintext transparently
+        row["access_token"]  = _decrypt(row.get("access_token", ""))
+        row["refresh_token"] = _decrypt(row.get("refresh_token", ""))
+        return row
     except Exception as exc:  # noqa: BLE001
         print(f"[db] get_google_tokens FAILED user={user_id}: {exc}")
         return None
@@ -224,7 +272,7 @@ async def update_google_token_access(user_id: str, access_token: str, token_expi
     client = _get_client()
     try:
         data: dict = {
-            "access_token": access_token,
+            "access_token": _encrypt(access_token),
             "updated_at": datetime.now(timezone.utc).isoformat(),
         }
         if token_expiry:
