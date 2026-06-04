@@ -17,10 +17,10 @@ BREVO_API  = "https://api.brevo.com/v3/smtp/email"
 _LOGO_URL = "https://www.commitmentcrawler.com/static/n_logo.png"
 
 def _wrap(body_html: str, preview_text: str = "") -> str:
-    """Wrap content in a clean, branded email shell."""
+    """Wrap content matching the commitmentcrawler.com light theme exactly."""
     preview = (
         f'<div style="display:none;max-height:0;overflow:hidden;mso-hide:all;'
-        f'font-size:1px;color:#0a0a1a;line-height:1px">{preview_text}&nbsp;</div>'
+        f'font-size:1px;color:#ffffff;line-height:1px">{preview_text}&nbsp;</div>'
         if preview_text else ""
     )
     return f"""<!DOCTYPE html>
@@ -31,40 +31,44 @@ def _wrap(body_html: str, preview_text: str = "") -> str:
 <meta http-equiv="X-UA-Compatible" content="IE=edge"/>
 <title>Commitment Crawler</title>
 </head>
-<body style="margin:0;padding:0;background:#0a0a1a;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased">
+<body style="margin:0;padding:0;background:#f8fafc;font-family:-apple-system,BlinkMacSystemFont,'Inter','Segoe UI',Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased">
 {preview}
-<table width="100%" cellpadding="0" cellspacing="0" role="presentation"
-       style="background:#0a0a1a;padding:48px 20px 64px">
-  <tr><td align="center">
-    <table width="560" cellpadding="0" cellspacing="0" role="presentation"
-           style="max-width:560px;width:100%">
 
-      <!-- Logo — full width horizontal, proper aspect ratio -->
-      <tr><td style="padding-bottom:36px;text-align:center">
+<!-- Outer wrapper -->
+<table width="100%" cellpadding="0" cellspacing="0" role="presentation"
+       style="background:#f8fafc;padding:48px 20px 64px">
+  <tr><td align="center">
+    <table width="580" cellpadding="0" cellspacing="0" role="presentation"
+           style="max-width:580px;width:100%">
+
+      <!-- Logo -->
+      <tr><td style="padding-bottom:32px;text-align:center">
         <a href="{settings.app_base_url}" style="text-decoration:none;display:inline-block">
           <img src="{_LOGO_URL}" alt="Commitment Crawler"
                width="200" height="77"
-               style="display:block;margin:0 auto;border:0;max-width:200px"/>
+               style="display:block;margin:0 auto;border:0"/>
         </a>
       </td></tr>
 
-      <!-- Card -->
-      <tr><td style="background:#111827;border-radius:16px;padding:44px 44px 40px;
-                     border:1px solid rgba(255,255,255,.08);
-                     box-shadow:0 8px 40px rgba(0,0,0,.5)">
+      <!-- Card — white, matches site cards -->
+      <tr><td style="background:#ffffff;border-radius:16px;
+                     border:1px solid #e2e8f0;
+                     box-shadow:0 4px 24px rgba(15,23,42,.06);
+                     padding:48px 48px 44px">
         {body_html}
       </td></tr>
 
       <!-- Footer -->
-      <tr><td style="padding:32px 0 0;text-align:center;font-size:.75rem;
-                     color:#374151;line-height:2">
-        <span style="color:#4b5563;font-weight:600;letter-spacing:.04em">
+      <tr><td style="padding:28px 0 0;text-align:center;
+                     font-size:.78rem;color:#94a3b8;line-height:2">
+        <strong style="color:#64748b;letter-spacing:.04em;font-size:.72rem">
           COMMITMENT CRAWLER
-        </span><br/>
-        Accountability built into Slack<br/>
+        </strong><br/>
+        Accountability built into Slack &middot;
         <a href="{settings.app_base_url}"
-           style="color:#6366f1;text-decoration:none">{settings.app_base_url}</a><br/>
-        <span style="color:#1f2937;font-size:.7rem">
+           style="color:#4f46e5;text-decoration:none;font-weight:500">
+          commitmentcrawler.com</a><br/>
+        <span style="font-size:.7rem;color:#cbd5e1">
           You're receiving this because you have a Commitment Crawler account.
         </span>
       </td></tr>
@@ -77,34 +81,37 @@ def _wrap(body_html: str, preview_text: str = "") -> str:
 
 
 def _btn(url: str, label: str) -> str:
+    # Matches .btn-primary from the website
     return (
         f'<table cellpadding="0" cellspacing="0" role="presentation"'
         f' style="margin-top:32px">'
         f'<tr><td style="background:#4f46e5;border-radius:10px;'
-        f'box-shadow:0 4px 24px rgba(79,70,229,.45)">'
+        f'box-shadow:0 2px 8px rgba(79,70,229,.35)">'
         f'<a href="{url}" style="display:inline-block;color:#ffffff;font-weight:700;'
-        f'font-size:1rem;text-decoration:none;padding:16px 36px;'
+        f'font-size:.95rem;text-decoration:none;padding:15px 36px;'
         f'letter-spacing:-.01em">{label} →</a>'
         f'</td></tr></table>'
     )
 
 
 def _h1(text: str) -> str:
+    # Matches site h1/h2 style — dark text, tight tracking
     return (
-        f'<h1 style="margin:0 0 16px;font-size:1.75rem;font-weight:800;color:#f9fafb;'
-        f'letter-spacing:-.03em;line-height:1.2">{text}</h1>'
+        f'<h1 style="margin:0 0 14px;font-size:1.65rem;font-weight:800;'
+        f'color:#0f172a;letter-spacing:-.03em;line-height:1.2">{text}</h1>'
     )
 
 
 def _p(text: str) -> str:
+    # Matches site p — #475569, 1.7 line-height
     return (
-        f'<p style="margin:0 0 18px;font-size:1rem;line-height:1.8;color:#9ca3af">'
-        f'{text}</p>'
+        f'<p style="margin:0 0 18px;font-size:.97rem;line-height:1.75;'
+        f'color:#475569">{text}</p>'
     )
 
 
 def _divider() -> str:
-    return '<div style="border-top:1px solid rgba(255,255,255,.07);margin:28px 0"></div>'
+    return '<div style="border-top:1px solid #e2e8f0;margin:28px 0"></div>'
 
 
 # ── Core sender ────────────────────────────────────────────────────────────────
