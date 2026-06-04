@@ -593,8 +593,9 @@ async def slack_interact(request: Request):
     body = await request.body()
     _require_valid_signature(request, body)
 
-    form = await request.form()
+    form    = await request.form()
     payload = json.loads(form.get("payload", "{}"))
+    print(f"[interact] type={payload.get('type')} callback={payload.get('callback_id')} actions={len(payload.get('actions', []))}")
 
     # ── Message shortcut: "Track Commitment" ─────────────────────────────────
     # Fires when user right-clicks any message → "Track Commitment"
