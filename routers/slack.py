@@ -235,6 +235,13 @@ async def _fetch_thread_context(channel_id: str, thread_ts: str, current_ts: str
 # ── Channel name resolution ────────────────────────────────────────────────────
 
 async def _resolve_channel_name(channel_id: str, bot_token: str) -> str:
+    # DMs (D...) and MPIMs (G... group DMs) — bot isn't a member so
+    # conversations_info would timeout. Return a sensible default instead.
+    if channel_id.startswith("D"):
+        return "direct-message"
+    if not channel_id.startswith("C"):
+        return channel_id   # private channels or unknown — skip lookup
+
     cached = _cache_get(_channel_cache, channel_id)
     if cached is not None:
         return cached
