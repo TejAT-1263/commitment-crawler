@@ -81,15 +81,18 @@ def _wrap(body_html: str, preview_text: str = "") -> str:
 
 
 def _btn(url: str, label: str) -> str:
-    # Matches .btn-primary from the website
+    # Centred button — matches .btn-primary from the website
     return (
         f'<table cellpadding="0" cellspacing="0" role="presentation"'
-        f' style="margin-top:32px">'
+        f' width="100%" style="margin-top:32px">'
+        f'<tr><td align="center">'
+        f'<table cellpadding="0" cellspacing="0" role="presentation">'
         f'<tr><td style="background:#4f46e5;border-radius:10px;'
         f'box-shadow:0 2px 8px rgba(79,70,229,.35)">'
         f'<a href="{url}" style="display:inline-block;color:#ffffff;font-weight:700;'
         f'font-size:.95rem;text-decoration:none;padding:15px 36px;'
         f'letter-spacing:-.01em">{label} →</a>'
+        f'</td></tr></table>'
         f'</td></tr></table>'
     )
 
