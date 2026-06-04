@@ -694,7 +694,6 @@ PLAN_CONFIG: dict[str, dict] = {
     "professional": {
         "display_name": "Professional",
         "price_display": "$9 / user / mo",
-        "price_display_inr": "₹299 / user / mo",
         "user_min": 1,
         "user_limit": 5,
         "monthly_commitment_limit": None,
@@ -706,7 +705,6 @@ PLAN_CONFIG: dict[str, dict] = {
     "workspace": {
         "display_name": "Workspace",
         "price_display": "$7 / user / mo",
-        "price_display_inr": "₹249 / user / mo",
         "user_min": 5,
         "user_limit": 20,
         "monthly_commitment_limit": None,
@@ -718,7 +716,6 @@ PLAN_CONFIG: dict[str, dict] = {
     "growth": {
         "display_name": "Growth",
         "price_display": "$5 / user / mo",
-        "price_display_inr": "₹199 / user / mo",
         "user_min": 20,
         "user_limit": 100,
         "monthly_commitment_limit": None,
@@ -730,7 +727,6 @@ PLAN_CONFIG: dict[str, dict] = {
     "team": {
         "display_name": "Workspace",
         "price_display": "$7 / user / mo",
-        "price_display_inr": "₹249 / user / mo",
         "user_min": 5,
         "user_limit": 20,
         "monthly_commitment_limit": None,

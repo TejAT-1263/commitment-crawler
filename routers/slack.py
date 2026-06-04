@@ -828,25 +828,13 @@ async def slack_commands(request: Request):
             f"_You're on the free plan: 1 user, {current_cfg['monthly_commitment_limit']} commitments/month, no calendar blocking._\n"
             if current_plan_key == "sandbox" else ""
         )
-        pro_cfg = PLAN_CONFIG["professional"]
-        ws_cfg  = PLAN_CONFIG["workspace"]
-        gr_cfg  = PLAN_CONFIG["growth"]
         lines = [
             f"*Your current plan: {current_cfg['display_name']}* ({current_cfg['price_display']})",
             sandbox_note,
-            "*Plans — per user / month  ·  🇮🇳 India pricing shown in ₹*",
-            (
-                f"• *Professional* — $9  ·  ₹299 per user"
-                f"  ·  1–5 users  ·  Calendar · Follow-ups · Weekly score"
-            ),
-            (
-                f"• *Workspace* — $7  ·  ₹249 per user"
-                f"  ·  5–20 users  ·  Everything + Admin dashboard  ⭐ Most popular"
-            ),
-            (
-                f"• *Growth* — $5  ·  ₹199 per user"
-                f"  ·  20–100 users  ·  Everything"
-            ),
+            "*Plans — per user / month:*",
+            f"• *Professional* — $9 / user  ·  1–5 users  ·  Calendar · Follow-ups · Weekly score",
+            f"• *Workspace* — $7 / user  ·  5–20 users  ·  Everything + Admin dashboard  ⭐",
+            f"• *Growth* — $5 / user  ·  20–100 users  ·  Everything",
             "",
             f"<{dashboard_url}|View plans and upgrade →>",
         ]
