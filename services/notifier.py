@@ -165,16 +165,16 @@ async def send_confirmation_dm(
                     kwargs["thread_ts"] = thread_ts
                 response = await client.chat_postEphemeral(**kwargs)
             elif channel_id and is_dm:
-                # 1:1 DM — post directly in the DM conversation
-                # No ephemeral needed since only the two people are in the DM
-                kwargs2: dict = {
-                    "channel": channel_id,
-                    "text": fallback_text,
-                    "blocks": blocks,
-                }
-                if thread_ts:
-                    kwargs2["thread_ts"] = thread_ts
-                response = await client.chat_postMessage(**kwargs2)
+                # The channel is a user-to-user DM — the bot isn't in that
+                # conversation so it can't post there. Open a fresh DM between
+                # the bot and the user instead (conversations_open is idempotent).
+                dm_resp = await client.conversations_open(users=[user_id])
+                bot_dm_id = dm_resp["channel"]["id"]
+                response = await client.chat_postMessage(
+                    channel=bot_dm_id,
+                    text=fallback_text,
+                    blocks=blocks,
+                )
             else:
                 # No channel — fall back to user's personal DM with the bot
                 response = await client.chat_postMessage(
