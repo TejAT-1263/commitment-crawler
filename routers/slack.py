@@ -596,6 +596,46 @@ async def slack_interact(request: Request):
     form = await request.form()
     payload = json.loads(form.get("payload", "{}"))
 
+    # ── Message shortcut: "Track Commitment" ─────────────────────────────────
+    # Fires when user right-clicks any message → "Track Commitment"
+    # Works in DMs, group DMs, channels — anywhere in Slack.
+    if payload.get("type") == "message_action":
+        callback_id = payload.get("callback_id", "")
+        if callback_id == "track_commitment":
+            msg_user_id = payload.get("user", {}).get("id", "")
+            team_id_ma  = payload.get("team", {}).get("id", "")
+            channel_id_ma = payload.get("channel", {}).get("id", "")
+            message     = payload.get("message", {})
+            text        = message.get("text", "")
+            message_ts  = message.get("ts", "")
+            # The person who triggered the shortcut is tracking this message.
+            # Use the original message's author as user_id so the commitment
+            # is attributed to whoever made the statement.
+            original_user = message.get("user", "") or msg_user_id
+            if text and team_id_ma:
+                background_tasks = BackgroundTasks()
+                background_tasks.add_task(
+                    _process_slack_message,
+                    team_id=team_id_ma,
+                    user_id=original_user,
+                    channel_id=channel_id_ma,
+                    message_ts=message_ts,
+                    text=text[:3000],
+                    thread_ts="",
+                )
+                # Run it immediately since we don't have a BackgroundTasks injected here
+                asyncio.create_task(
+                    _process_slack_message(
+                        team_id=team_id_ma,
+                        user_id=original_user,
+                        channel_id=channel_id_ma,
+                        message_ts=message_ts,
+                        text=text[:3000],
+                        thread_ts="",
+                    )
+                )
+            return Response(status_code=200)
+
     actions = payload.get("actions", [])
     if not actions:
         return Response(status_code=200)
