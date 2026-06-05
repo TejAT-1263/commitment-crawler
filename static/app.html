@@ -465,23 +465,23 @@ function renderUpgradeSection(currentPlan){
 
   const PLANS = [
     {
-      key:'professional', tier:'Professional', price:'$9', sub:'/user/mo',
+      key:'professional', tier:'Professional', price:'$9', sub:'/mo flat',
       desc:'Full accountability for individual contributors.',
-      features:['1 user','Unlimited commitments','Slack integration','Commitment detection','Calendar blocking','Accountability follow-ups','Weekly integrity score'],
+      features:['1 user — flat rate','Unlimited commitments','Slack integration','Commitment detection','Calendar blocking','Accountability follow-ups','Weekly integrity score'],
       noFeatures:['Multi-user','Admin dashboard'],
       cta:'Get started', primary:false,
     },
     {
-      key:'workspace', tier:'Workspace', price:'$49', sub:'/mo',
-      desc:'For teams up to 20. One flat rate, everyone covered.',
-      features:['Up to 20 users','Unlimited commitments','Slack integration','Commitment detection','Calendar blocking for all','Accountability follow-ups','Weekly integrity score','Weekly team digest','Admin dashboard'],
+      key:'workspace', tier:'Workspace', price:'$7', sub:'/user/mo',
+      desc:'For teams of 2–20 users.',
+      features:['2–20 users','Unlimited commitments','Slack integration','Commitment detection','Calendar blocking for all','Accountability follow-ups','Weekly integrity score','Weekly team digest','Admin dashboard'],
       noFeatures:['Priority email support'],
       cta:'Get started', primary:true, badge:'Most popular',
     },
     {
-      key:'growth', tier:'Growth', price:'$99', sub:'/mo',
-      desc:'For larger teams up to 100 users, flat rate.',
-      features:['Up to 100 users','Unlimited commitments','Slack integration','Commitment detection','Calendar blocking for all','Accountability follow-ups','Weekly integrity score','Weekly team digest','Admin dashboard','Priority email support'],
+      key:'growth', tier:'Growth', price:'$5', sub:'/user/mo',
+      desc:'For larger teams of 20–100 users.',
+      features:['20–100 users','Unlimited commitments','Slack integration','Commitment detection','Calendar blocking for all','Accountability follow-ups','Weekly integrity score','Weekly team digest','Admin dashboard','Priority email support'],
       noFeatures:[],
       cta:'Get started', primary:false,
     },
@@ -517,9 +517,9 @@ function scrollToPlans(){
 }
 
 const PLAN_FEATURES_MAP = {
-  professional: ['1 user · unlimited commitments','Calendar blocking','Accountability follow-ups','Weekly integrity score'],
-  workspace:    ['Up to 20 users · flat rate','Calendar blocking for all','Accountability follow-ups','Weekly integrity score','Weekly team digest','Admin dashboard'],
-  growth:       ['Up to 100 users · flat rate','Calendar blocking for all','Accountability follow-ups','Weekly integrity score','Weekly team digest','Admin dashboard','Priority email support'],
+  professional: ['1 user · $9/mo flat','Calendar blocking','Accountability follow-ups','Weekly integrity score'],
+  workspace:    ['2–20 users · $7/user/mo','Calendar blocking for all','Accountability follow-ups','Weekly integrity score','Weekly team digest','Admin dashboard'],
+  growth:       ['20–100 users · $5/user/mo','Calendar blocking for all','Accountability follow-ups','Weekly integrity score','Weekly team digest','Admin dashboard','Priority email support'],
   enterprise:   ['100+ users','Everything in Growth','Custom contract','Invoice billing','Dedicated onboarding','Dedicated support'],
 };
 const PLAN_PRICES = { professional:'$9 / month — 1 user', workspace:'$7 / user / month', growth:'$5 / user / month', enterprise:'Custom pricing' };
