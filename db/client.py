@@ -741,9 +741,9 @@ PLAN_CONFIG: dict[str, dict] = {
     },
     "professional": {
         "display_name": "Professional",
-        "price_display": "$9 / user / mo",
+        "price_display": "$9 / mo",
         "user_min": 1,
-        "user_limit": 5,
+        "user_limit": 1,
         "monthly_commitment_limit": None,
         "calendar_blocking": True,
         "follow_ups": True,
@@ -753,7 +753,7 @@ PLAN_CONFIG: dict[str, dict] = {
     "workspace": {
         "display_name": "Workspace",
         "price_display": "$7 / user / mo",
-        "user_min": 5,
+        "user_min": 2,
         "user_limit": 20,
         "monthly_commitment_limit": None,
         "calendar_blocking": True,

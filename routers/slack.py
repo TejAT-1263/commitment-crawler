@@ -876,10 +876,10 @@ async def slack_commands(request: Request):
         lines = [
             f"*Your current plan: {current_cfg['display_name']}* ({current_cfg['price_display']})",
             sandbox_note,
-            "*Plans — per user / month:*",
-            f"• *Professional* — $9 / user  ·  1–5 users  ·  Calendar · Follow-ups · Weekly score",
-            f"• *Workspace* — $7 / user  ·  5–20 users  ·  Everything + Admin dashboard  ⭐",
-            f"• *Growth* — $5 / user  ·  20–100 users  ·  Everything",
+            "*Plans:*",
+            f"• *Professional* — $9 / mo flat  ·  1 user  ·  Calendar · Follow-ups · Weekly score",
+            f"• *Workspace* — $7 / user / mo  ·  2–20 users  ·  Everything + Admin dashboard  ⭐",
+            f"• *Growth* — $5 / user / mo  ·  20–100 users  ·  Everything",
             "",
             f"<{dashboard_url}|View plans and upgrade →>",
         ]
