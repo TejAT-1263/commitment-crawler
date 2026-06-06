@@ -233,7 +233,7 @@
     .faq-item.open .faq-icon{transform:rotate(45deg);border-color:var(--primary);color:var(--primary)}
     .faq-a{max-height:0;overflow:hidden;transition:max-height .4s ease}
     .faq-a p{font-size:.9rem;padding-bottom:20px}
-    .faq-item.open .faq-a{max-height:300px}
+    .faq-item.open .faq-a{max-height:600px}
 
     /* ── FINAL CTA ── */
     .cta-section{background:var(--primary);padding:96px 0;text-align:center}
@@ -719,7 +719,7 @@
       </div>
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)">Does it work with non-English messages?<span class="faq-icon">+</span></button>
-        <div class="faq-a"><p>Yes — the underlying LLM understands commitment language across multiple languages including Hindi, Spanish, French, German, Portuguese, and more. If the model can understand the intent, it will extract the commitment regardless of language.</p></div>
+        <div class="faq-a"><p>Yes — the underlying model understands commitment language across multiple languages. It has been tested with:</p><ul style="margin:4px 0 12px 18px;font-size:.88rem"><li><strong>Hindi:</strong> "मैं कल तक रिपोर्ट भेज दूंगा" → <em>I'll send the report by tomorrow</em></li><li><strong>Spanish:</strong> "Lo termino para el viernes" → <em>I'll finish it by Friday</em></li><li><strong>French:</strong> "Je m'en occupe avant jeudi" → <em>I'll handle it before Thursday</em></li><li><strong>German:</strong> "Ich schicke dir das bis Montag" → <em>I'll send you that by Monday</em></li><li><strong>Portuguese:</strong> "Vou entregar até amanhã" → <em>I'll deliver by tomorrow</em></li><li><strong>Japanese:</strong> "明日までに送ります" → <em>I'll send it by tomorrow</em></li></ul><p style="margin-bottom:0">Mixed-language messages (e.g. Hinglish like "Main kal tak kar deta hoon") work well too.</p></div>
       </div>
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)">What if it picks up things that aren't real commitments?<span class="faq-icon">+</span></button>

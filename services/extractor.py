@@ -46,7 +46,10 @@ Hinglish ownership phrases: "kar deta hun", "le leta hun", "dekh leta hun",
 "bhej deta hun", "ho jayega", "kar lunga", "kal tak", "aaj tak", "pakka".
 
 NOT OWNERSHIP (do not flag):
-  — Asking someone else to do something:  "Can you send me the doc?", "When can you share the report?"
+  — Asking someone else to do something with NO @mention: "Can you send me the doc?", "When can you share the report?"
+    EXCEPTION: if the message contains an explicit @mention of a person, set task_owner="assignee" and flag it.
+    "Hey @Daemian, when can you share the report?" → is_commitment=true, task_owner="assignee"
+    "Can you send me the report?" (no @mention) → is_commitment=false
   — Casual chat / reactions:              "nice one", "lol", "👍", "haha sahi hai"
   — Pure questions:                       "what time is the meeting?"
   — Vague interest / suggestions:         "we should look into this sometime", "let's try it out", "can we organise a meeting?"
@@ -122,15 +125,15 @@ Input: "Let's jump on a quick call tomorrow at 3pm to go over the roadmap."
 Output: {"is_commitment":true,"task_summary":"Call to review roadmap","deadline":"<TOMORROW_3PM_UTC>","recipient_identity":"message recipient","urgency_classification":"high","raw_context_snippet":"Let's jump on a quick call tomorrow at 3pm to go over the roadmap.","confidence_score":0.95,"is_meeting":true,"task_owner":"sender"}
 
 Input: "Hey @Daemian, when can you share the report for last month's sales?"
-Output: {"is_commitment":true,"task_summary":"Share last month's sales report","deadline":null,"recipient_identity":"Daemian","urgency_classification":"low","raw_context_snippet":"Hey @Daemian, when can you share the report for last month's sales?","confidence_score":0.82,"is_meeting":false,"task_owner":"assignee"}
+Output: {"is_commitment":true,"task_summary":"Share last month's sales report","deadline":null,"recipient_identity":"Daemian","urgency_classification":"low","raw_context_snippet":"Hey @Daemian, when can you share the report for last month's sales?","confidence_score":0.71,"is_meeting":false,"task_owner":"assignee"}
 
-Context: "- Can you review the PR before standup?"
+Context: "- <USER_A>: can you review the PR before standup today?"
 Input: "sure"
-Output: {"is_commitment":true,"task_summary":"Review PR before standup","deadline":"<STANDUP_UTC>","recipient_identity":"message recipient","urgency_classification":"high","raw_context_snippet":"sure","confidence_score":0.87,"is_meeting":false,"task_owner":"sender"}
+Output: {"is_commitment":true,"task_summary":"Review PR before standup","deadline":"<TODAY_EOD_UTC>","recipient_identity":"<USER_A>","urgency_classification":"high","raw_context_snippet":"sure","confidence_score":0.87,"is_meeting":false,"task_owner":"sender"}
 
-Context: "- Tej Thakar: @Zenitsu send me the report by friday eod"
+Context: "- <USER_A>: @<USER_B> send me the Q3 budget file by friday eod"
 Input: "okay"
-Output: {"is_commitment":true,"task_summary":"Send report to Tej Thakar","deadline":"<FRIDAY_EOD_UTC>","recipient_identity":"Tej Thakar","urgency_classification":"medium","raw_context_snippet":"okay","confidence_score":0.87,"is_meeting":false,"task_owner":"sender"}
+Output: {"is_commitment":true,"task_summary":"Send Q3 budget file to <USER_A>","deadline":"<FRIDAY_EOD_UTC>","recipient_identity":"<USER_A>","urgency_classification":"medium","raw_context_snippet":"okay","confidence_score":0.87,"is_meeting":false,"task_owner":"sender"}
 
 Input: "Let's try it out"
 Output: {"is_commitment":false,"task_summary":"","deadline":null,"recipient_identity":"","urgency_classification":"low","raw_context_snippet":"","confidence_score":0.04,"is_meeting":false,"task_owner":"sender"}
