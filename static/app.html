@@ -665,7 +665,26 @@ async function doPaddleCheckout(){
     // Initialise Paddle.js once (idempotent)
     if(!_paddleInitialized){
       Paddle.Environment.set(environment === 'production' ? 'production' : 'sandbox');
-      Paddle.Initialize({ token: client_token });
+      Paddle.Initialize({
+        token: client_token,
+        eventCallback: (event) => {
+          if(event.name === 'checkout.completed'){
+            const successEl = document.getElementById('modal-success');
+            if(successEl){
+              successEl.textContent = '✓ Payment confirmed! Your plan will activate within a few seconds.';
+              successEl.style.display='block';
+            }
+            // Webhook needs a moment to land — poll the dashboard a few times
+            let attempts = 0;
+            const poll = setInterval(() => {
+              attempts++;
+              loadDashboard();
+              if(attempts >= 4) clearInterval(poll);
+            }, 2500);
+            setTimeout(closeUpgradeModal, 2500);
+          }
+        },
+      });
       _paddleInitialized = true;
     }
 
@@ -678,17 +697,6 @@ async function doPaddleCheckout(){
         displayMode: 'overlay',
         theme: 'light',
         locale: 'en',
-      },
-      successCallback: () => {
-        const successEl = document.getElementById('modal-success');
-        successEl.textContent = '✓ Payment confirmed! Your plan will activate within a few seconds.';
-        successEl.style.display='block';
-        btn.disabled=false; btn.textContent='Pay securely →';
-        // Reload dashboard after short delay to reflect new plan
-        setTimeout(() => { closeUpgradeModal(); loadDashboard(); }, 3000);
-      },
-      closeCallback: () => {
-        btn.disabled=false; btn.textContent='Pay securely →';
       },
     });
 
