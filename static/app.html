@@ -457,8 +457,8 @@ async function loadDashboard(){
   // Slack card
   renderSlackCard(org, user);
 
-  // Upgrade section
-  if(plan.key !== 'workspace' && plan.key !== 'growth'){
+  // Upgrade section — show for any plan below the top tier (growth)
+  if(plan.key !== 'growth' && plan.key !== 'enterprise'){
     renderUpgradeSection(plan.key);
   }
 }
