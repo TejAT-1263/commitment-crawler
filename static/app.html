@@ -436,8 +436,8 @@ async function loadDashboard(){
   }).join('');
   document.getElementById('pc-features').innerHTML = featHtml;
 
-  // Upgrade btn (sandbox/professional → show)
-  if(plan.key === 'sandbox' || plan.key === 'professional'){
+  // Upgrade btn — show for any plan below the top tier (growth)
+  if(plan.key !== 'growth' && plan.key !== 'enterprise'){
     document.getElementById('pc-upgrade-btn').style.display='block';
   }
 
