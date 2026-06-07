@@ -112,12 +112,12 @@ app.add_middleware(
 
 _CSP = (
     "default-src 'self'; "
-    "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdn.paddle.com https://sandbox-cdn.paddle.com; "
-    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.paddle.com https://sandbox-cdn.paddle.com; "
-    "font-src https://fonts.gstatic.com https://cdn.paddle.com https://sandbox-cdn.paddle.com; "
+    "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://*.paddle.com; "
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://*.paddle.com; "
+    "font-src https://fonts.gstatic.com https://*.paddle.com; "
     "img-src 'self' data: https:; "
-    "connect-src 'self' https://api.paddle.com https://sandbox-api.paddle.com; "
-    "frame-src https://checkout.paddle.com https://sandbox-checkout.paddle.com; "
+    "connect-src 'self' https://*.paddle.com; "
+    "frame-src https://*.paddle.com; "
     "frame-ancestors 'none'"
 )
 
