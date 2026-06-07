@@ -78,9 +78,9 @@ class Settings(BaseSettings):
     paddle_webhook_secret: str = ""        # from Paddle dashboard → Notifications → secret key
     paddle_environment: str = "sandbox"    # "sandbox" or "production"
     # Price IDs — create these in Paddle dashboard → Catalog → Prices
-    paddle_price_professional: str = ""    # $9/user/mo — 1 user
-    paddle_price_workspace: str = ""       # $49/mo flat — up to 20 users
-    paddle_price_growth: str = ""          # $99/mo flat — up to 100 users
+    paddle_price_professional: str = ""    # $9/mo flat — 1 user
+    paddle_price_workspace: str = ""       # $7/user/mo (per-seat) — 2-20 users
+    paddle_price_growth: str = ""          # $5/user/mo (per-seat) — 20-100 users
 
     # ── Email ──────────────────────────────────────────────────────────────────
     resend_api_key: str = ""

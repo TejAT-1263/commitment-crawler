@@ -451,6 +451,8 @@ async def get_me(authorization: Optional[str] = Header(None)):
             "user_limit": plan_cfg["user_limit"],
             "monthly_commitments": monthly_commitments,
             "monthly_limit": plan_cfg["monthly_commitment_limit"],
+            "paid_seats": org.get("paid_seats"),
+            "has_subscription": bool(org.get("subscription_id")),
         }
 
     return JSONResponse({
@@ -465,6 +467,7 @@ async def get_me(authorization: Optional[str] = Header(None)):
             "key": plan_key,
             "display_name": plan_cfg["display_name"],
             "price_display": plan_cfg["price_display"],
+            "user_min": plan_cfg.get("user_min"),
             "calendar_blocking": plan_cfg["calendar_blocking"],
             "follow_ups": plan_cfg["follow_ups"],
             "integrity_scores": plan_cfg["integrity_scores"],

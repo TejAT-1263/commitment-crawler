@@ -242,7 +242,7 @@ body{font-family:'Inter',system-ui,sans-serif;background:#f8faff;color:#0f172a;-
     </div>
 
     <!-- Plan + Slack row -->
-    <div class="dash-grid">
+    <div class="dash-grid" id="billing">
 
       <!-- Current Plan Card -->
       <div id="plan-card" class="plan-card">
@@ -271,6 +271,24 @@ body{font-family:'Inter',system-ui,sans-serif;background:#f8faff;color:#0f172a;-
               <span id="user-usage-text">0 / 1</span>
             </div>
             <div class="usage-bar"><div class="usage-fill ok" id="user-usage-fill" style="width:0%"></div></div>
+          </div>
+        </div>
+
+        <!-- Manage seats (per-seat plans with an active subscription) -->
+        <div id="pc-seats-wrap" style="display:none;margin-top:18px;padding-top:18px;border-top:1px solid var(--border)">
+          <div style="font-size:.84rem;font-weight:700;color:var(--text);margin-bottom:4px">Manage seats</div>
+          <div style="font-size:.8rem;color:var(--text-2);margin-bottom:12px">
+            You're paying for <span id="seats-current" style="font-weight:700;color:var(--text)">—</span> seats ·
+            <span id="seats-active">—</span> active users
+          </div>
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+            <input id="seats-input" type="number" min="1" step="1"
+                   style="width:90px;padding:8px 12px;border:1.5px solid var(--border);border-radius:8px;font-size:.88rem;font-family:inherit"/>
+            <button class="plan-upgrade-btn" id="seats-submit-btn" onclick="submitSeatChange()">Update seats</button>
+            <span id="seats-status" style="font-size:.8rem;color:var(--text-2)"></span>
+          </div>
+          <div style="font-size:.74rem;color:var(--text-3);margin-top:8px">
+            Paddle prorates the charge for the rest of this billing period, then bills the new total from your next renewal.
           </div>
         </div>
 
@@ -423,6 +441,19 @@ async function loadDashboard(){
     document.getElementById('pc-upgrade-btn').style.display='block';
   }
 
+  // Manage seats — only for per-seat plans (user_min set) with an active subscription
+  if(org && org.has_subscription && plan.user_min){
+    window._seatsState = {currentUsers: userCount, userMin: plan.user_min};
+    const wrap = document.getElementById('pc-seats-wrap');
+    wrap.style.display = 'block';
+    const paidSeats = org.paid_seats || plan.user_min;
+    document.getElementById('seats-current').textContent = paidSeats;
+    document.getElementById('seats-active').textContent = userCount;
+    const input = document.getElementById('seats-input');
+    input.value = paidSeats;
+    input.min = Math.max(plan.user_min, userCount);
+  }
+
   // Slack card
   renderSlackCard(org, user);
 
@@ -516,6 +547,58 @@ function scrollToPlans(){
   document.getElementById('upgrade-section')?.scrollIntoView({behavior:'smooth',block:'start'});
 }
 
+async function submitSeatChange(){
+  const statusEl = document.getElementById('seats-status');
+  const btn      = document.getElementById('seats-submit-btn');
+  const input    = document.getElementById('seats-input');
+  const seats    = parseInt(input.value, 10);
+  const state    = window._seatsState || {};
+
+  statusEl.style.color = 'var(--text-2)';
+  statusEl.textContent = '';
+
+  if(!Number.isFinite(seats) || seats < 1){
+    statusEl.style.color = '#dc2626';
+    statusEl.textContent = 'Enter a valid number of seats.';
+    return;
+  }
+  if(state.userMin && seats < state.userMin){
+    statusEl.style.color = '#dc2626';
+    statusEl.textContent = `This plan requires at least ${state.userMin} seats.`;
+    return;
+  }
+  if(state.currentUsers && seats < state.currentUsers){
+    statusEl.style.color = '#dc2626';
+    statusEl.textContent = `You have ${state.currentUsers} active users — can't go below that.`;
+    return;
+  }
+
+  btn.disabled = true;
+  btn.textContent = 'Updating…';
+
+  try{
+    const res = await fetch('/api/billing/update-seats', {
+      method: 'POST',
+      headers: {'Authorization':'Bearer '+TOKEN, 'Content-Type':'application/json'},
+      body: JSON.stringify({seats}),
+    });
+    const data = await res.json();
+    if(!res.ok){
+      statusEl.style.color = '#dc2626';
+      statusEl.textContent = data.detail || 'Could not update seats — please try again.';
+    } else {
+      statusEl.style.color = 'var(--emerald)';
+      statusEl.textContent = 'Update requested — Paddle will confirm shortly and your cap will refresh automatically.';
+    }
+  }catch(_){
+    statusEl.style.color = '#dc2626';
+    statusEl.textContent = 'Network error — please try again.';
+  }finally{
+    btn.disabled = false;
+    btn.textContent = 'Update seats';
+  }
+}
+
 const PLAN_FEATURES_MAP = {
   professional: ['1 user · $9/mo flat','Calendar blocking','Accountability follow-ups','Weekly integrity score'],
   workspace:    ['2–20 users · $7/user/mo','Calendar blocking for all','Accountability follow-ups','Weekly integrity score','Weekly team digest','Admin dashboard'],
@@ -577,7 +660,7 @@ async function doPaddleCheckout(){
       return;
     }
 
-    const { price_id, client_token, environment, org_id, email } = data;
+    const { price_id, client_token, environment, org_id, email, quantity } = data;
 
     // Initialise Paddle.js once (idempotent)
     if(!_paddleInitialized){
@@ -588,7 +671,7 @@ async function doPaddleCheckout(){
 
     // Open Paddle overlay checkout
     Paddle.Checkout.open({
-      items: [{ priceId: price_id, quantity: 1 }],
+      items: [{ priceId: price_id, quantity: quantity || 1 }],
       customData: { org_id: org_id, plan_key: _upgradePlanKey },
       customer:   { email: email || undefined },
       settings: {

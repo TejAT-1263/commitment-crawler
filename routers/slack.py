@@ -790,8 +790,8 @@ async def slack_commands(request: Request):
             if seat_cap:
                 remaining = seat_cap - active_users
                 if remaining <= 2:
-                    upgrade_url = f"{settings.app_base_url}/app"
-                    lines_text += f"\n\n⚠️ *Seats:* {active_users}/{seat_cap} used — <{upgrade_url}|add more seats>"
+                    seats_url = f"{settings.app_base_url}/app#billing" if (paid_seats and org.get("subscription_id")) else f"{settings.app_base_url}/app"
+                    lines_text += f"\n\n⚠️ *Seats:* {active_users}/{seat_cap} used — <{seats_url}|add more seats>"
                 else:
                     lines_text += f"\n\n👥 *Seats:* {active_users}/{seat_cap} active"
 
@@ -1169,14 +1169,28 @@ async def _notify_plan_limit(org: dict, bot_token: str, limit_type: str, plan_cf
 
     plan_name = plan_cfg.get("display_name", "Sandbox")
     upgrade_url = f"{settings.app_base_url}/auth?mode=signup"
+    manage_seats_url = f"{settings.app_base_url}/app#billing"
 
     if limit_type == "user_limit":
         limit_val = plan_cfg["user_limit"]
-        text = (
-            f"📊 *Your workspace has reached the {plan_name} plan user limit ({limit_val} users).*\n\n"
-            f"New team members are being silently skipped until you upgrade.\n"
-            f"Upgrade to Workspace ($49/mo, up to 20 users) or Growth ($99/mo, up to 100 users) → <{upgrade_url}|View plans>"
-        )
+
+        # Orgs already on a per-seat plan with an active subscription can add
+        # seats directly (prorated) instead of going through checkout again.
+        if org.get("subscription_id") and plan_cfg.get("user_min") is not None:
+            text = (
+                f"📊 *Your workspace has reached its purchased seat limit ({limit_val} users on {plan_name}).*\n\n"
+                f"New team members are being silently skipped until you add seats.\n"
+                f"Add more seats (prorated for the rest of this billing period) → <{manage_seats_url}|Manage seats>"
+            )
+        else:
+            workspace_cfg = PLAN_CONFIG["workspace"]
+            growth_cfg    = PLAN_CONFIG["growth"]
+            text = (
+                f"📊 *Your workspace has reached the {plan_name} plan user limit ({limit_val} users).*\n\n"
+                f"New team members are being silently skipped until you upgrade or add seats.\n"
+                f"Upgrade to {workspace_cfg['display_name']} ({workspace_cfg['price_display']}, up to {workspace_cfg['user_limit']} users) "
+                f"or {growth_cfg['display_name']} ({growth_cfg['price_display']}, up to {growth_cfg['user_limit']} users) → <{upgrade_url}|View plans>"
+            )
     else:
         limit_val = plan_cfg["monthly_commitment_limit"]
         text = (
