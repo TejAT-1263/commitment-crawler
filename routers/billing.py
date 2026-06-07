@@ -138,8 +138,8 @@ async def get_checkout_info(request: Request, plan: str, org_id: str = "", email
                     org_id = str(org["id"])
             if not email:
                 email = user.get("email", "")
-        except Exception:
-            pass
+        except Exception as e:
+            logfire.warn("checkout-url: could not resolve org from auth", error=str(e))
 
     plan_cfg = PLAN_CONFIG.get(plan_lower, {})
 
