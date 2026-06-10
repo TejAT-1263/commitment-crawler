@@ -267,6 +267,21 @@ async def get_google_tokens(user_id: str) -> Optional[dict]:
         return None
 
 
+async def delete_google_tokens(user_id: str, org_id: str) -> bool:
+    """Remove a user's stored Google OAuth tokens and unmark calendar_connected."""
+    client = _get_client()
+    try:
+        client.table("google_tokens").delete().eq("user_id", user_id).eq("org_id", org_id).execute()
+        client.table("users").update(
+            {"calendar_connected": False}
+        ).eq("slack_user_id", user_id).eq("org_id", org_id).execute()
+        return True
+    except Exception as exc:  # noqa: BLE001
+        print(f"[db] delete_google_tokens FAILED user={user_id}: {exc}")
+        logfire.error("delete_google_tokens failed", user=user_id, error=str(exc))
+        return False
+
+
 async def update_google_token_access(user_id: str, access_token: str, token_expiry=None) -> None:
     """Refresh only the access token after an automatic token refresh."""
     client = _get_client()

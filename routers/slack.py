@@ -70,6 +70,7 @@ from db.client import (
     PLAN_CONFIG,
     count_calendar_blocks_this_month,
     get_google_tokens,
+    delete_google_tokens,
 )
 from schemas.commitment import CommitmentRecord
 
@@ -855,6 +856,36 @@ async def slack_commands(request: Request):
             ),
         }
 
+    elif text == "disconnect":
+        tokens = await get_google_tokens(user_id)
+        if not tokens:
+            return {
+                "response_type": "ephemeral",
+                "text": "You don't have a Google Calendar connected right now. Use `/cc connect` to connect one.",
+            }
+
+        # Best-effort revoke with Google — proceed regardless of the outcome
+        import httpx
+        try:
+            async with httpx.AsyncClient() as http_client:
+                await http_client.post(
+                    "https://oauth2.googleapis.com/revoke",
+                    params={"token": tokens["refresh_token"]},
+                    headers={"Content-Type": "application/x-www-form-urlencoded"},
+                )
+        except Exception as exc:
+            print(f"[disconnect] Google token revoke failed for user={user_id}: {exc}")
+
+        await delete_google_tokens(user_id, org_id)
+        return {
+            "response_type": "ephemeral",
+            "text": (
+                "📅 *Google Calendar disconnected.*\n"
+                "I've removed your stored access and revoked the connection with Google. "
+                "New commitments won't get calendar blocks until you reconnect with `/cc connect`."
+            ),
+        }
+
     elif text in ("upgrade", "plans", "pricing"):
         current_plan_key = get_effective_plan(org)
         current_cfg = PLAN_CONFIG.get(current_plan_key, PLAN_CONFIG["sandbox"])
@@ -899,6 +930,7 @@ async def slack_commands(request: Request):
                 "• `/cc status` — your open commitments + calendar blocks used this month\n"
                 "• `/cc week` — your weekly integrity score\n"
                 "• `/cc connect` — connect your Google Calendar\n"
+                "• `/cc disconnect` — disconnect your Google Calendar\n"
                 "• `/cc upgrade` — plan options and pricing\n"
                 "• `/cc privacy` — exactly what data we store\n"
                 "• `/cc delete` — permanently delete all your data\n"

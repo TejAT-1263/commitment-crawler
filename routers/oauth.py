@@ -274,15 +274,16 @@ def _install_rejected_page(reason: str) -> str:
     return f"""<!DOCTYPE html><html lang="en"><head>
 <meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
 <title>Sign in required — Commitment Crawler</title>
+<link rel="icon" href="/static/n_favicon.png" type="image/png" sizes="64x64"/>
 <style>
 *{{box-sizing:border-box;margin:0;padding:0}}
-body{{background:#05050f;font-family:'Inter',system-ui,sans-serif;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;color:#f8fafc;-webkit-font-smoothing:antialiased;text-align:center}}
-.card{{background:#0f172a;border:1px solid rgba(255,255,255,.07);border-radius:20px;padding:48px 40px;max-width:420px;width:100%}}
+body{{background:#f8faff;font-family:'Inter',system-ui,sans-serif;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;color:#0f172a;-webkit-font-smoothing:antialiased;text-align:center}}
+.card{{background:#fff;border:1px solid #e2e8f0;border-radius:20px;padding:48px 40px;max-width:420px;width:100%;box-shadow:0 20px 60px rgba(79,70,229,.08)}}
 .icon{{font-size:2.5rem;margin-bottom:16px}}
 h1{{font-size:1.3rem;font-weight:800;margin-bottom:10px;letter-spacing:-.03em}}
 p{{font-size:.88rem;color:#64748b;line-height:1.6;margin-bottom:28px}}
-a{{display:inline-block;padding:12px 28px;background:linear-gradient(135deg,#6366f1,#7c3aed);color:#fff;border-radius:10px;text-decoration:none;font-weight:700;font-size:.92rem}}
-a:hover{{opacity:.9}}
+a{{display:inline-block;padding:12px 28px;background:#4f46e5;color:#fff;border-radius:10px;text-decoration:none;font-weight:700;font-size:.92rem}}
+a:hover{{background:#4338ca}}
 </style></head><body>
 <div class="card">
   <div class="icon">🔒</div>
@@ -299,33 +300,35 @@ def _success_page(team_name: str, plan: str = "sandbox") -> str:
     step3 = (
         "<span>Every Sunday your team gets a personal integrity score. You get the full org view in your dashboard.</span>"
         if is_paid else
-        "<span>Upgrade your plan to unlock calendar blocking, integrity scores, and admin insights — <a href='/app' style='color:#818cf8'>open your dashboard →</a></span>"
+        "<span>Upgrade your plan to unlock calendar blocking, integrity scores, and admin insights — <a href='/app' style='color:#4f46e5'>open your dashboard →</a></span>"
     )
     return f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
 <title>Commitment Crawler — Installation complete</title>
-<link rel="icon" href="/static/logo.svg" type="image/svg+xml"/>
+<link rel="icon" href="/static/n_favicon.png" type="image/png" sizes="64x64"/>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet"/>
 <style>
 *{{box-sizing:border-box;margin:0;padding:0}}
-body{{font-family:'Inter',system-ui,sans-serif;background:#05050f;color:#f8fafc;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}}
-.card{{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.09);border-radius:20px;padding:52px 48px;text-align:center;max-width:480px;width:100%;box-shadow:0 40px 80px rgba(0,0,0,.5)}}
+body{{font-family:'Inter',system-ui,sans-serif;background:#f8faff;color:#0f172a;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;-webkit-font-smoothing:antialiased}}
+.card{{background:#fff;border:1px solid #e2e8f0;border-radius:20px;padding:52px 48px;text-align:center;max-width:480px;width:100%;box-shadow:0 20px 60px rgba(79,70,229,.08)}}
 h1{{font-size:1.7rem;font-weight:800;letter-spacing:-.03em;margin-bottom:12px}}
-p{{color:#94a3b8;font-size:.97rem;line-height:1.7;margin-bottom:20px}}
-.steps{{text-align:left;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.07);border-radius:12px;padding:20px 24px;margin:24px 0}}
-.step{{display:flex;gap:12px;margin-bottom:14px;font-size:.9rem;color:#94a3b8}}
+p{{color:#64748b;font-size:.97rem;line-height:1.7;margin-bottom:20px}}
+.steps{{text-align:left;background:#f8faff;border:1px solid #e2e8f0;border-radius:12px;padding:20px 24px;margin:24px 0}}
+.step{{display:flex;gap:12px;margin-bottom:14px;font-size:.9rem;color:#475569}}
 .step:last-child{{margin-bottom:0}}
-.step-num{{width:22px;height:22px;border-radius:50%;background:rgba(99,102,241,.2);border:1px solid rgba(99,102,241,.3);color:#818cf8;font-size:.75rem;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px}}
+.step-num{{width:22px;height:22px;border-radius:50%;background:#eef2ff;border:1px solid #c7d2fe;color:#4f46e5;font-size:.75rem;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px}}
 .btn-row{{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:20px}}
-.btn{{display:inline-block;background:#6366f1;color:#fff;font-weight:700;font-size:.9rem;padding:11px 24px;border-radius:8px;text-decoration:none;cursor:pointer;border:none;font-family:inherit}}
-.btn-outline{{background:transparent;border:1px solid rgba(255,255,255,.12);color:#94a3b8;text-decoration:none;display:inline-block;font-weight:600;font-size:.9rem;padding:11px 24px;border-radius:8px}}
+.btn{{display:inline-block;background:#4f46e5;color:#fff;font-weight:700;font-size:.9rem;padding:11px 24px;border-radius:8px;text-decoration:none;cursor:pointer;border:none;font-family:inherit}}
+.btn:hover{{background:#4338ca}}
+.btn-outline{{background:#fff;border:1.5px solid #e2e8f0;color:#475569;text-decoration:none;display:inline-block;font-weight:600;font-size:.9rem;padding:11px 24px;border-radius:8px}}
+.btn-outline:hover{{border-color:#4f46e5;color:#4f46e5}}
 </style></head>
 <body><div class="card">
-<img src="/static/logo-act.png" alt="Commitment Crawler" style="height:52px;margin:0 auto 24px;display:block"/>
+<img src="/static/n_logo.png" alt="Commitment Crawler" style="height:52px;margin:0 auto 24px;display:block"/>
 <h1>You're all set, {safe_name}!</h1>
 <p>Commitment Crawler is live in your workspace. Check your Slack DMs — I've sent you the setup guide.</p>
 <div class="steps">
-  <div class="step"><span class="step-num">1</span><span>Go to each channel you want monitored → type <strong style="color:#f8fafc">/invite @CommitmentCrawler</strong></span></div>
+  <div class="step"><span class="step-num">1</span><span>Go to each channel you want monitored → type <strong style="color:#0f172a">/invite @CommitmentCrawler</strong></span></div>
   <div class="step"><span class="step-num">2</span><span>Your team gets a private DM the first time the bot detects their commitment — they can connect Google Calendar then.</span></div>
   <div class="step"><span class="step-num">3</span>{step3}</div>
 </div>
@@ -333,8 +336,8 @@ p{{color:#94a3b8;font-size:.97rem;line-height:1.7;margin-bottom:20px}}
   <button onclick="openSlack()" class="btn">Open Slack</button>
   <a href="{settings.app_base_url}/app" class="btn-outline">Your Dashboard →</a>
 </div>
-<p style="margin-top:14px;font-size:.82rem;color:#475569">
-  If Slack doesn't open, <a href="https://app.slack.com" style="color:#818cf8">open it in your browser →</a>
+<p style="margin-top:14px;font-size:.82rem;color:#94a3b8">
+  If Slack doesn't open, <a href="https://app.slack.com" style="color:#4f46e5">open it in your browser →</a>
 </p>
 </div>
 <script>
@@ -348,20 +351,22 @@ def _calendar_success_page() -> str:
     return """<!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
 <title>Calendar Connected — Commitment Crawler</title>
-<link rel="icon" href="/static/logo.svg" type="image/svg+xml"/>
+<link rel="icon" href="/static/n_favicon.png" type="image/png" sizes="64x64"/>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet"/>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
-body{font-family:'Inter',system-ui,sans-serif;background:#05050f;color:#f8fafc;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
-.card{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.09);border-radius:20px;padding:52px 48px;text-align:center;max-width:440px;width:100%;box-shadow:0 40px 80px rgba(0,0,0,.5)}
-.logo{width:56px;height:56px;margin:0 auto 24px;display:block}
-.check{width:56px;height:56px;border-radius:50%;background:rgba(16,185,129,.15);border:1px solid rgba(16,185,129,.3);display:flex;align-items:center;justify-content:center;margin:0 auto 24px}
+body{font-family:'Inter',system-ui,sans-serif;background:#f8faff;color:#0f172a;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;-webkit-font-smoothing:antialiased}
+.card{background:#fff;border:1px solid #e2e8f0;border-radius:20px;padding:52px 48px;text-align:center;max-width:440px;width:100%;box-shadow:0 20px 60px rgba(79,70,229,.08)}
+.logo{height:48px;margin:0 auto 20px;display:block}
+.check{width:56px;height:56px;border-radius:50%;background:#dcfce7;border:1px solid #bbf7d0;display:flex;align-items:center;justify-content:center;margin:0 auto 24px}
 h1{font-size:1.7rem;font-weight:800;letter-spacing:-.03em;margin-bottom:12px}
-p{color:#94a3b8;font-size:.97rem;line-height:1.7;margin-bottom:20px}
-.detail{background:rgba(16,185,129,.07);border:1px solid rgba(16,185,129,.18);border-radius:10px;padding:14px 18px;margin:20px 0;font-size:.87rem;color:#6ee7b7;text-align:left}
-.btn{display:inline-block;background:#6366f1;color:#fff;font-weight:700;font-size:.9rem;padding:11px 24px;border-radius:8px;text-decoration:none;margin-top:8px}
+p{color:#64748b;font-size:.97rem;line-height:1.7;margin-bottom:20px}
+.detail{background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;padding:14px 18px;margin:20px 0;font-size:.87rem;color:#059669;text-align:left}
+.btn{display:inline-block;background:#4f46e5;color:#fff;font-weight:700;font-size:.9rem;padding:11px 24px;border-radius:8px;text-decoration:none;margin-top:8px}
+.btn:hover{background:#4338ca}
 </style></head>
 <body><div class="card">
+<img src="/static/n_logo.png" alt="Commitment Crawler" class="logo"/>
 <div class="check"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></div>
 <h1>Google Calendar connected!</h1>
 <p>Every commitment you confirm in Slack will now automatically get a focus block on your calendar.</p>
@@ -370,8 +375,8 @@ p{color:#94a3b8;font-size:.97rem;line-height:1.7;margin-bottom:20px}
   Check your Slack DMs for a confirmation.
 </div>
 <button onclick="openSlack()" class="btn">Open Slack</button>
-<p style="margin-top:14px;font-size:.82rem;color:#475569">
-  If Slack doesn't open, <a href="https://app.slack.com" style="color:#6ee7b7">open it in your browser →</a>
+<p style="margin-top:14px;font-size:.82rem;color:#94a3b8">
+  If Slack doesn't open, <a href="https://app.slack.com" style="color:#4f46e5">open it in your browser →</a>
 </p>
 </div>
 <script>
