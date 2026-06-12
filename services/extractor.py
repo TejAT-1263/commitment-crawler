@@ -252,13 +252,23 @@ def _build_extraction(data: dict) -> CommitmentExtraction:
     if data.get("deadline") and deadline:
         print(f"[extractor] deadline {data['deadline']!r} → {deadline.isoformat()}")
 
+    is_commitment = bool(data.get("is_commitment", False))
+    task_summary = str(data.get("task_summary", "")).strip()
+    raw_context_snippet = str(data.get("raw_context_snippet", ""))
+
+    # The model sometimes flags ownership (e.g. bare affirmations like "kal tak kar
+    # deta hoon") without enough context to summarise the task. Fall back to the
+    # raw snippet so the commitment isn't silently dropped downstream.
+    if is_commitment and not task_summary:
+        task_summary = raw_context_snippet.strip()
+
     kwargs: dict = dict(
-        is_commitment=bool(data.get("is_commitment", False)),
-        task_summary=str(data.get("task_summary", "")),
+        is_commitment=is_commitment,
+        task_summary=task_summary,
         deadline=deadline,
         recipient_identity=str(data.get("recipient_identity", "")),
         urgency_classification=UrgencyTier(urgency),
-        raw_context_snippet=str(data.get("raw_context_snippet", "")),
+        raw_context_snippet=raw_context_snippet,
         confidence_score=float(data.get("confidence_score", 0.0)),
         is_meeting=bool(data.get("is_meeting", False)),
         task_owner=task_owner,
@@ -332,6 +342,14 @@ async def extract_commitment(
             raw_text = response.choices[0].message.content or ""
             print(f"[extractor] raw ({len(raw_text)} chars): {raw_text[:200]!r}")
             data = _parse_json(raw_text)
+
+            # Without prior context, there's no "original commitment" to refer back to,
+            # so raw_context_snippet should just be the sender's exact words. The model
+            # occasionally garbles non-Latin scripts when asked to "copy" them — use the
+            # source text directly to guarantee fidelity.
+            if not conversation_context:
+                data["raw_context_snippet"] = text_for_llm
+
             extraction = _build_extraction(data)
             print(
                 f"[extractor] parsed: is_commitment={extraction.is_commitment} "

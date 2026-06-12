@@ -54,10 +54,10 @@ footer a:hover{color:var(--text);border-bottom:1px solid var(--border)}
 <div class="page">
   <div class="page-label">Legal</div>
   <h1>Privacy Policy</h1>
-  <p class="updated">Last updated: June 6, 2026</p>
+  <p class="updated">Last updated: June 12, 2026</p>
 
   <div class="highlight">
-    <p>TL;DR: We read Slack messages only in channels the bot is invited to. We store commitments and user IDs — never message content. We never sell your data. You can request deletion any time.</p>
+    <p>TL;DR: We read Slack messages only in channels Commitment Crawler is invited to. We store commitments and user IDs — never message content. We never sell your data. You can request deletion any time.</p>
   </div>
 
   <div class="highlight">
@@ -70,19 +70,19 @@ footer a:hover{color:var(--text);border-bottom:1px solid var(--border)}
   <h2>2. What data we collect</h2>
   <p>When you install Commitment Crawler in your Slack workspace, we collect:</p>
   <ul>
-    <li><strong>Slack workspace metadata</strong> — team ID, team name, bot access token</li>
+    <li><strong>Slack workspace metadata</strong> — team ID, team name, Slack access token</li>
     <li><strong>User identifiers</strong> — Slack user IDs and display names of people who make commitments</li>
     <li><strong>Extracted commitment data</strong> — the task summary, deadline, recipient, and urgency level that our AI extracts from messages. We do <em>not</em> store raw message content beyond what is needed to extract a commitment.</li>
-    <li><strong>Calendar connection status</strong> — whether a user has connected their Google Calendar (via Composio). We store a connection reference, not your calendar data.</li>
+    <li><strong>Google Calendar access tokens</strong> — if you connect Google Calendar, we store an encrypted OAuth token (via AES-based Fernet encryption) so we can create focus-block events on your behalf. We do not store the contents of your calendar.</li>
     <li><strong>Commitment outcomes</strong> — whether commitments were confirmed, completed, or dismissed</li>
   </ul>
 
   <h2>3. What data we do NOT collect</h2>
   <ul>
     <li>Full message content or conversation history</li>
-    <li>Messages in channels the bot has not been invited to</li>
-    <li>Private DMs between humans (only DMs directly with the bot)</li>
-    <li>Payment information (handled entirely by Lemon Squeezy)</li>
+    <li>Messages in channels Commitment Crawler has not been invited to</li>
+    <li>Private DMs between humans (only direct messages with Commitment Crawler itself)</li>
+    <li>Payment information (handled entirely by Paddle)</li>
     <li>Google Calendar event details or calendar content</li>
   </ul>
 
@@ -101,9 +101,9 @@ footer a:hover{color:var(--text);border-bottom:1px solid var(--border)}
     <li><strong>Slack</strong> — our platform. Governed by <a href="https://slack.com/privacy-policy" target="_blank">Slack's Privacy Policy</a>.</li>
     <li><strong>Supabase</strong> — our database host. Data is stored in a managed PostgreSQL instance. Supabase's privacy policy applies.</li>
     <li><strong>Railway</strong> — our hosting infrastructure. Application runs on Railway's servers.</li>
-    <li><strong>Composio</strong> — used to initiate Google Calendar OAuth connections. We do not store your Google credentials.</li>
+    <li><strong>Google OAuth</strong> — used directly (not via a third party) to connect Google Calendar. Access and refresh tokens are encrypted before being stored and are only used to create your focus-block events.</li>
     <li><strong>Groq</strong> — used to run the AI extraction model (groq.com). Message text is sent to Groq's API to extract commitment data. Groq does not retain data for model training under our API agreement.</li>
-    <li><strong>Lemon Squeezy</strong> — handles all payment processing. We will never see your card details.</li>
+    <li><strong>Paddle</strong> — handles all payment processing. We will never see your card details.</li>
   </ul>
 
   <h2>6. Data retention</h2>
@@ -113,7 +113,7 @@ footer a:hover{color:var(--text);border-bottom:1px solid var(--border)}
   <p>Depending on your jurisdiction, you may have rights to access, correct, or delete your data. To exercise these rights, email <a href="mailto:commitmentcrawler@gmail.com">commitmentcrawler@gmail.com</a> with the subject "Privacy Request" and your Slack workspace ID. We will respond within 30 days.</p>
 
   <h2>8. Security</h2>
-  <p>All data is encrypted in transit (TLS 1.3) and at rest. Bot tokens are stored encrypted in the database. We verify Slack request signatures on every webhook to prevent spoofing. See our <a href="/security">Security page</a> for more detail.</p>
+  <p>All data is encrypted in transit (TLS 1.3). Google Calendar OAuth tokens are encrypted at rest using AES-based (Fernet) encryption before being stored. We verify Slack request signatures on every webhook to prevent spoofing, and admin access is protected by hashed passwords and signed, httpOnly session cookies. See our <a href="/security">Security page</a> for more detail.</p>
 
   <h2>9. Children's privacy</h2>
   <p>The Service is intended for professional use by adults. We do not knowingly collect data from anyone under 16 years of age.</p>

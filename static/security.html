@@ -62,16 +62,18 @@ footer a:hover{color:var(--text);border-bottom:1px solid var(--border)}
 <div class="page">
   <div class="page-label">Trust &amp; Safety</div>
   <h1>Security</h1>
-  <p class="updated">Last updated: May 20, 2026</p>
+  <p class="updated">Last updated: June 12, 2026</p>
 
   <p>We take security seriously. Here's exactly how we protect your data and what we're working toward.</p>
 
   <h2>Current security posture</h2>
   <div class="status-row"><div class="status-dot green"></div><div class="status-label">TLS 1.3 encryption in transit</div><div class="status-note">All endpoints</div></div>
-  <div class="status-row"><div class="status-dot green"></div><div class="status-label">AES-256 encryption at rest</div><div class="status-note">Supabase PostgreSQL</div></div>
-  <div class="status-row"><div class="status-dot green"></div><div class="status-label">Slack signature verification</div><div class="status-note">Every webhook request</div></div>
+  <div class="status-row"><div class="status-dot green"></div><div class="status-label">Encrypted database storage</div><div class="status-note">Supabase PostgreSQL, encrypted at rest</div></div>
+  <div class="status-row"><div class="status-dot green"></div><div class="status-label">Google OAuth tokens encrypted (AES/Fernet)</div><div class="status-note">App-level encryption, not just disk-level</div></div>
+  <div class="status-row"><div class="status-dot green"></div><div class="status-label">Slack signature verification</div><div class="status-note">Every webhook request, replay-protected</div></div>
   <div class="status-row"><div class="status-dot green"></div><div class="status-label">Environment-variable secret management</div><div class="status-note">No secrets in code</div></div>
   <div class="status-row"><div class="status-dot green"></div><div class="status-label">Ephemeral-only user notifications</div><div class="status-note">Private to commitment author</div></div>
+  <div class="status-row"><div class="status-dot green"></div><div class="status-label">Self-serve data deletion</div><div class="status-note"><code>/cc delete</code> wipes commitments, calendar tokens & profile</div></div>
   <div class="status-row"><div class="status-dot amber"></div><div class="status-label">SOC 2 Type II</div><div class="status-note">In progress — Q4 2026</div></div>
 
   <h2>Infrastructure</h2>
@@ -89,7 +91,7 @@ footer a:hover{color:var(--text);border-bottom:1px solid var(--border)}
     <div class="security-card">
       <div class="sc-icon">🔑</div>
       <div class="sc-title">Secrets management</div>
-      <p class="sc-body">All secrets (bot tokens, API keys, signing secrets) are stored as environment variables — never in source code or logs.</p>
+      <p class="sc-body">All secrets (Slack access tokens, API keys, signing secrets) are stored as environment variables — never in source code or logs.</p>
     </div>
     <div class="security-card">
       <div class="sc-icon">🌐</div>
@@ -100,19 +102,19 @@ footer a:hover{color:var(--text);border-bottom:1px solid var(--border)}
 
   <h2>Data access controls</h2>
   <ul>
-    <li>The bot only reads messages in channels it has been explicitly invited to</li>
-    <li>Human-to-human DMs are never accessible to the bot</li>
+    <li>Commitment Crawler only reads messages in channels it has been explicitly invited to</li>
+    <li>Human-to-human DMs are never accessible to Commitment Crawler</li>
     <li>Commitment notifications are sent only to the person who made the commitment — never to managers, admins, or teammates</li>
-    <li>The admin dashboard is protected by a token and scoped strictly to your team's data — no cross-tenant access is possible</li>
-    <li>Each workspace's bot token is stored separately and used only for that workspace's requests</li>
+    <li>The admin dashboard requires a verified admin login (hashed password + signed session cookie) and is scoped strictly to your team's data — no cross-tenant access is possible</li>
+    <li>Each workspace's Slack access token is stored separately and used only for that workspace's requests</li>
   </ul>
 
   <h2>What we don't store</h2>
   <ul>
-    <li>Raw Slack message content (only the extracted commitment summary)</li>
-    <li>Google Calendar credentials or calendar content</li>
-    <li>Payment details (handled entirely by Lemon Squeezy)</li>
-    <li>Messages from channels the bot hasn't been invited to</li>
+    <li>Full conversations or message history — only a short excerpt of the specific message that triggered a detected commitment</li>
+    <li>Your Google Calendar's contents or event details — only an encrypted access token used to create focus blocks</li>
+    <li>Payment details (handled entirely by Paddle)</li>
+    <li>Messages from channels Commitment Crawler hasn't been invited to</li>
   </ul>
 
   <h2>Incident response</h2>
