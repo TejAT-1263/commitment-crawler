@@ -605,6 +605,18 @@ async def delete_user_commitments(user_id: str, org_id: str) -> int:
         return 0
 
 
+async def delete_user_record(user_id: str, org_id: str) -> bool:
+    """Remove a user's row from the users table (display name, calendar status, etc)."""
+    client = _get_client()
+    try:
+        client.table("users").delete().eq("slack_user_id", user_id).eq("org_id", org_id).execute()
+        return True
+    except Exception as exc:  # noqa: BLE001
+        print(f"[db] delete_user_record FAILED user={user_id}: {exc}")
+        logfire.error("delete_user_record failed", user=user_id, error=str(exc))
+        return False
+
+
 async def get_org_weekly_stats(org_id: str) -> list[dict]:
     """All users' weekly stats for the admin dashboard."""
     client = _get_client()

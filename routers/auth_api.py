@@ -130,6 +130,8 @@ async def app_page():
 async def reset_password_page(token: str = ""):
     """Serve the password reset page."""
     from fastapi.responses import HTMLResponse
+    import json as _json
+    token_js = _json.dumps(token).replace("</", "<\\/")
     html = f"""<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -188,7 +190,7 @@ button:disabled{{background:#1e293b;color:#475569;box-shadow:none;cursor:not-all
   <p class="back"><a href="/auth">← Back to sign in</a></p>
 </div>
 <script>
-const TOKEN = "{token}";
+const TOKEN = {token_js};
 function checkReqs() {{
   const pw = document.getElementById('pw').value;
   toggle('req-len',   pw.length >= 8);

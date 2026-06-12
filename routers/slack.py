@@ -71,6 +71,7 @@ from db.client import (
     count_calendar_blocks_this_month,
     get_google_tokens,
     delete_google_tokens,
+    delete_user_record,
 )
 from schemas.commitment import CommitmentRecord
 
@@ -963,10 +964,29 @@ async def slack_commands(request: Request):
                 ),
             }
         count = await delete_user_commitments(user_id, org_id)
+
+        # Best-effort revoke + remove any stored Google Calendar tokens
+        tokens = await get_google_tokens(user_id)
+        if tokens:
+            import httpx
+            try:
+                async with httpx.AsyncClient() as http_client:
+                    await http_client.post(
+                        "https://oauth2.googleapis.com/revoke",
+                        params={"token": tokens["refresh_token"]},
+                        headers={"Content-Type": "application/x-www-form-urlencoded"},
+                    )
+            except Exception as exc:
+                print(f"[delete] Google token revoke failed for user={user_id}: {exc}")
+            await delete_google_tokens(user_id, org_id)
+
+        await delete_user_record(user_id, org_id)
+
         return {
             "response_type": "ephemeral",
             "text": (
-                f"✅ Done. {count} commitment record(s) deleted. "
+                f"✅ Done. {count} commitment record(s) deleted, and your stored profile "
+                "and Google Calendar connection have been removed. "
                 "All your data has been removed from Commitment Crawler."
             ),
         }

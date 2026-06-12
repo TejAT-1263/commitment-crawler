@@ -7,6 +7,7 @@ GET  /connect-calendar/callback   Google redirects here after user authorises
 GET  /dashboard/{team_id}         Admin monitoring dashboard (HTML)
 """
 import asyncio
+import html
 import httpx
 import logfire
 from urllib.parse import urlencode
@@ -418,15 +419,16 @@ def _render_dashboard(org: dict, rows: list[dict]) -> str:
         pct = round((c / t * 100) if t else 100)
         color = "#15803d" if pct >= 90 else "#92400e" if pct >= 70 else "#dc2626"
         bg = "#dcfce7" if pct >= 90 else "#fef9c3" if pct >= 70 else "#fee2e2"
-        open_list = ", ".join(stats["open"][:3]) or "—"
+        open_list = html.escape(", ".join(stats["open"][:3]) or "—")
         rows_html += f"""<tr>
-            <td>{uid}</td><td>{t}</td><td>{c}</td>
+            <td>{html.escape(uid)}</td><td>{t}</td><td>{c}</td>
             <td><span style="background:{bg};color:{color};padding:2px 10px;border-radius:20px;font-weight:700;font-size:12px;">{pct}%</span></td>
             <td style="color:#6b7280;font-size:12px;">{open_list}</td></tr>"""
 
     week = datetime.now(timezone.utc).strftime("Week of %b %d, %Y")
+    team_name = html.escape(org["slack_team_name"])
 
-    return f"""<!DOCTYPE html><html><head><title>{org['slack_team_name']} — Commitment Crawler</title>
+    return f"""<!DOCTYPE html><html><head><title>{team_name} — Commitment Crawler</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 *{{box-sizing:border-box;margin:0;padding:0;}}
@@ -448,7 +450,7 @@ h2{{font-size:15px;font-weight:700;margin-bottom:12px;color:#374151;}}
 </style></head>
 <body>
 <div class="header">
-  <h1>⚙️ Commitment Crawler — {org['slack_team_name']}</h1>
+  <h1>⚙️ Commitment Crawler — {team_name}</h1>
   <span>{week}</span>
 </div>
 <div class="body">
