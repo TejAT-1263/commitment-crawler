@@ -477,9 +477,12 @@ async def get_expired_unresolved_commitments() -> list[dict]:
     """
     Fetch commitments whose calendar block has likely expired (deadline passed)
     but are not yet marked complete. Used by the accountability scheduler.
+    Excludes commitments followed up on within the last 24h, so the
+    30-min scheduler only re-pings once a day.
     """
     client = _get_client()
     cutoff = (datetime.now(timezone.utc) - timedelta(hours=1)).isoformat()
+    followup_cutoff = (datetime.now(timezone.utc) - timedelta(hours=24)).isoformat()
     try:
         res = (
             client.table("commitments")
@@ -488,6 +491,7 @@ async def get_expired_unresolved_commitments() -> list[dict]:
             .eq("completed", False)
             .lt("deadline", cutoff)
             .not_.is_("calendar_event_id", "null")
+            .or_(f"last_followup_at.is.null,last_followup_at.lt.{followup_cutoff}")
             .execute()
         )
         return res.data or []
@@ -495,6 +499,17 @@ async def get_expired_unresolved_commitments() -> list[dict]:
         print(f"[db] get_expired_unresolved_commitments FAILED: {exc}")
         logfire.error("get_expired_unresolved_commitments failed", error=str(exc))
         return []
+
+
+async def mark_followup_sent(commitment_id: str) -> None:
+    """Stamp last_followup_at so the accountability loop doesn't re-ping for 24h."""
+    client = _get_client()
+    try:
+        client.table("commitments").update(
+            {"last_followup_at": datetime.now(timezone.utc).isoformat()}
+        ).eq("id", commitment_id).execute()
+    except Exception as exc:  # noqa: BLE001
+        print(f"[db] mark_followup_sent FAILED id={commitment_id}: {exc}")
 
 
 async def get_weekly_stats(user_id: str, org_id: str) -> dict:

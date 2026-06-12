@@ -87,7 +87,7 @@ async def _run_accountability_loops() -> None:
     then send accountability check-in DMs via the org's bot token.
     """
     try:
-        from db.client import get_expired_unresolved_commitments, get_org_by_team_id
+        from db.client import get_expired_unresolved_commitments, get_org_by_team_id, mark_followup_sent
         from services.notifier import send_accountability_followup
         from supabase import create_client
         from config import settings
@@ -130,6 +130,7 @@ async def _run_accountability_loops() -> None:
                 task_summary=item.get("task_summary", "your task"),
                 slack_client=slack_client,
             )
+            await mark_followup_sent(item["id"])
 
     except Exception as exc:  # noqa: BLE001
         logfire.error("Accountability loop job failed", error=str(exc))
