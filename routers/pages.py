@@ -1,8 +1,7 @@
 """
 routers/pages.py — Static HTML pages.
 
-Public:  /privacy  /terms  /security  /static/logo.svg
-Locked:  /about /changelog → redirect to /
+Public:  /privacy  /terms  /security  /support  /static/logo.svg
 """
 import os
 from fastapi import APIRouter
@@ -55,6 +54,9 @@ async def security(): return _page("security.html")
 
 @router.get("/refund",   include_in_schema=False)
 async def refund():   return _page("refund.html")
+
+@router.get("/support",  include_in_schema=False)
+async def support():  return _page("support.html")
 
 # ── SEO / comparison pages ────────────────────────────────────────────────────
 @router.get("/vs-slack-reminders", include_in_schema=False)

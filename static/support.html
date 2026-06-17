@@ -1,0 +1,419 @@
+<!DOCTYPE html><html lang="en"><head>
+<meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Support — Commitment Crawler AI</title>
+<link rel="icon" href="/static/n_favicon.png" type="image/png" sizes="64x64"/><link rel="apple-touch-icon" sizes="180x180" href="/static/n_logo.png"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#ffffff;--surface:#f8faff;--border:#e2e8f0;--indigo:#4f46e5;--indigo-light:#818cf8;--text:#0f172a;--text-2:#475569;--text-3:#94a3b8;--emerald:#10b981;--radius:12px}
+html{scroll-behavior:smooth}
+body{font-family:'Inter',system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--bg);color:var(--text);line-height:1.7;-webkit-font-smoothing:antialiased}
+
+/* ── NAV ── */
+nav{display:flex;align-items:center;justify-content:space-between;padding:16px 48px;background:#fff;border-bottom:1px solid var(--border);position:sticky;top:0;z-index:100}
+.nav-logo{display:flex;align-items:center;text-decoration:none}
+.nav-logo img{height:60px;width:auto;display:block}
+.nav-back{font-size:.88rem;color:var(--text-3);text-decoration:none;transition:color .15s}
+.nav-back:hover{color:var(--text);border-bottom:1px solid var(--border)}
+
+/* ── HERO ── */
+.hero{padding:64px 24px 48px;text-align:center;position:relative;overflow:hidden}
+.hero::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse 60% 50% at 50% -10%,rgba(79,70,229,.12) 0%,transparent 60%)}
+.hero-inner{position:relative;z-index:1;max-width:640px;margin:0 auto}
+.page-label{font-size:.72rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--indigo-light);margin-bottom:12px;display:inline-flex;align-items:center;gap:8px}
+.page-label::before{content:'';width:18px;height:1.5px;background:var(--indigo-light)}
+h1{font-size:clamp(2rem,4vw,2.8rem);font-weight:800;letter-spacing:-.03em;margin-bottom:12px;line-height:1.1}
+.hero p{font-size:1.05rem;color:var(--text-2);max-width:500px;margin:0 auto}
+
+/* ── QUICK LINKS ── */
+.quick-links{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin-top:28px}
+.ql{display:inline-flex;align-items:center;gap:6px;padding:10px 20px;border-radius:8px;font-size:.88rem;font-weight:600;text-decoration:none;border:1px solid var(--border);color:var(--text-2);background:#fff;transition:all .15s}
+.ql:hover{border-color:var(--indigo);color:var(--indigo);transform:translateY(-1px)}
+
+/* ── CONTENT ── */
+.content{max-width:800px;margin:0 auto;padding:0 24px 96px}
+h2{font-size:1.35rem;font-weight:800;color:var(--text);margin:56px 0 20px;letter-spacing:-.02em;scroll-margin-top:80px}
+h3{font-size:1.05rem;font-weight:700;color:var(--text);margin:28px 0 10px}
+p{color:var(--text-2);margin-bottom:16px;font-size:.95rem}
+ul,ol{color:var(--text-2);margin:0 0 16px 20px;font-size:.95rem}
+ul li,ol li{margin-bottom:8px;line-height:1.65}
+a{color:var(--indigo-light);text-decoration:none}
+a:hover{text-decoration:underline}
+code{background:rgba(99,102,241,.08);color:var(--indigo);padding:2px 7px;border-radius:5px;font-size:.88em;font-family:'SF Mono',Menlo,Consolas,monospace}
+.highlight{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:20px 24px;margin:20px 0}
+.highlight p{margin-bottom:0}
+
+/* ── COMMAND TABLE ── */
+.cmd-table{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;margin:16px 0 24px}
+.cmd-table th{background:var(--surface);padding:12px 16px;text-align:left;font-size:.75rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--text-3);border-bottom:1px solid var(--border)}
+.cmd-table td{padding:12px 16px;font-size:.9rem;border-bottom:1px solid #f1f5f9;vertical-align:top}
+.cmd-table tr:last-child td{border-bottom:none}
+.cmd-table tr:hover td{background:rgba(99,102,241,.02)}
+
+/* ── TROUBLESHOOT CARDS ── */
+.ts-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px;margin:20px 0}
+.ts-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:24px}
+.ts-card h4{font-size:.95rem;font-weight:700;color:var(--text);margin-bottom:8px}
+.ts-card p{font-size:.88rem;margin-bottom:0;color:var(--text-2)}
+.ts-card ol{font-size:.88rem;margin:8px 0 0 18px;color:var(--text-2)}
+.ts-card ol li{margin-bottom:4px}
+
+/* ── STATUS ITEMS ── */
+.plan-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin:16px 0 24px}
+.plan-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px;text-align:center}
+.plan-card .plan-name{font-size:.92rem;font-weight:700;color:var(--text)}
+.plan-card .plan-price{font-size:1.3rem;font-weight:800;color:var(--indigo);margin:6px 0 4px}
+.plan-card .plan-detail{font-size:.78rem;color:var(--text-3)}
+
+/* ── CONTACT BOX ── */
+.contact-box{background:linear-gradient(135deg,rgba(79,70,229,.06),rgba(99,102,241,.04));border:1px solid rgba(99,102,241,.18);border-radius:14px;padding:32px;margin:32px 0;text-align:center}
+.contact-box h3{font-size:1.1rem;font-weight:800;color:var(--text);margin-bottom:10px}
+.contact-box p{font-size:.92rem;margin-bottom:16px}
+.contact-btn{display:inline-flex;align-items:center;gap:8px;padding:12px 28px;background:var(--indigo);color:#fff;border-radius:8px;font-size:.92rem;font-weight:700;text-decoration:none;transition:all .15s}
+.contact-btn:hover{background:#4338ca;text-decoration:none;transform:translateY(-1px)}
+
+/* ── DIVIDER ── */
+.section-divider{height:1px;background:var(--border);margin:0 auto;max-width:800px}
+
+/* ── FOOTER ── */
+footer{background:#0f172a;padding:64px 40px 40px;color:#94a3b8}
+.footer-grid{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:48px;margin-bottom:48px}
+@media(max-width:768px){.footer-grid{grid-template-columns:1fr 1fr};footer{padding:48px 20px 32px}}
+@media(max-width:480px){.footer-grid{grid-template-columns:1fr}}
+.footer-logo{display:flex;align-items:center;margin-bottom:14px}
+.footer-logo img{height:64px;width:auto;filter:brightness(0) invert(1);opacity:.85}
+.footer-brand-p{font-size:.86rem;color:#64748b;line-height:1.65;max-width:240px}
+.footer-col h4{font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:#475569;margin-bottom:14px}
+.footer-col a{display:block;font-size:.86rem;color:#64748b;text-decoration:none;margin-bottom:10px;transition:color .15s}
+.footer-col a:hover{color:#e2e8f0}
+.footer-bottom{border-top:1px solid #1e293b;padding-top:24px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;font-size:.78rem;color:#475569}
+
+@media(max-width:768px){nav{padding:14px 20px}.hero{padding:48px 20px 36px}.content{padding:0 20px 80px}.ts-grid{grid-template-columns:1fr}}
+</style>
+</head><body>
+
+<nav>
+  <a class="nav-logo" href="/"><img src="/static/n_logo.png" alt="Commitment Crawler"/></a>
+  <a class="nav-back" href="/">← Back to home</a>
+</nav>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-inner">
+    <div class="page-label">Help Center</div>
+    <h1>Support</h1>
+    <p>Everything you need to get the most out of Commitment Crawler — from first install to advanced features.</p>
+    <div class="quick-links">
+      <a class="ql" href="#getting-started">Getting started</a>
+      <a class="ql" href="#commands">Commands</a>
+      <a class="ql" href="#features">Features</a>
+      <a class="ql" href="#troubleshooting">Troubleshooting</a>
+      <a class="ql" href="#billing">Billing</a>
+      <a class="ql" href="#data-privacy">Data &amp; privacy</a>
+      <a class="ql" href="#contact">Contact</a>
+    </div>
+  </div>
+</div>
+
+<div class="content">
+
+  <!-- ────── GETTING STARTED ────── -->
+  <h2 id="getting-started">Getting started</h2>
+
+  <h3>Step 1: Install</h3>
+  <p>Sign up at <a href="/auth?mode=signup">commitmentcrawler.com/auth</a> and click "Add to Slack." This installs Commitment Crawler into your workspace. Only a Slack workspace admin can complete the installation.</p>
+
+  <h3>Step 2: Invite to channels</h3>
+  <p>In each channel you want monitored, type:</p>
+  <div class="highlight"><p><code>/invite @CommitmentCrawler</code></p></div>
+  <p>Commitment Crawler will <strong>only</strong> see messages in channels it has been explicitly invited to. It cannot access DMs between humans, private channels it hasn't been added to, or any channel it hasn't been invited to.</p>
+
+  <h3>Step 3: Start working normally</h3>
+  <p>That's it. When someone makes a commitment ("I'll send the report by Friday", "Let me handle that by EOD"), Commitment Crawler detects it and sends a <strong>private, ephemeral nudge</strong> — visible only to the person who made the commitment — asking them to confirm, edit, or dismiss it.</p>
+
+  <h3>Step 4: Connect Google Calendar (optional)</h3>
+  <p>Any team member can type <code>/cc connect</code> in Slack to link their Google Calendar. Once connected, every confirmed commitment automatically creates a focus block on their calendar. This is entirely optional and per-user — it's never required.</p>
+
+  <!-- ────── SLASH COMMANDS ────── -->
+  <h2 id="commands">Slash commands</h2>
+  <p>All commands are typed directly in Slack. Responses are always <strong>ephemeral</strong> (private to you — nobody else in the channel sees them).</p>
+
+  <table class="cmd-table">
+    <thead>
+      <tr><th>Command</th><th>What it does</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>/cc status</code></td>
+        <td>Shows your open (unresolved) commitments and how many calendar blocks you've used this month. Great for a quick personal check-in.</td>
+      </tr>
+      <tr>
+        <td><code>/cc week</code></td>
+        <td>Your weekly integrity score — the percentage of commitments you confirmed and completed in the last 7 days. Also available as <code>/cc score</code> or <code>/cc stats</code>.</td>
+      </tr>
+      <tr>
+        <td><code>/cc connect</code></td>
+        <td>Sends you a private link to connect your Google Calendar via OAuth. Takes about 30 seconds. Once connected, every confirmed commitment gets an automatic focus block.</td>
+      </tr>
+      <tr>
+        <td><code>/cc disconnect</code></td>
+        <td>Revokes the Google Calendar connection and removes your stored access tokens. New commitments won't get calendar blocks until you reconnect.</td>
+      </tr>
+      <tr>
+        <td><code>/cc upgrade</code></td>
+        <td>Shows available plans and pricing. Also available as <code>/cc plans</code> or <code>/cc pricing</code>.</td>
+      </tr>
+      <tr>
+        <td><code>/cc privacy</code></td>
+        <td>A quick summary of exactly what data Commitment Crawler stores, how messages are processed, and a link to the full privacy policy.</td>
+      </tr>
+      <tr>
+        <td><code>/cc delete</code></td>
+        <td>Starts the data deletion flow. You'll be asked to confirm with <code>/cc delete confirm</code>. This permanently erases all your commitment records, your Google Calendar connection, and your user profile. Cannot be undone.</td>
+      </tr>
+      <tr>
+        <td><code>/cc help</code></td>
+        <td>Shows the command reference inside Slack.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <!-- ────── FEATURES ────── -->
+  <h2 id="features">Features in detail</h2>
+
+  <h3>Commitment detection</h3>
+  <p>Commitment Crawler uses an AI model (hosted on Groq) to analyze messages in real time. It detects ownership language — "I'll handle it", "Sending the doc by Friday", "Main kal tak kar deta hoon" — in English, Hindi, Hinglish, Spanish, French, German, Portuguese, Japanese, and other languages. Detection runs at a 75% confidence threshold; anything below is silently ignored to minimize false positives.</p>
+
+  <h3>Ephemeral confirmation nudge</h3>
+  <p>When a commitment is detected, the author receives a private Slack popup (ephemeral message) with the extracted task summary, deadline, and urgency level. They can:</p>
+  <ul>
+    <li><strong>Confirm</strong> — locks in the commitment and (if Google Calendar is connected) creates a focus block</li>
+    <li><strong>Snooze to tomorrow</strong> — reschedules the commitment's deadline to the next day</li>
+    <li><strong>Dismiss</strong> — removes it entirely, no record kept</li>
+  </ul>
+  <p>Nobody else in the channel sees this interaction.</p>
+
+  <h3>Google Calendar blocking</h3>
+  <p>When a user confirms a commitment and has Google Calendar connected, a focus-block event is automatically created before the deadline. The event includes the task summary, the channel where the commitment was made, and a direct link back to the original Slack message. Meeting-type commitments (calls, syncs, standups) also add detected attendees as calendar invitees.</p>
+
+  <h3>Accountability follow-ups</h3>
+  <p>If a confirmed commitment's deadline passes and it hasn't been marked complete, Commitment Crawler sends a gentle private DM asking "Did you get this done?" — with options to mark it complete or snooze. Follow-ups are sent at most <strong>once per 24 hours per commitment</strong> to avoid being intrusive.</p>
+
+  <h3>Weekly integrity score</h3>
+  <p>Every Sunday at 6 PM UTC, each user receives a private DM with their personal integrity score — the percentage of commitments they confirmed and completed that week. Admins on paid plans also receive a team-wide digest with aggregate scores.</p>
+
+  <h3>Admin dashboard</h3>
+  <p>Available on Workspace and Growth plans. The admin who installed Commitment Crawler can access a web dashboard showing team-wide commitment stats, completion rates, and member breakdowns. Access is restricted to verified admin email addresses with hashed-password authentication.</p>
+
+  <h3>Multilingual support</h3>
+  <p>Commitment Crawler understands commitment language across multiple languages, including mixed-language messages (like Hinglish). Tested and verified with:</p>
+  <ul>
+    <li><strong>English:</strong> "I'll send you the proposal draft by end of week."</li>
+    <li><strong>Hindi:</strong> "मैं कल तक रिपोर्ट भेज दूंगा" — <em>I'll send the report by tomorrow</em></li>
+    <li><strong>Spanish:</strong> "Lo termino para el viernes" — <em>I'll finish it by Friday</em></li>
+    <li><strong>French:</strong> "Je m'en occupe avant jeudi" — <em>I'll handle it before Thursday</em></li>
+    <li><strong>German:</strong> "Ich schicke dir das bis Montag" — <em>I'll send you that by Monday</em></li>
+    <li><strong>Portuguese:</strong> "Vou entregar até amanhã" — <em>I'll deliver by tomorrow</em></li>
+    <li><strong>Japanese:</strong> "明日までに送ります" — <em>I'll send it by tomorrow</em></li>
+    <li><strong>Hinglish:</strong> "Main kal tak kar deta hoon" — <em>I'll get it done by tomorrow</em></li>
+  </ul>
+
+  <!-- ────── TROUBLESHOOTING ────── -->
+  <h2 id="troubleshooting">Troubleshooting</h2>
+
+  <div class="ts-grid">
+    <div class="ts-card">
+      <h4>Commitment Crawler isn't detecting my messages</h4>
+      <ol>
+        <li>Make sure you've run <code>/invite @CommitmentCrawler</code> in the channel</li>
+        <li>Check that your message contains clear ownership language ("I'll...", "I'm going to...", "Let me handle...")</li>
+        <li>Vague statements like "we should look into this" are intentionally not flagged — only clear personal ownership</li>
+        <li>If you're testing, try a realistic commitment like: "I'll send you the doc by tomorrow"</li>
+      </ol>
+    </div>
+
+    <div class="ts-card">
+      <h4>I'm not getting the ephemeral popup</h4>
+      <ol>
+        <li>The nudge only appears to the person who made the commitment</li>
+        <li>It's ephemeral — if you refresh Slack, it disappears (this is by design)</li>
+        <li>Messages below the 75% confidence threshold are silently skipped</li>
+        <li>If you previously dismissed similar commitments, the system may have learned your preference</li>
+      </ol>
+    </div>
+
+    <div class="ts-card">
+      <h4>My calendar block didn't appear</h4>
+      <ol>
+        <li>Run <code>/cc connect</code> to verify your Google Calendar is connected</li>
+        <li>You must tap "Confirm" on the nudge — dismissed commitments don't get calendar blocks</li>
+        <li>Check that your plan includes calendar blocking (Sandbox plan does not)</li>
+        <li>If the commitment has no deadline, the system creates a 1-hour block for the next business day</li>
+      </ol>
+    </div>
+
+    <div class="ts-card">
+      <h4>I'm getting too many follow-up reminders</h4>
+      <p>Commitment Crawler sends at most one follow-up per commitment per 24 hours. If you have many open commitments, you may receive several messages in one day — one for each overdue item. To clear them, tap "Done" or "Snooze" on each follow-up, or run <code>/cc status</code> to review all open items.</p>
+    </div>
+
+    <div class="ts-card">
+      <h4>I want to stop Commitment Crawler in a channel</h4>
+      <p>Remove it from the channel by typing <code>/remove @CommitmentCrawler</code>. This immediately stops monitoring in that channel. Existing commitments from that channel are not deleted.</p>
+    </div>
+
+    <div class="ts-card">
+      <h4>I want to delete all my data</h4>
+      <ol>
+        <li>Type <code>/cc delete</code> in any Slack channel or DM with Commitment Crawler</li>
+        <li>Confirm with <code>/cc delete confirm</code></li>
+        <li>This permanently deletes your commitment records, revokes and removes your Google Calendar tokens, and removes your user profile</li>
+      </ol>
+    </div>
+  </div>
+
+  <!-- ────── BILLING ────── -->
+  <h2 id="billing">Billing &amp; plans</h2>
+
+  <div class="plan-grid">
+    <div class="plan-card">
+      <div class="plan-name">Sandbox</div>
+      <div class="plan-price">Free</div>
+      <div class="plan-detail">1 user · 10 commitments/mo</div>
+    </div>
+    <div class="plan-card">
+      <div class="plan-name">Professional</div>
+      <div class="plan-price">$9/mo</div>
+      <div class="plan-detail">1 user · Unlimited · Calendar</div>
+    </div>
+    <div class="plan-card">
+      <div class="plan-name">Workspace</div>
+      <div class="plan-price">$7/user/mo</div>
+      <div class="plan-detail">2–20 users · All features</div>
+    </div>
+    <div class="plan-card">
+      <div class="plan-name">Growth</div>
+      <div class="plan-price">$5/user/mo</div>
+      <div class="plan-detail">20–100 users · Priority support</div>
+    </div>
+  </div>
+
+  <h3>What's included in each plan</h3>
+  <ul>
+    <li><strong>Sandbox (free):</strong> Commitment detection, Slack integration, 1 user, 10 commitments/month. No calendar blocking, follow-ups, or admin dashboard.</li>
+    <li><strong>Professional ($9/mo):</strong> Everything in Sandbox + unlimited commitments, Google Calendar blocking, accountability follow-ups, and weekly integrity scores. For 1 user.</li>
+    <li><strong>Workspace ($7/user/mo):</strong> Everything in Professional + multi-user support (2–20), weekly team digest, and admin dashboard with team-wide analytics.</li>
+    <li><strong>Growth ($5/user/mo):</strong> Everything in Workspace for teams of 20–100, with priority email support and volume pricing.</li>
+  </ul>
+
+  <h3>How billing works</h3>
+  <ul>
+    <li>Payments are processed by <a href="https://www.paddle.com" target="_blank">Paddle</a>. We never see your card details.</li>
+    <li>Workspace and Growth plans are billed per user per month. When new team members are detected, your seat count updates automatically with prorated charges.</li>
+    <li>You can cancel any time from your <a href="/app">dashboard</a>. Your plan stays active until the end of the billing period, then moves to Sandbox.</li>
+    <li>No lock-in. No annual contracts. No hidden fees.</li>
+  </ul>
+
+  <h3>Refunds</h3>
+  <p>If you're not satisfied within the first 14 days of a paid plan, email us and we'll issue a full refund — no questions asked. See our <a href="/refund">refund policy</a> for details.</p>
+
+  <!-- ────── DATA & PRIVACY ────── -->
+  <h2 id="data-privacy">Data &amp; privacy</h2>
+
+  <h3>What data does Commitment Crawler store?</h3>
+  <ul>
+    <li><strong>Commitment records:</strong> task summary, deadline, urgency, confirmation/completion status, and a short excerpt of the triggering message</li>
+    <li><strong>User identifiers:</strong> Slack user IDs and display names</li>
+    <li><strong>Workspace metadata:</strong> Slack team ID, team name, and an encrypted Slack access token</li>
+    <li><strong>Google Calendar tokens:</strong> encrypted at rest using AES-based Fernet encryption (if you've connected your calendar)</li>
+    <li><strong>Weekly integrity scores:</strong> aggregate completion counts per user per week</li>
+  </ul>
+
+  <h3>What does Commitment Crawler NOT store?</h3>
+  <ul>
+    <li>Full conversations or message history — only a short excerpt of the specific message that triggered a detected commitment</li>
+    <li>Messages from channels Commitment Crawler hasn't been invited to</li>
+    <li>Private DMs between humans</li>
+    <li>Your Google Calendar's event contents or schedule</li>
+    <li>Payment card details (handled entirely by Paddle)</li>
+  </ul>
+
+  <h3>How is message data processed?</h3>
+  <p>When a message is sent in a channel Commitment Crawler has been invited to, the text is sent to Groq's API (groq.com) for AI analysis. Groq does not retain API data for model training. If a commitment is detected, the extracted summary and a short context excerpt are stored. The full message is not retained.</p>
+
+  <h3>Can I delete my data?</h3>
+  <p>Yes, instantly. Type <code>/cc delete</code> in Slack, confirm with <code>/cc delete confirm</code>, and all your commitment records, calendar tokens, and user profile are permanently erased. No support ticket required. Workspace admins can also email us to request a full workspace-level data purge.</p>
+
+  <h3>Where is data hosted?</h3>
+  <ul>
+    <li><strong>Application:</strong> <a href="https://railway.app" target="_blank">Railway</a> (managed hosting, automatic TLS)</li>
+    <li><strong>Database:</strong> <a href="https://supabase.com" target="_blank">Supabase</a> (managed PostgreSQL, encrypted at rest, daily backups)</li>
+    <li><strong>AI processing:</strong> <a href="https://groq.com" target="_blank">Groq</a> (no data retention for training)</li>
+  </ul>
+
+  <p>For the full details, see our <a href="/privacy">Privacy Policy</a> and <a href="/security">Security</a> pages.</p>
+
+  <!-- ────── CONTACT ────── -->
+  <h2 id="contact">Contact us</h2>
+
+  <div class="contact-box">
+    <h3>Need help? We'd love to hear from you.</h3>
+    <p>Whether it's a bug, a feature request, a billing question, or just a question about how something works — we respond to every message within 24 hours (usually much faster).</p>
+    <a href="mailto:commitmentcrawler@gmail.com" class="contact-btn">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+      commitmentcrawler@gmail.com
+    </a>
+  </div>
+
+  <h3>Other ways to reach us</h3>
+  <ul>
+    <li><strong>Email:</strong> <a href="mailto:commitmentcrawler@gmail.com">commitmentcrawler@gmail.com</a> — for general support, billing questions, feature requests, and partnership inquiries</li>
+    <li><strong>Privacy requests:</strong> Email with the subject "Privacy Request" and your Slack workspace ID. We respond within 30 days per GDPR requirements.</li>
+    <li><strong>Security issues:</strong> Email with the subject "Security Report". We acknowledge within 24 hours and work to resolve valid issues promptly. Please practice responsible disclosure.</li>
+    <li><strong>Billing issues:</strong> Email with your workspace name and the email address associated with your Paddle account. We'll look into it immediately.</li>
+  </ul>
+
+  <h3>Response times</h3>
+  <ul>
+    <li><strong>General support:</strong> within 24 hours (usually same-day)</li>
+    <li><strong>Priority support (Growth plan):</strong> within 4 hours during business hours (IST)</li>
+    <li><strong>Security reports:</strong> acknowledged within 24 hours</li>
+    <li><strong>Privacy/GDPR requests:</strong> within 30 days (typically within 1 week)</li>
+  </ul>
+
+</div>
+
+<footer>
+  <div class="footer-grid">
+    <div>
+      <div class="footer-logo"><img src="/static/n_logo.png" alt="Commitment Crawler"/></div>
+      <p class="footer-brand-p">The AI accountability layer for teams that run on Slack. Never drop a ball again.</p>
+    </div>
+    <div class="footer-col">
+      <h4>Product</h4>
+      <a href="/#how-it-works">How it works</a>
+      <a href="/#features">Features</a>
+      <a href="/#pricing">Pricing</a>
+      <a href="/#faq">FAQ</a>
+    </div>
+    <div class="footer-col">
+      <h4>Company</h4>
+      <a href="/about">About</a>
+      <a href="/changelog">Changelog</a>
+      <a href="/security">Security</a>
+      <a href="/support">Support</a>
+    </div>
+    <div class="footer-col">
+      <h4>Legal</h4>
+      <a href="/privacy">Privacy Policy</a>
+      <a href="/terms">Terms of Service</a>
+      <a href="/refund">Refund Policy</a>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <span>© 2026 Commitment Crawler AI. All rights reserved.</span>
+    <span>Built for teams that keep their word.</span>
+  </div>
+</footer>
+</body></html>
