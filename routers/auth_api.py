@@ -167,7 +167,7 @@ button:disabled{{background:#1e293b;color:#475569;box-shadow:none;cursor:not-all
 </style>
 </head>
 <body>
-<div class="logo"><img src="/static/n_logo.png" alt="Commitment Crawler"/></div>
+<div class="logo"><img src="/static/logo.png" alt="Commitment Crawler"/></div>
 <div class="card">
   <h1>Set a new password</h1>
   <p class="sub">Choose a strong password for your Commitment Crawler account.</p>

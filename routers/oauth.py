@@ -275,7 +275,7 @@ def _install_rejected_page(reason: str) -> str:
     return f"""<!DOCTYPE html><html lang="en"><head>
 <meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
 <title>Sign in required — Commitment Crawler</title>
-<link rel="icon" href="/static/n_favicon.png" type="image/png" sizes="64x64"/>
+<link rel="icon" href="/static/favicon.png" type="image/png" sizes="64x64"/>
 <style>
 *{{box-sizing:border-box;margin:0;padding:0}}
 body{{background:#f8faff;font-family:'Inter',system-ui,sans-serif;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;color:#0f172a;-webkit-font-smoothing:antialiased;text-align:center}}
@@ -306,7 +306,7 @@ def _success_page(team_name: str, plan: str = "sandbox") -> str:
     return f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
 <title>Commitment Crawler — Installation complete</title>
-<link rel="icon" href="/static/n_favicon.png" type="image/png" sizes="64x64"/>
+<link rel="icon" href="/static/favicon.png" type="image/png" sizes="64x64"/>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet"/>
 <style>
 *{{box-sizing:border-box;margin:0;padding:0}}
@@ -325,7 +325,7 @@ p{{color:#64748b;font-size:.97rem;line-height:1.7;margin-bottom:20px}}
 .btn-outline:hover{{border-color:#4f46e5;color:#4f46e5}}
 </style></head>
 <body><div class="card">
-<img src="/static/n_logo.png" alt="Commitment Crawler" style="height:52px;margin:0 auto 24px;display:block"/>
+<img src="/static/logo.png" alt="Commitment Crawler" style="height:52px;margin:0 auto 24px;display:block"/>
 <h1>You're all set, {safe_name}!</h1>
 <p>Commitment Crawler is live in your workspace. Check your Slack DMs — I've sent you the setup guide.</p>
 <div class="steps">
@@ -352,7 +352,7 @@ def _calendar_success_page() -> str:
     return """<!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
 <title>Calendar Connected — Commitment Crawler</title>
-<link rel="icon" href="/static/n_favicon.png" type="image/png" sizes="64x64"/>
+<link rel="icon" href="/static/favicon.png" type="image/png" sizes="64x64"/>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet"/>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
@@ -367,7 +367,7 @@ p{color:#64748b;font-size:.97rem;line-height:1.7;margin-bottom:20px}
 .btn:hover{background:#4338ca}
 </style></head>
 <body><div class="card">
-<img src="/static/n_logo.png" alt="Commitment Crawler" class="logo"/>
+<img src="/static/logo.png" alt="Commitment Crawler" class="logo"/>
 <div class="check"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></div>
 <h1>Google Calendar connected!</h1>
 <p>Every commitment you confirm in Slack will now automatically get a focus block on your calendar.</p>
