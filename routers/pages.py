@@ -80,6 +80,36 @@ async def chat_responses_commitments(): return _page("chat-responses-commitments
 @router.get("/slack-remote-teams", include_in_schema=False)
 async def slack_remote_teams(): return _page("slack-remote-teams.html")
 
+@router.get("/slack-calendar-integration", include_in_schema=False)
+async def slack_calendar_integration(): return _page("slack-calendar-integration.html")
+
+@router.get("/daily-task-list", include_in_schema=False)
+async def daily_task_list(): return _page("daily-task-list.html")
+
+@router.get("/slack-notifications-guide", include_in_schema=False)
+async def slack_notifications_guide(): return _page("slack-notifications-guide.html")
+
+@router.get("/action-items-tracking", include_in_schema=False)
+async def action_items_tracking(): return _page("action-items-tracking.html")
+
+@router.get("/slack-workflow-automation", include_in_schema=False)
+async def slack_workflow_automation(): return _page("slack-workflow-automation.html")
+
+@router.get("/slack-survey-feedback", include_in_schema=False)
+async def slack_survey_feedback(): return _page("slack-survey-feedback.html")
+
+@router.get("/slack-startup-guide", include_in_schema=False)
+async def slack_startup_guide(): return _page("slack-startup-guide.html")
+
+@router.get("/slack-marketplace-apps", include_in_schema=False)
+async def slack_marketplace_apps(): return _page("slack-marketplace-apps.html")
+
+@router.get("/chat-platforms-comparison", include_in_schema=False)
+async def chat_platforms_comparison(): return _page("chat-platforms-comparison.html")
+
+@router.get("/calendar-todo-list", include_in_schema=False)
+async def calendar_todo_list(): return _page("calendar-todo-list.html")
+
 # ── About and changelog — serve actual pages ─────────────────────────────────
 @router.get("/about",     include_in_schema=False)
 async def about():     return _page("about.html")

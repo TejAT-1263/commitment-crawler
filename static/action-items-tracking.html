@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Action Items Tracking: From Meeting Notes to Done</title>
+<meta name="description" content="Action items from meetings die in the notes. Here's how to track them through to completion using Slack, calendar blocks, and AI follow-through."/>
+<meta name="keywords" content="action items list, action list, action message, mat action list, list of action, form action"/>
+<meta property="og:title" content="Action Items Tracking: From Meeting Notes to Done"/>
+<meta property="og:description" content="Action items from meetings die in the notes. Here's how to track them through to completion using Slack, calendar blocks, and AI follow-through."/>
+<meta property="og:image" content="/static/og-image.png"/>
+<link rel="icon" href="/static/favicon.png" type="image/png" sizes="64x64"/><link rel="apple-touch-icon" sizes="180x180" href="/static/logo.png"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#ffffff;--primary:#6366f1;--violet:#8b5cf6;--emerald:#10b981;--text:#0f172a;--text-2:#475569;--text-3:#94a3b8;--border:#e2e8f0;--radius:14px}
+body{background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;-webkit-font-smoothing:antialiased;line-height:1.6}
+a{text-decoration:none;color:var(--primary)}
+a:hover{text-decoration:underline}
+
+nav{position:sticky;top:0;z-index:100;padding:0 40px;height:72px;display:flex;align-items:center;justify-content:space-between;background:#fff;backdrop-filter:blur(20px);border-bottom:1px solid var(--border)}
+.nav-logo{display:flex;align-items:center;text-decoration:none}
+.nav-logo img{height:60px;width:auto;display:block}
+.nav-cta{padding:8px 18px;background:linear-gradient(135deg,var(--primary),var(--violet));color:#fff;border-radius:8px;font-size:.82rem;font-weight:700;text-decoration:none}
+
+.container{max-width:860px;margin:0 auto;padding:0 24px}
+section{padding:80px 0}
+
+.hero{text-align:center;padding:72px 0 56px}
+.crumb{font-size:.75rem;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--text-3);margin-bottom:24px}
+.hero h1{font-size:clamp(2rem,5vw,3.2rem);font-weight:900;letter-spacing:-.04em;line-height:1.1;margin-bottom:20px}
+.hero h1 span{background:linear-gradient(135deg,#818cf8,#c4b5fd);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.hero p{font-size:1.1rem;color:var(--text-2);max-width:620px;margin:0 auto;line-height:1.7}
+
+.section-label{font-size:.72rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--primary);margin-bottom:12px;display:block}
+h2{font-size:clamp(1.5rem,3vw,2rem);font-weight:800;letter-spacing:-.03em;line-height:1.2;margin-bottom:16px}
+h3{font-size:1.2rem;font-weight:700;margin-bottom:12px;margin-top:32px}
+.body-text{font-size:1rem;color:var(--text-2);line-height:1.75;margin-bottom:20px}
+
+.comp-table{width:100%;border-collapse:collapse;margin:40px 0}
+.comp-table th{padding:14px 20px;text-align:left;font-size:.75rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--text-3);border-bottom:2px solid var(--border)}
+.comp-table td{padding:16px 20px;font-size:.9rem;border-bottom:1px solid var(--border);vertical-align:top;color:var(--text-2)}
+.comp-table td:first-child{font-weight:600;color:var(--text)}
+.comp-table tr:hover td{background:rgba(99,102,241,.02)}
+.yes{color:#34d399;font-weight:700}
+.no{color:#f87171;font-weight:700}
+
+.cta-box{text-align:center;background:rgba(99,102,241,.05);border:1px solid rgba(99,102,241,.15);border-radius:var(--radius);padding:48px 32px;margin:56px 0 0}
+.cta-box h2{margin-bottom:12px}
+.cta-box p{color:var(--text-2);margin-bottom:32px;font-size:1rem;max-width:480px;margin-left:auto;margin-right:auto}
+.cta-btn{display:inline-block;padding:14px 28px;background:linear-gradient(135deg,var(--primary),var(--violet));color:#fff;border-radius:8px;font-size:.95rem;font-weight:700;text-decoration:none}
+
+footer{background:#0f172a;padding:64px 40px 40px;color:#94a3b8}
+.footer-grid{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:48px;margin-bottom:48px}
+@media(max-width:768px){.footer-grid{grid-template-columns:1fr 1fr};footer{padding:48px 20px 32px}}
+@media(max-width:480px){.footer-grid{grid-template-columns:1fr}}
+.footer-logo{display:flex;align-items:center;margin-bottom:14px}
+.footer-logo img{height:64px;width:auto;filter:brightness(0) invert(1);opacity:.85}
+.footer-brand-p{font-size:.86rem;color:#64748b;line-height:1.65;max-width:240px}
+.footer-col h4{font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:#475569;margin-bottom:14px}
+.footer-col a{display:block;font-size:.86rem;color:#64748b;text-decoration:none;margin-bottom:10px;transition:color .15s}
+.footer-col a:hover{color:#e2e8f0}
+.footer-bottom{border-top:1px solid #1e293b;padding-top:24px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;font-size:.78rem;color:#475569}
+</style>
+</head>
+<body>
+
+<nav>
+  <a class="nav-logo" href="/"><img src="/static/logo.png" alt="Commitment Crawler"/></a>
+  <a class="nav-cta" href="/auth?mode=signup">Get started — Free</a>
+</nav>
+
+<div class="container">
+
+  <div class="hero">
+    <div class="crumb">Guide</div>
+    <h1>Action Items Tracking:<br/><span>From Meeting Notes to Done</span></h1>
+    <p>Every meeting produces action items. Most of them die in the notes document that nobody opens again. Here is how to break that cycle.</p>
+  </div>
+
+  <section style="padding-top:0">
+    <span class="section-label">The Lifecycle</span>
+    <h2>Where action items go to die</h2>
+    <p class="body-text">The lifecycle of a typical action item looks like this: someone volunteers for a task during a meeting. The meeting organizer writes it in the notes — maybe in a Google Doc, maybe in Notion, maybe in the meeting summary email. The action item now exists in a document that most attendees will never revisit.</p>
+    <p class="body-text">A week later, someone asks "did we ever finish that thing from last Tuesday's meeting?" Nobody remembers. Someone digs up the notes, finds the action item, and discovers it was never started. The person it was assigned to had forgotten about it by the time they walked back to their desk.</p>
+    <p class="body-text">This is not a failure of individuals. It is a failure of systems. Meeting notes are write-only artifacts. They serve the person taking them — organizing their thoughts in real time — but they do not serve the people who need to act on them. There is no notification when an action item is assigned to you in a Google Doc. There is no follow-up when the deadline passes. There is no integration with your actual workflow.</p>
+
+    <h3>The action item graveyard</h3>
+    <p class="body-text">Research on meeting effectiveness consistently finds that 50-70% of action items from meetings are either completed late or not completed at all. The number one reason is not laziness or incompetence — it is that the action item was never surfaced to the responsible person in a place they actually look. Meeting notes are not that place.</p>
+    <p class="body-text">Consider where you actually manage your work: your Slack channels, your calendar, your task management tool. Meeting notes exist outside all of these systems. An action item in meeting notes is like a task written on a napkin left at the restaurant — technically it exists, but it is not part of anyone's workflow.</p>
+  </section>
+
+  <section style="padding-top:0">
+    <span class="section-label">Common Approaches</span>
+    <h2>How teams try to solve action item tracking</h2>
+
+    <h3>The project management tool approach</h3>
+    <p class="body-text">Many teams create tickets in Jira, Asana, or Linear for each meeting action item. This works well when it happens. The problem is that creating a ticket requires context-switching during or after the meeting — opening the tool, selecting the project, writing a description, setting a due date, assigning it. For a meeting with five action items, this is 10-15 minutes of administrative work that rarely gets done consistently.</p>
+    <p class="body-text">Teams that do this religiously tend to have a dedicated project manager or team lead who owns the process. When that person goes on vacation or changes roles, the system collapses.</p>
+
+    <h3>The follow-up email approach</h3>
+    <p class="body-text">Some teams send a follow-up email after every meeting listing the action items. This is better than nothing — at least the items reach people's inboxes. But email is its own graveyard. The follow-up email gets read once, maybe starred, and then buried under the next 50 messages. There is no mechanism for tracking completion or sending reminders.</p>
+
+    <h3>The Slack channel approach</h3>
+    <p class="body-text">The most pragmatic teams post action items directly to Slack after each meeting. "From today's standup: @alex will fix the login bug, @priya will draft the Q3 roadmap, @jordan will schedule the client call." This is a significant improvement because the action items now live where people actually work. The person gets a notification. The context is visible to the team.</p>
+    <p class="body-text">But there is still no tracking. The Slack message scrolls away. Nobody follows up. Two days later, the action items are 200 messages above the current conversation. Unless someone manually checks in, there is no accountability loop.</p>
+  </section>
+
+  <section style="padding-top:0">
+    <span class="section-label">The Fix</span>
+    <h2>Piping action items into an AI tracking layer</h2>
+    <p class="body-text">The Slack channel approach has the right idea — put action items where people work. The missing piece is automated tracking. This is where AI commitment detection closes the loop.</p>
+    <p class="body-text">When action items are posted to a Slack channel — whether typed manually, pasted from meeting notes, or generated by a meeting bot — tools like <a href="/about">Commitment Crawler</a> detect them automatically. "Alex will fix the login bug by Thursday" is parsed as a commitment with an owner (Alex), a deliverable (fix the login bug), and a deadline (Thursday).</p>
+    <p class="body-text">Alex gets a private DM to confirm the commitment. Once confirmed, the system tracks it through to completion. If Thursday arrives and the commitment is still open, Alex gets a nudge. The person who assigned the action item does not need to chase anyone — the AI handles the follow-through.</p>
+
+    <h3>From meeting notes to Slack to calendar</h3>
+    <p class="body-text">The full pipeline looks like this: meeting happens, action items are summarized and posted to the relevant Slack channel, AI detects each commitment, confirms with the assignee, and <a href="/slack-calendar-integration">blocks calendar time</a> to complete the work. The action item has gone from a line in meeting notes to a tracked commitment with a calendar block — without anyone creating a ticket, setting a reminder, or filing anything.</p>
+    <p class="body-text">This works with any meeting format. If you use an AI meeting note-taker that posts summaries to Slack, the commitment detection picks up those action items automatically. If you prefer to type action items manually after the meeting, that works too. The key is that once the action item hits Slack, it enters a tracking system with follow-through built in.</p>
+
+    <h3>The accountability loop</h3>
+    <p class="body-text">The most important part of action item tracking is not the initial capture — it is the follow-up. Anyone can write a list. The value is in what happens when items on that list are not completed on time.</p>
+    <p class="body-text">With AI-powered tracking, the follow-up is automatic and private. The assignee gets a DM: "This commitment was due yesterday — is it done, in progress, or blocked?" This is not a public call-out. It is not a manager checking in. It is a system-level nudge that normalizes accountability without creating social friction.</p>
+    <p class="body-text">Over time, this changes team culture. People start treating verbal commitments more seriously because they know the system will track them. Deadlines become more realistic because people see the follow-up coming. And managers spend less time chasing updates because the AI does it for them.</p>
+  </section>
+
+  <section style="padding-top:0">
+    <span class="section-label">Getting Started</span>
+    <h2>Set up action item tracking in five minutes</h2>
+    <p class="body-text"><strong>1. Establish a meeting action item habit.</strong> After every meeting, post the action items to the relevant Slack channel. Keep the format simple: "@person will do X by Y." This can be done by the meeting organizer, a note-taker, or an AI meeting assistant.</p>
+    <p class="body-text"><strong>2. Install AI commitment tracking.</strong> Add <a href="/auth?mode=signup">Commitment Crawler</a> to your Slack workspace. It will automatically detect action items in the channels it monitors — no configuration needed for message format.</p>
+    <p class="body-text"><strong>3. Let the system handle follow-through.</strong> Once action items are detected and confirmed, the AI tracks deadlines and sends private follow-ups. You do not need to check in manually, schedule reminder messages, or maintain a separate tracking spreadsheet.</p>
+    <p class="body-text">The result: action items from meetings actually get done, because they are tracked in the place where work happens, with automated follow-through that does not depend on any single person remembering to check.</p>
+  </section>
+
+  <div class="cta-box">
+    <h2>Action items that actually get done</h2>
+    <p>Commitment Crawler tracks every action item from meeting notes to completion. Automatic detection, private follow-ups, zero manual tracking.</p>
+    <a class="cta-btn" href="/auth?mode=signup">Get started — Free</a>
+  </div>
+
+</div>
+
+<div style="height:80px"></div>
+<footer>
+  <div class="footer-grid">
+    <div>
+      <div class="footer-logo"><img src="/static/logo.png" alt="Commitment Crawler"/></div>
+      <p class="footer-brand-p">The AI accountability layer for teams that run on Slack. Never drop a ball again.</p>
+    </div>
+    <div class="footer-col">
+      <h4>Product</h4>
+      <a href="/#how-it-works">How it works</a>
+      <a href="/#features">Features</a>
+      <a href="/#pricing">Pricing</a>
+      <a href="/#faq">FAQ</a>
+    </div>
+    <div class="footer-col">
+      <h4>Company</h4>
+      <a href="/about">About</a>
+      <a href="/changelog">Changelog</a>
+      <a href="/security">Security</a>
+      <a href="/support">Support</a>
+    </div>
+    <div class="footer-col">
+      <h4>Legal</h4>
+      <a href="/privacy">Privacy Policy</a>
+      <a href="/terms">Terms of Service</a>
+      <a href="/refund">Refund Policy</a>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <span>&copy; 2026 Commitment Crawler AI. All rights reserved.</span>
+    <span>Built for teams that keep their word.</span>
+  </div>
+</footer>
+
+</body>
+</html>

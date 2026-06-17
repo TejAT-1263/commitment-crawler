@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Chat Platforms for Teams: Slack vs Microsoft Teams vs Discord vs Others</title>
+<meta name="description" content="Compare the top team chat platforms on integrations, accountability features, and action tracking. Not all chat is equal."/>
+<meta property="og:title" content="Chat Platforms for Teams: Slack vs Microsoft Teams vs Discord vs Others"/>
+<meta property="og:description" content="Compare the top team chat platforms on integrations, accountability features, and action tracking. Not all chat is equal."/>
+<meta property="og:image" content="/static/og-image.png"/>
+<link rel="icon" href="/static/favicon.png" type="image/png" sizes="64x64"/><link rel="apple-touch-icon" sizes="180x180" href="/static/logo.png"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#ffffff;--primary:#6366f1;--violet:#8b5cf6;--emerald:#10b981;--text:#0f172a;--text-2:#475569;--text-3:#94a3b8;--border:#e2e8f0;--radius:14px}
+body{background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;-webkit-font-smoothing:antialiased;line-height:1.6}
+a{text-decoration:none;color:var(--primary)}
+a:hover{text-decoration:underline}
+
+nav{position:sticky;top:0;z-index:100;padding:0 40px;height:72px;display:flex;align-items:center;justify-content:space-between;background:#fff;backdrop-filter:blur(20px);border-bottom:1px solid var(--border)}
+.nav-logo{display:flex;align-items:center;text-decoration:none}
+.nav-logo img{height:60px;width:auto;display:block}
+.nav-cta{padding:8px 18px;background:linear-gradient(135deg,var(--primary),var(--violet));color:#fff;border-radius:8px;font-size:.82rem;font-weight:700;text-decoration:none}
+
+.container{max-width:860px;margin:0 auto;padding:0 24px}
+section{padding:80px 0}
+
+.hero{text-align:center;padding:72px 0 56px}
+.crumb{font-size:.75rem;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--text-3);margin-bottom:24px}
+.hero h1{font-size:clamp(2rem,5vw,3.2rem);font-weight:900;letter-spacing:-.04em;line-height:1.1;margin-bottom:20px}
+.hero h1 span{background:linear-gradient(135deg,#818cf8,#c4b5fd);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.hero p{font-size:1.1rem;color:var(--text-2);max-width:620px;margin:0 auto;line-height:1.7}
+
+.section-label{font-size:.72rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--primary);margin-bottom:12px;display:block}
+h2{font-size:clamp(1.5rem,3vw,2rem);font-weight:800;letter-spacing:-.03em;line-height:1.2;margin-bottom:16px}
+h3{font-size:1.2rem;font-weight:700;margin-bottom:12px;margin-top:32px}
+.body-text{font-size:1rem;color:var(--text-2);line-height:1.75;margin-bottom:20px}
+
+.comp-table{width:100%;border-collapse:collapse;margin:40px 0}
+.comp-table th{padding:14px 20px;text-align:left;font-size:.75rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--text-3);border-bottom:2px solid var(--border)}
+.comp-table td{padding:16px 20px;font-size:.9rem;border-bottom:1px solid var(--border);vertical-align:top;color:var(--text-2)}
+.comp-table td:first-child{font-weight:600;color:var(--text)}
+.comp-table tr:hover td{background:rgba(99,102,241,.02)}
+.yes{color:#34d399;font-weight:700}
+.no{color:#f87171;font-weight:700}
+
+.cta-box{text-align:center;background:rgba(99,102,241,.05);border:1px solid rgba(99,102,241,.15);border-radius:var(--radius);padding:48px 32px;margin:56px 0 0}
+.cta-box h2{margin-bottom:12px}
+.cta-box p{color:var(--text-2);margin-bottom:32px;font-size:1rem;max-width:480px;margin-left:auto;margin-right:auto}
+.cta-btn{display:inline-block;padding:14px 28px;background:linear-gradient(135deg,var(--primary),var(--violet));color:#fff;border-radius:8px;font-size:.95rem;font-weight:700;text-decoration:none}
+
+footer{background:#0f172a;padding:64px 40px 40px;color:#94a3b8}
+.footer-grid{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:48px;margin-bottom:48px}
+@media(max-width:768px){.footer-grid{grid-template-columns:1fr 1fr};footer{padding:48px 20px 32px}}
+@media(max-width:480px){.footer-grid{grid-template-columns:1fr}}
+.footer-logo{display:flex;align-items:center;margin-bottom:14px}
+.footer-logo img{height:64px;width:auto;filter:brightness(0) invert(1);opacity:.85}
+.footer-brand-p{font-size:.86rem;color:#64748b;line-height:1.65;max-width:240px}
+.footer-col h4{font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:#475569;margin-bottom:14px}
+.footer-col a{display:block;font-size:.86rem;color:#64748b;text-decoration:none;margin-bottom:10px;transition:color .15s}
+.footer-col a:hover{color:#e2e8f0}
+.footer-bottom{border-top:1px solid #1e293b;padding-top:24px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;font-size:.78rem;color:#475569}
+</style>
+</head>
+<body>
+
+<nav>
+  <a class="nav-logo" href="/"><img src="/static/logo.png" alt="Commitment Crawler"/></a>
+  <a class="nav-cta" href="/auth?mode=signup">Get started — Free</a>
+</nav>
+
+<div class="container">
+
+  <div class="hero">
+    <div class="crumb">Guide</div>
+    <h1>Chat Platforms for Teams:<br/><span>Slack vs Teams vs Discord vs Others</span></h1>
+    <p>Your chat platform is where commitments are made and forgotten. We compare the major options on what actually matters: integrations, accountability, and action tracking.</p>
+  </div>
+
+  <section style="padding-top:0">
+    <span class="section-label">The Landscape</span>
+    <h2>Why your choice of chat platform matters more than you think</h2>
+    <p class="body-text">A chat platform is not just a communication tool — it is the operating system for how your team coordinates work. Every decision, commitment, and status update flows through it. The platform you choose determines what integrations are available, how discoverable conversations are, and whether action items get tracked or lost.</p>
+    <p class="body-text">Most comparisons of live chat platforms focus on features like message formatting, video call quality, and file sharing limits. Those matter, but they are table stakes in 2026. The real differentiator is ecosystem depth: which platform has the best third-party apps for turning conversation into action? That is where the platforms diverge significantly.</p>
+    <p class="body-text">This comparison is honest. Every platform on this list has legitimate strengths. The right choice depends on your team's size, existing tool stack, and how much you care about accountability and action tracking.</p>
+  </section>
+
+  <section style="padding-top:0">
+    <span class="section-label">The Contenders</span>
+    <h2>Platform-by-platform breakdown</h2>
+
+    <h3>Slack — Best app ecosystem and collaboration platform</h3>
+    <p class="body-text">Slack remains the gold standard for team chat, particularly for tech companies, startups, and cross-functional teams that rely heavily on integrations. The Slack Marketplace offers over 2,600 apps — more than any competing platform. This means that whatever tools your team uses, there is almost certainly a Slack integration for it.</p>
+    <p class="body-text">Slack's communication platform strengths include threaded conversations (which keep channels readable), Huddles for quick voice calls, Canvas for lightweight docs, and Workflow Builder for no-code automation. The collaboration platform experience is polished and fast, with excellent search and a mobile app that actually works.</p>
+    <p class="body-text">Where Slack wins decisively is in the third-party ecosystem for accountability and action tracking. Tools like <a href="/about">Commitment Crawler</a> can monitor conversations and detect commitments automatically — a capability that depends on Slack's robust Events API and granular permissions model. No other chat platform has an equivalent depth of AI-powered productivity tools.</p>
+    <p class="body-text"><strong>Best for:</strong> Startups, tech teams, any team that values integrations and ecosystem depth.</p>
+
+    <h3>Microsoft Teams — Best for enterprise and Microsoft shops</h3>
+    <p class="body-text">Microsoft Teams is the default choice for organizations already embedded in the Microsoft 365 ecosystem. If your team lives in Outlook, SharePoint, and OneDrive, Teams offers the tightest integration with those tools. The platform has grown significantly since its launch and now includes channels, chat, video conferencing, file sharing, and a growing app marketplace.</p>
+    <p class="body-text">Teams excels at enterprise features: compliance, data residency, advanced admin controls, and deep Active Directory integration. For regulated industries — finance, healthcare, government — Teams often wins by default because it checks compliance boxes that other platforms do not.</p>
+    <p class="body-text">The downsides are real. Teams' app ecosystem, while growing, is smaller and less mature than Slack's. The user experience is heavier — the app is resource-intensive and navigation can feel cluttered. Threading is less intuitive than Slack's model. And the third-party developer community, while active, does not match Slack's in depth or quality of productivity tools.</p>
+    <p class="body-text"><strong>Best for:</strong> Enterprises, Microsoft 365 organizations, regulated industries.</p>
+
+    <h3>Discord — Best for community and open collaboration</h3>
+    <p class="body-text">Discord started as a gaming chat tool and has evolved into a surprisingly capable team communication platform. Its strengths are voice channels (persistent voice rooms you can drop in and out of), excellent real-time audio quality, and a community-first design that makes it ideal for open-source projects, creator communities, and distributed teams with a casual culture.</p>
+    <p class="body-text">For internal team use, Discord has notable gaps. There is no native thread model comparable to Slack's. The app ecosystem for business tools is limited — you will not find Salesforce, Asana, or most enterprise SaaS integrations. File management is minimal. And there is no built-in workflow automation comparable to Slack's Workflow Builder or Teams' Power Automate.</p>
+    <p class="body-text">Discord is an excellent chat tool for communities and for teams that prioritize voice-first communication. It is not the right choice for teams that need structured accountability, deep integrations, or enterprise compliance.</p>
+    <p class="body-text"><strong>Best for:</strong> Communities, open-source projects, voice-heavy teams, casual culture.</p>
+
+    <h3>Google Chat — Best for lightweight Google Workspace teams</h3>
+    <p class="body-text">Google Chat is the simplest option on this list. It integrates natively with Google Workspace — Docs, Sheets, Drive, Calendar, Meet — and offers basic channel-style Spaces for team conversations. If your entire workflow lives in Google Workspace and you need nothing more than lightweight chat with file sharing, Google Chat is frictionless.</p>
+    <p class="body-text">The limitations are significant. Google Chat's app ecosystem is tiny compared to Slack or Teams. Customization options are minimal. There is no equivalent to Slack's Workflow Builder. Threading exists but is basic. And the platform lacks the third-party accountability and productivity tools that power users expect from a live chat platform.</p>
+    <p class="body-text"><strong>Best for:</strong> Small teams fully committed to Google Workspace who need simple chat, not a collaboration platform.</p>
+  </section>
+
+  <section style="padding-top:0">
+    <span class="section-label">Comparison</span>
+    <h2>Head-to-head comparison</h2>
+
+    <table class="comp-table">
+      <thead>
+        <tr>
+          <th>Feature</th>
+          <th>Slack</th>
+          <th>Microsoft Teams</th>
+          <th>Discord</th>
+          <th>Google Chat</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td>App marketplace size</td><td class="yes">2,600+</td><td>1,000+</td><td>Limited</td><td class="no">Minimal</td></tr>
+        <tr><td>Threading model</td><td class="yes">Excellent</td><td>Good</td><td class="no">Basic</td><td>Basic</td></tr>
+        <tr><td>Voice / video</td><td>Huddles + Clips</td><td class="yes">Native + webinars</td><td class="yes">Best-in-class voice</td><td>Google Meet</td></tr>
+        <tr><td>Workflow automation</td><td class="yes">Workflow Builder</td><td class="yes">Power Automate</td><td class="no">Bots only</td><td class="no">Limited</td></tr>
+        <tr><td>Enterprise compliance</td><td>Business+ tier</td><td class="yes">Native</td><td class="no">Limited</td><td>Via Workspace</td></tr>
+        <tr><td>AI accountability tools</td><td class="yes">Multiple options</td><td>Few</td><td class="no">None</td><td class="no">None</td></tr>
+        <tr><td>Free tier</td><td>90-day history</td><td>Limited</td><td class="yes">Generous</td><td>With Workspace</td></tr>
+        <tr><td>Developer API quality</td><td class="yes">Excellent</td><td>Good</td><td>Good</td><td class="no">Basic</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section style="padding-top:0">
+    <span class="section-label">The Accountability Gap</span>
+    <h2>Which chat platforms support action tracking?</h2>
+    <p class="body-text">Here is the question most platform comparisons ignore: once a commitment is made in chat, what happens to it? On every platform, someone says "I'll get that done by Friday." On most platforms, that message scrolls away and is forgotten.</p>
+    <p class="body-text">Slack is the only major chat platform with a mature ecosystem of AI-powered tools that can detect, track, and follow up on commitments made in conversation. This is a direct result of Slack's superior API — the Events API provides real-time message data with granular scoping, which enables tools like <a href="/about">Commitment Crawler</a> to operate passively in the background.</p>
+    <p class="body-text">Microsoft Teams has a growing ecosystem but lacks equivalent AI accountability tools. Discord and Google Chat have minimal options in this space. If accountability and follow-through matter to your team — and they should — platform ecosystem depth is a critical selection criterion.</p>
+    <p class="body-text">This does not mean Slack is the right choice for every team. If you are a 500-person company running Microsoft 365 with strict compliance requirements, Teams is the pragmatic choice. But if you have flexibility in your platform decision and you care about turning chat into action, Slack's ecosystem is unmatched.</p>
+  </section>
+
+  <section style="padding-top:0">
+    <span class="section-label">Recommendation</span>
+    <h2>How to choose</h2>
+    <p class="body-text"><strong>Choose Slack</strong> if you want the deepest integration ecosystem, the best threading model, and access to AI-powered productivity and accountability tools. Best for startups, tech teams, and any organization that values turning conversation into tracked action.</p>
+    <p class="body-text"><strong>Choose Microsoft Teams</strong> if your organization is committed to Microsoft 365 and needs enterprise compliance, admin controls, and deep integration with Outlook, SharePoint, and OneDrive.</p>
+    <p class="body-text"><strong>Choose Discord</strong> if you are building a community, running an open-source project, or have a voice-first team culture where persistent audio channels matter more than structured project management.</p>
+    <p class="body-text"><strong>Choose Google Chat</strong> if you are a small team fully in Google Workspace and you need nothing more than basic chat alongside your existing Google tools.</p>
+  </section>
+
+  <div class="cta-box">
+    <h2>Make your chat platform accountable</h2>
+    <p>Commitment Crawler turns Slack conversations into tracked commitments — automatically. No manual entry, no behavior change. Free to start.</p>
+    <a class="cta-btn" href="/auth?mode=signup">Get started — Free</a>
+  </div>
+
+</div>
+
+<div style="height:80px"></div>
+<footer>
+  <div class="footer-grid">
+    <div>
+      <div class="footer-logo"><img src="/static/logo.png" alt="Commitment Crawler"/></div>
+      <p class="footer-brand-p">The AI accountability layer for teams that run on Slack. Never drop a ball again.</p>
+    </div>
+    <div class="footer-col">
+      <h4>Product</h4>
+      <a href="/#how-it-works">How it works</a>
+      <a href="/#features">Features</a>
+      <a href="/#pricing">Pricing</a>
+      <a href="/#faq">FAQ</a>
+    </div>
+    <div class="footer-col">
+      <h4>Company</h4>
+      <a href="/about">About</a>
+      <a href="/changelog">Changelog</a>
+      <a href="/security">Security</a>
+      <a href="/support">Support</a>
+    </div>
+    <div class="footer-col">
+      <h4>Legal</h4>
+      <a href="/privacy">Privacy Policy</a>
+      <a href="/terms">Terms of Service</a>
+      <a href="/refund">Refund Policy</a>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <span>&copy; 2026 Commitment Crawler AI. All rights reserved.</span>
+    <span>Built for teams that keep their word.</span>
+  </div>
+</footer>
+
+</body>
+</html>
