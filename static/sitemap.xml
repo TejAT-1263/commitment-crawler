@@ -20,6 +20,59 @@
   </url>
 
   <url>
+    <loc>https://www.commitmentcrawler.com/slack-task-management</loc>
+    <lastmod>2026-06-17</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+
+  <url>
+    <loc>https://www.commitmentcrawler.com/ai-calendar-slack</loc>
+    <lastmod>2026-06-17</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+
+  <url>
+    <loc>https://www.commitmentcrawler.com/slack-alternatives-accountability</loc>
+    <lastmod>2026-06-17</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+
+  <url>
+    <loc>https://www.commitmentcrawler.com/chat-responses-commitments</loc>
+    <lastmod>2026-06-17</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+
+  <url>
+    <loc>https://www.commitmentcrawler.com/slack-remote-teams</loc>
+    <lastmod>2026-06-17</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+
+  <url>
+    <loc>https://www.commitmentcrawler.com/about</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+
+  <url>
+    <loc>https://www.commitmentcrawler.com/changelog</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.5</priority>
+  </url>
+
+  <url>
+    <loc>https://www.commitmentcrawler.com/support</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.5</priority>
+  </url>
+
+  <url>
     <loc>https://www.commitmentcrawler.com/privacy</loc>
     <changefreq>yearly</changefreq>
     <priority>0.3</priority>
@@ -33,6 +86,12 @@
 
   <url>
     <loc>https://www.commitmentcrawler.com/security</loc>
+    <changefreq>yearly</changefreq>
+    <priority>0.3</priority>
+  </url>
+
+  <url>
+    <loc>https://www.commitmentcrawler.com/refund</loc>
     <changefreq>yearly</changefreq>
     <priority>0.3</priority>
   </url>

@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>AI Calendar Assistants for Slack: Auto-Block Focus Time for Every Commitment</title>
+<meta name="description" content="How AI calendar assistants detect commitments in Slack and automatically block focus time on your calendar. Stop letting meetings crowd out real work."/>
+<meta property="og:title" content="AI Calendar Assistants for Slack: Auto-Block Focus Time for Every Commitment"/>
+<meta property="og:description" content="Detect commitments in Slack, block calendar time automatically, and never let meetings crowd out real work."/>
+<meta property="og:image" content="/static/og-image.png"/>
+<link rel="icon" href="/static/favicon.png" type="image/png" sizes="64x64"/><link rel="apple-touch-icon" sizes="180x180" href="/static/logo.png"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#ffffff;--primary:#6366f1;--violet:#8b5cf6;--emerald:#10b981;--text:#0f172a;--text-2:#475569;--text-3:#94a3b8;--border:#e2e8f0;--radius:14px}
+body{background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;-webkit-font-smoothing:antialiased;line-height:1.6}
+a{text-decoration:none;color:var(--primary)}
+a:hover{text-decoration:underline}
+
+nav{position:sticky;top:0;z-index:100;padding:0 40px;height:72px;display:flex;align-items:center;justify-content:space-between;background:#fff;backdrop-filter:blur(20px);border-bottom:1px solid var(--border)}
+.nav-logo{display:flex;align-items:center;text-decoration:none}
+.nav-logo img{height:60px;width:auto;display:block}
+.nav-cta{padding:8px 18px;background:linear-gradient(135deg,var(--primary),var(--violet));color:#fff;border-radius:8px;font-size:.82rem;font-weight:700;text-decoration:none}
+
+.container{max-width:860px;margin:0 auto;padding:0 24px}
+section{padding:80px 0}
+
+.hero{text-align:center;padding:72px 0 56px}
+.crumb{font-size:.75rem;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--text-3);margin-bottom:24px}
+.hero h1{font-size:clamp(2rem,5vw,3.2rem);font-weight:900;letter-spacing:-.04em;line-height:1.1;margin-bottom:20px}
+.hero h1 span{background:linear-gradient(135deg,#818cf8,#c4b5fd);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.hero p{font-size:1.1rem;color:var(--text-2);max-width:620px;margin:0 auto;line-height:1.7}
+
+.section-label{font-size:.72rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--primary);margin-bottom:12px;display:block}
+h2{font-size:clamp(1.5rem,3vw,2rem);font-weight:800;letter-spacing:-.03em;line-height:1.2;margin-bottom:16px}
+h3{font-size:1.2rem;font-weight:700;margin-bottom:12px;margin-top:32px}
+.body-text{font-size:1rem;color:var(--text-2);line-height:1.75;margin-bottom:20px}
+
+.comp-table{width:100%;border-collapse:collapse;margin:40px 0}
+.comp-table th{padding:14px 20px;text-align:left;font-size:.75rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--text-3);border-bottom:2px solid var(--border)}
+.comp-table td{padding:16px 20px;font-size:.9rem;border-bottom:1px solid var(--border);vertical-align:top;color:var(--text-2)}
+.comp-table td:first-child{font-weight:600;color:var(--text)}
+.comp-table tr:hover td{background:rgba(99,102,241,.02)}
+
+.flow-table{width:100%;border-collapse:collapse;margin:40px 0}
+.flow-table td{padding:20px 24px;font-size:.9rem;border-bottom:1px solid var(--border);vertical-align:top;color:var(--text-2)}
+.flow-table .step-num{font-size:1.4rem;font-weight:900;color:var(--primary);width:60px;text-align:center}
+.flow-table .step-title{font-weight:700;color:var(--text);margin-bottom:4px}
+
+.cta-box{text-align:center;background:rgba(99,102,241,.05);border:1px solid rgba(99,102,241,.15);border-radius:var(--radius);padding:48px 32px;margin:56px 0 0}
+.cta-box h2{margin-bottom:12px}
+.cta-box p{color:var(--text-2);margin-bottom:32px;font-size:1rem;max-width:480px;margin-left:auto;margin-right:auto}
+.cta-btn{display:inline-block;padding:14px 28px;background:linear-gradient(135deg,var(--primary),var(--violet));color:#fff;border-radius:8px;font-size:.95rem;font-weight:700;text-decoration:none}
+
+footer{background:#0f172a;padding:64px 40px 40px;color:#94a3b8}
+.footer-grid{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:48px;margin-bottom:48px}
+@media(max-width:768px){.footer-grid{grid-template-columns:1fr 1fr};footer{padding:48px 20px 32px}}
+@media(max-width:480px){.footer-grid{grid-template-columns:1fr}}
+.footer-logo{display:flex;align-items:center;margin-bottom:14px}
+.footer-logo img{height:64px;width:auto;filter:brightness(0) invert(1);opacity:.85}
+.footer-brand-p{font-size:.86rem;color:#64748b;line-height:1.65;max-width:240px}
+.footer-col h4{font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:#475569;margin-bottom:14px}
+.footer-col a{display:block;font-size:.86rem;color:#64748b;text-decoration:none;margin-bottom:10px;transition:color .15s}
+.footer-col a:hover{color:#e2e8f0}
+.footer-bottom{border-top:1px solid #1e293b;padding-top:24px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;font-size:.78rem;color:#475569}
+</style>
+</head>
+<body>
+
+<nav>
+  <a class="nav-logo" href="/"><img src="/static/logo.png" alt="Commitment Crawler"/></a>
+  <a class="nav-cta" href="/auth?mode=signup">Get started — Free</a>
+</nav>
+
+<div class="container">
+
+  <div class="hero">
+    <div class="crumb">Guide</div>
+    <h1>AI Calendar Assistants for Slack:<br/><span>Auto-Block Focus Time for Every Commitment</span></h1>
+    <p>You made a promise in Slack at 10:14 AM. By 10:30 your calendar was full of meetings. When exactly were you going to do the thing you committed to?</p>
+  </div>
+
+  <section style="padding-top:0">
+    <span class="section-label">The Problem</span>
+    <h2>Commitments lose the calendar war every time</h2>
+    <p class="body-text">Your calendar is a battleground, and meetings always win. Meetings have invites, reminders, and social pressure. Commitments you made in Slack have none of those things. They exist as text in a chat window, and they compete for the same hours in your day as every meeting that lands in your inbox.</p>
+    <p class="body-text">The result is predictable. You promise to review a document by Thursday. Your calendar fills with syncs, standups, and one-on-ones. Thursday arrives and you have had zero uninterrupted time to do the review. You either rush it at 11 PM or quietly miss the deadline.</p>
+    <p class="body-text">This is not a time management problem. It is a visibility problem. Your calendar does not know about your commitments, so it cannot protect time for them. Every new meeting invite treats your "free" time as actually free — even when it is spoken for.</p>
+  </section>
+
+  <section style="padding-top:0">
+    <span class="section-label">Manual vs AI-Assisted</span>
+    <h2>Two approaches to calendar management</h2>
+    <p class="body-text">The traditional approach is manual: you make a commitment, then you open your calendar, find an open slot, create an event, and title it something useful. This works in theory. In practice, the gap between "I'll handle it" and "let me block time for that" is where most commitments die. People do not switch from a Slack conversation to their calendar app mid-message.</p>
+    <p class="body-text">The AI-assisted approach removes that gap. An AI calendar assistant monitors your Slack conversations, detects when you make a commitment, and offers to block time on your calendar automatically. You confirm with a single tap. The calendar event includes a link back to the original Slack message so you have full context when the blocked time arrives.</p>
+
+    <table class="comp-table">
+      <thead>
+        <tr>
+          <th>Aspect</th>
+          <th>Manual calendar blocking</th>
+          <th>AI-assisted calendar blocking</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td>Trigger</td><td>You remember to do it</td><td>Commitment detected automatically</td></tr>
+        <tr><td>Time to block</td><td>2-3 minutes per item</td><td>One tap</td></tr>
+        <tr><td>Context preserved</td><td>Only if you write a good event title</td><td>Links back to original Slack message</td></tr>
+        <tr><td>Deadline awareness</td><td>Only if you read it correctly</td><td>Extracted from conversation ("by Friday")</td></tr>
+        <tr><td>Follow-up if missed</td><td>None</td><td>Automatic DM reminder</td></tr>
+        <tr><td>Adoption rate</td><td>Low — requires habit change</td><td>High — no behavior change needed</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section style="padding-top:0">
+    <span class="section-label">How It Works</span>
+    <h2>The AI calendar workflow, step by step</h2>
+    <p class="body-text">Here is what the workflow looks like in practice with a tool like <a href="/about">Commitment Crawler</a>:</p>
+
+    <table class="flow-table">
+      <tr><td class="step-num">1</td><td><div class="step-title">Commitment detected</div>You write "I'll have the proposal draft ready by Wednesday" in a Slack channel. The AI identifies this as a commitment with an owner (you) and a deadline (Wednesday).</td></tr>
+      <tr><td class="step-num">2</td><td><div class="step-title">Private nudge sent</div>Within seconds, you receive a private DM from Commitment Crawler. It summarizes what you committed to and asks if you want to add it to your calendar.</td></tr>
+      <tr><td class="step-num">3</td><td><div class="step-title">Calendar time blocked</div>You tap "Add to calendar." A focus block is created on your Google Calendar for a time slot before the deadline. The event title includes the commitment summary, and the description links to the original Slack message.</td></tr>
+      <tr><td class="step-num">4</td><td><div class="step-title">Time protected</div>When colleagues try to book over your focus block, your calendar shows you as busy. The commitment now has the same structural protection as any meeting.</td></tr>
+      <tr><td class="step-num">5</td><td><div class="step-title">Deadline follow-up</div>If Wednesday arrives and you have not marked the commitment as done, you get a gentle follow-up DM. Private — nobody else sees it. Just a nudge to close the loop.</td></tr>
+    </table>
+  </section>
+
+  <section style="padding-top:0">
+    <span class="section-label">Why This Matters</span>
+    <h2>The calendar is the real to-do list</h2>
+    <p class="body-text">Task management tools track what needs to be done. Calendars track when things will actually happen. For most knowledge workers, if something is not on the calendar, it does not have a guaranteed slot in the day. This is why the link between commitment detection and calendar blocking is so important.</p>
+    <p class="body-text">A to-do list says "review the proposal." A calendar block says "review the proposal, Tuesday 2-3 PM." The first is an intention. The second is a plan. AI calendar assistants bridge that gap automatically by turning <a href="/chat-responses-commitments">chat-based commitments</a> into scheduled time.</p>
+    <p class="body-text">This is especially critical for <a href="/slack-remote-teams">remote and async teams</a>. When your colleagues are in different time zones, the window for doing focused work is already constrained. Losing that window to unplanned meetings — while commitments pile up unscheduled — is how remote teams end up in a permanent state of "behind."</p>
+
+    <h3>What to look for in an AI calendar assistant</h3>
+    <p class="body-text">Not all AI calendar tools work the same way. If you are evaluating options, here is what matters:</p>
+    <p class="body-text"><strong>Detection accuracy.</strong> The tool should understand natural language commitments — not just explicit "I will do X by Y" statements, but also informal ones like "yeah let me take care of that" or "sending it over tomorrow." False positives (flagging non-commitments) should be rare enough that users trust the system.</p>
+    <p class="body-text"><strong>Privacy model.</strong> Commitment detection means reading messages. The tool should process messages in real time without storing conversation content, and nudges should be private — visible only to the person who made the commitment. Read more about how this works in our <a href="/security">security overview</a>.</p>
+    <p class="body-text"><strong>Calendar integration depth.</strong> Basic integration creates events. Better integration checks your existing calendar for conflicts, suggests optimal time slots, and respects your working hours. The best tools treat the calendar block as a first-class object, not an afterthought.</p>
+    <p class="body-text"><strong>Low friction.</strong> If confirming a calendar block takes more than one tap, adoption will drop. The entire value proposition depends on being easier than the manual alternative.</p>
+  </section>
+
+  <div class="cta-box">
+    <h2>Turn every Slack commitment into calendar time</h2>
+    <p>Commitment Crawler detects promises, blocks your calendar, and follows up if deadlines slip. One tap. Fully automatic.</p>
+    <a class="cta-btn" href="/auth?mode=signup">Get started — Free</a>
+  </div>
+
+</div>
+
+<footer>
+  <div class="footer-grid">
+    <div>
+      <div class="footer-logo"><img src="/static/logo.png" alt="Commitment Crawler"/></div>
+      <p class="footer-brand-p">The AI accountability layer for teams that run on Slack. Never drop a ball again.</p>
+    </div>
+    <div class="footer-col">
+      <h4>Product</h4>
+      <a href="/#how-it-works">How it works</a>
+      <a href="/#features">Features</a>
+      <a href="/#pricing">Pricing</a>
+      <a href="/#faq">FAQ</a>
+    </div>
+    <div class="footer-col">
+      <h4>Company</h4>
+      <a href="/about">About</a>
+      <a href="/changelog">Changelog</a>
+      <a href="/security">Security</a>
+      <a href="/support">Support</a>
+    </div>
+    <div class="footer-col">
+      <h4>Legal</h4>
+      <a href="/privacy">Privacy Policy</a>
+      <a href="/terms">Terms of Service</a>
+      <a href="/refund">Refund Policy</a>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <span>&copy; 2026 Commitment Crawler AI. All rights reserved.</span>
+    <span>Built for teams that keep their word.</span>
+  </div>
+</footer>
+
+</body>
+</html>

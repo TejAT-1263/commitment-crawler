@@ -65,6 +65,21 @@ async def vs_slack(): return _page("vs-slack-reminders.html")
 @router.get("/slack-promises-disappear", include_in_schema=False)
 async def slack_promises(): return _page("slack-promises-disappear.html")
 
+@router.get("/slack-task-management", include_in_schema=False)
+async def slack_task_management(): return _page("slack-task-management.html")
+
+@router.get("/ai-calendar-slack", include_in_schema=False)
+async def ai_calendar_slack(): return _page("ai-calendar-slack.html")
+
+@router.get("/slack-alternatives-accountability", include_in_schema=False)
+async def slack_alternatives_accountability(): return _page("slack-alternatives-accountability.html")
+
+@router.get("/chat-responses-commitments", include_in_schema=False)
+async def chat_responses_commitments(): return _page("chat-responses-commitments.html")
+
+@router.get("/slack-remote-teams", include_in_schema=False)
+async def slack_remote_teams(): return _page("slack-remote-teams.html")
+
 # ── About and changelog — serve actual pages ─────────────────────────────────
 @router.get("/about",     include_in_schema=False)
 async def about():     return _page("about.html")
