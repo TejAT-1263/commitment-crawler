@@ -70,6 +70,7 @@ from db.client import (
     get_all_slack_users_admin,
     get_commitment_counts_by_org,
     get_effective_plan,
+    get_analytics_summary,
     PLAN_CONFIG,
 )
 from config import settings
@@ -171,6 +172,7 @@ async def admin_dashboard(request: Request):
     stats    = await get_page_view_stats()
     signups  = await get_waitlist_signups()
     referrers = await get_referrer_breakdown()
+    engagement = await get_analytics_summary(days=14)
 
     total_views = stats["total"]
     today_views = stats["today"]
@@ -325,6 +327,34 @@ tr:hover .td{{background:rgba(255,255,255,.015)}}
       <div class="stat-sub">visits → signups</div>
     </div>
   </div>
+
+  <!-- Engagement metrics -->
+  <div class="stats" style="margin-bottom:32px">
+    <div class="stat">
+      <div class="stat-label">Avg scroll depth</div>
+      <div class="stat-val c-blue">{engagement["avg_scroll_pct"]}%</div>
+      <div class="stat-sub">last 14 days</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Avg session</div>
+      <div class="stat-val c-green">{engagement["avg_session_sec"]}s</div>
+      <div class="stat-sub">time on page</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">CTA click rate</div>
+      <div class="stat-val c-violet">{engagement["cta_click_rate"]}</div>
+      <div class="stat-sub">sessions that clicked</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Unique sessions</div>
+      <div class="stat-val c-amber">{engagement["total_sessions"]:,}</div>
+      <div class="stat-sub">last 14 days (JS)</div>
+    </div>
+  </div>
+  {'<div class="sources" style="margin-bottom:32px">' + ''.join(
+      f'<div class="source-pill"><strong>{item["count"]}</strong>&nbsp;{_h(item["name"])}</div>'
+      for item in engagement["top_ctas"]
+  ) + '</div>' if engagement["top_ctas"] else ''}
 
   <!-- Traffic chart -->
   <div class="chart-card">

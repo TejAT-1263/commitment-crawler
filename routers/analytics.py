@@ -1,0 +1,63 @@
+"""
+routers/analytics.py — Frontend engagement event collection.
+
+POST /analytics/event   — receives scroll depth, CTA clicks, session duration
+                          from the landing page JS tracker. Fire-and-forget.
+
+Events are stored in the analytics_events table (003_analytics.sql).
+No auth required — session_id is an anonymous client-side UUID.
+"""
+import re
+from fastapi import APIRouter, Request
+from fastapi.responses import JSONResponse
+
+from db.client import log_analytics_event
+from security import rate_check, record_attempt
+
+router = APIRouter(tags=["analytics"])
+
+# Allowed event types — reject anything else to prevent junk writes
+_ALLOWED_EVENTS = {"scroll_depth", "cta_click", "session_end", "section_view"}
+
+# Simple UUID-ish check (not strict — just prevents injection of huge strings)
+_SESSION_RE = re.compile(r"^[a-zA-Z0-9_\-]{8,64}$")
+
+
+@router.post("/analytics/event", include_in_schema=False)
+async def track_event(request: Request):
+    """
+    Receives a single engagement event from the landing page.
+    Silently drops malformed or rate-limited requests — never returns errors
+    that could break the page JS.
+    """
+    ip = request.client.host if request.client else "unknown"
+    record_attempt(ip, "analytics")
+    # Allow up to 120 events per IP per hour (generous — one heavy session is ~30 events)
+    if rate_check(ip, "analytics", 120, 3600):
+        return JSONResponse({"ok": False}, status_code=429)
+
+    try:
+        body = await request.json()
+    except Exception:
+        return JSONResponse({"ok": False}, status_code=400)
+
+    session_id  = str(body.get("session_id") or "").strip()
+    event_type  = str(body.get("event_type") or "").strip()
+    event_value = str(body.get("event_value") or "").strip()[:200]
+    page        = str(body.get("page") or "/").strip()[:200]
+
+    # Validate
+    if not _SESSION_RE.match(session_id):
+        return JSONResponse({"ok": False}, status_code=400)
+    if event_type not in _ALLOWED_EVENTS:
+        return JSONResponse({"ok": False}, status_code=400)
+
+    referrer = request.headers.get("referer", "")[:500]
+    ua       = request.headers.get("user-agent", "")[:300]
+
+    import asyncio
+    asyncio.create_task(
+        log_analytics_event(session_id, event_type, event_value, page, referrer, ua)
+    )
+
+    return JSONResponse({"ok": True})

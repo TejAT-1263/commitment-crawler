@@ -654,6 +654,97 @@ async def log_page_view(page: str, referrer: str = "", ua: str = "") -> None:
         pass
 
 
+async def log_analytics_event(
+    session_id: str,
+    event_type: str,
+    event_value: str = "",
+    page: str = "/",
+    referrer: str = "",
+    ua: str = "",
+) -> None:
+    """
+    Log a granular engagement event from the frontend.
+    event_type: 'scroll_depth' | 'cta_click' | 'session_end' | 'section_view'
+    event_value: e.g. "50" for scroll %, "hero_cta" for which CTA, seconds as str for session_end
+    Fire-and-forget — never raises.
+    """
+    client = _get_client()
+    try:
+        client.table("analytics_events").insert({
+            "session_id": session_id[:64],
+            "event_type": event_type[:50],
+            "event_value": event_value[:200],
+            "page": page[:200],
+            "referrer": referrer[:500],
+            "ua": ua[:300],
+        }).execute()
+    except Exception:  # noqa: BLE001
+        pass
+
+
+async def get_analytics_summary(days: int = 14) -> dict:
+    """
+    Aggregate engagement metrics for the admin dashboard.
+    Returns avg scroll depth, CTA click rate, avg session duration, top CTAs.
+    """
+    client = _get_client()
+    since = (datetime.now(timezone.utc) - timedelta(days=days)).isoformat()
+    try:
+        res = client.table("analytics_events").select(
+            "session_id, event_type, event_value, created_at"
+        ).gte("created_at", since).execute()
+        rows = res.data or []
+
+        scroll_depths: list[int] = []
+        session_durations: list[int] = []
+        cta_clicks: dict[str, int] = {}
+        sessions_with_cta: set[str] = set()
+        all_sessions: set[str] = set()
+
+        for r in rows:
+            sid = r.get("session_id", "")
+            etype = r.get("event_type", "")
+            evalue = r.get("event_value", "") or ""
+            all_sessions.add(sid)
+
+            if etype == "scroll_depth":
+                try:
+                    scroll_depths.append(int(evalue))
+                except ValueError:
+                    pass
+            elif etype == "cta_click":
+                cta_clicks[evalue] = cta_clicks.get(evalue, 0) + 1
+                sessions_with_cta.add(sid)
+            elif etype == "session_end":
+                try:
+                    session_durations.append(int(evalue))
+                except ValueError:
+                    pass
+
+        total_sessions = len(all_sessions)
+        avg_scroll = int(sum(scroll_depths) / len(scroll_depths)) if scroll_depths else 0
+        avg_duration = int(sum(session_durations) / len(session_durations)) if session_durations else 0
+        cta_rate = f"{(len(sessions_with_cta) / total_sessions * 100):.1f}%" if total_sessions else "—"
+        top_ctas = sorted(cta_clicks.items(), key=lambda x: x[1], reverse=True)[:5]
+
+        return {
+            "total_sessions": total_sessions,
+            "avg_scroll_pct": avg_scroll,
+            "avg_session_sec": avg_duration,
+            "cta_click_rate": cta_rate,
+            "top_ctas": [{"name": k, "count": v} for k, v in top_ctas],
+        }
+    except Exception as exc:  # noqa: BLE001
+        print(f"[db] get_analytics_summary FAILED: {exc}")
+        return {
+            "total_sessions": 0,
+            "avg_scroll_pct": 0,
+            "avg_session_sec": 0,
+            "cta_click_rate": "—",
+            "top_ctas": [],
+        }
+
+
 async def get_referrer_breakdown() -> list[dict]:
     """Top referrers from page_views, grouped and counted."""
     client = _get_client()

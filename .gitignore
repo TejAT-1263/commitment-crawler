@@ -8,3 +8,4 @@ pytest-cache-files-*/
 *.egg-info/
 dist/
 .DS_Store
+*.mp4

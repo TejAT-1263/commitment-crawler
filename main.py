@@ -34,6 +34,7 @@ from routers.waitlist import router as waitlist_router
 from routers.admin import router as admin_router
 from routers.auth_api import router as auth_router
 from routers.billing import router as billing_router
+from routers.analytics import router as analytics_router
 from services.scheduler import start_scheduler, stop_scheduler
 
 
@@ -161,6 +162,7 @@ app.include_router(billing_router)                            # /api/billing/*
 app.include_router(pages_router)                              # /privacy, /terms, /about, /security, /changelog
 app.include_router(waitlist_router)                           # /waitlist, /admin/waitlist
 app.include_router(admin_router)                              # /admin
+app.include_router(analytics_router)                          # /analytics/event
 app.include_router(oauth_router)                              # /oauth/callback, /connect-*, /dashboard
 app.include_router(slack_router,     prefix="/webhooks/slack")    # /events, /interact, /commands
 app.include_router(whatsapp_router,  prefix="/webhooks/whatsapp") # /events
