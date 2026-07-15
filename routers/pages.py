@@ -110,6 +110,44 @@ async def chat_platforms_comparison(): return _page("chat-platforms-comparison.h
 @router.get("/calendar-todo-list", include_in_schema=False)
 async def calendar_todo_list(): return _page("calendar-todo-list.html")
 
+@router.get("/slack-meeting-follow-up", include_in_schema=False)
+async def slack_meeting_follow_up(): return _page("slack-meeting-follow-up.html")
+
+@router.get("/microsoft-teams-vs-slack-tasks", include_in_schema=False)
+async def microsoft_teams_vs_slack_tasks(): return _page("microsoft-teams-vs-slack-tasks.html")
+
+@router.get("/slack-project-management", include_in_schema=False)
+async def slack_project_management(): return _page("slack-project-management.html")
+
+@router.get("/slack-deadline-tracking", include_in_schema=False)
+async def slack_deadline_tracking(): return _page("slack-deadline-tracking.html")
+
+@router.get("/ai-commitment-detection", include_in_schema=False)
+async def ai_commitment_detection(): return _page("ai-commitment-detection.html")
+
+@router.get("/slack-standup-automation", include_in_schema=False)
+async def slack_standup_automation(): return _page("slack-standup-automation.html")
+
+@router.get("/remote-team-accountability", include_in_schema=False)
+async def remote_team_accountability(): return _page("remote-team-accountability.html")
+
+@router.get("/slack-email-integration", include_in_schema=False)
+async def slack_email_integration(): return _page("slack-email-integration.html")
+
+@router.get("/client-communication-tracking", include_in_schema=False)
+async def client_communication_tracking(): return _page("client-communication-tracking.html")
+
+@router.get("/slack-productivity-tools-2026", include_in_schema=False)
+async def slack_productivity_tools_2026(): return _page("slack-productivity-tools-2026.html")
+
+# ── Blog ───────────────────────────────────────────────────────────────────────
+@router.get("/blog", include_in_schema=False)
+async def blog(): return _page("blog.html")
+
+@router.get("/blog/{slug}", include_in_schema=False)
+async def blog_post(slug: str):
+    return _page(f"blog-{slug}.html")
+
 # ── About and changelog — serve actual pages ─────────────────────────────────
 @router.get("/about",     include_in_schema=False)
 async def about():     return _page("about.html")

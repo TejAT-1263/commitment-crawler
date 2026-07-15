@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Automating Daily Standups in Slack: Tools and Techniques</title>
+<meta name="description" content="How to automate daily standups in Slack — from async bots that collect updates to catching the commitments buried inside them."/>
+<meta property="og:title" content="Automating Daily Standups in Slack: Tools and Techniques"/>
+<meta property="og:description" content="Standup bots are good at collecting updates. They're not great at making sure the commitments inside those updates actually happen."/>
+<meta property="og:image" content="/static/og-image.png"/>
+<link rel="icon" href="/static/favicon.png" type="image/png" sizes="64x64"/><link rel="apple-touch-icon" sizes="180x180" href="/static/logo.png"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"/>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Article",
+  "headline": "Automating Daily Standups in Slack: Tools and Techniques",
+  "description": "How to automate daily standups in Slack \u2014 from async bots that collect updates to catching the commitments buried inside them.",
+  "datePublished": "2026-07-15",
+  "dateModified": "2026-07-15",
+  "author": {
+    "@type": "Organization",
+    "name": "Commitment Crawler"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "name": "Commitment Crawler",
+    "logo": {
+      "@type": "ImageObject",
+      "url": "https://www.commitmentcrawler.com/static/logo.png"
+    }
+  },
+  "mainEntityOfPage": "https://www.commitmentcrawler.com/slack-standup-automation"
+}
+</script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#ffffff;--primary:#6366f1;--violet:#8b5cf6;--emerald:#10b981;--text:#0f172a;--text-2:#475569;--text-3:#94a3b8;--border:#e2e8f0;--radius:14px}
+body{background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;-webkit-font-smoothing:antialiased;line-height:1.6}
+a{text-decoration:none;color:var(--primary)}
+a:hover{text-decoration:underline}
+
+nav{position:sticky;top:0;z-index:100;padding:0 40px;height:72px;display:flex;align-items:center;justify-content:space-between;background:#fff;backdrop-filter:blur(20px);border-bottom:1px solid var(--border)}
+.nav-logo{display:flex;align-items:center;text-decoration:none}
+.nav-logo img{height:60px;width:auto;display:block}
+.nav-cta{padding:8px 18px;background:linear-gradient(135deg,var(--primary),var(--violet));color:#fff;border-radius:8px;font-size:.82rem;font-weight:700;text-decoration:none}
+
+.container{max-width:860px;margin:0 auto;padding:0 24px}
+section{padding:80px 0}
+
+.hero{text-align:center;padding:72px 0 56px}
+.crumb{font-size:.75rem;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--text-3);margin-bottom:24px}
+.hero h1{font-size:clamp(2rem,5vw,3.2rem);font-weight:900;letter-spacing:-.04em;line-height:1.1;margin-bottom:20px}
+.hero h1 span{background:linear-gradient(135deg,#818cf8,#c4b5fd);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.hero p{font-size:1.1rem;color:var(--text-2);max-width:620px;margin:0 auto;line-height:1.7}
+
+.section-label{font-size:.72rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--primary);margin-bottom:12px;display:block}
+h2{font-size:clamp(1.5rem,3vw,2rem);font-weight:800;letter-spacing:-.03em;line-height:1.2;margin-bottom:16px}
+h3{font-size:1.2rem;font-weight:700;margin-bottom:12px;margin-top:32px}
+.body-text{font-size:1rem;color:var(--text-2);line-height:1.75;margin-bottom:20px}
+
+.comp-table{width:100%;border-collapse:collapse;margin:40px 0}
+.comp-table th{padding:14px 20px;text-align:left;font-size:.75rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--text-3);border-bottom:2px solid var(--border)}
+.comp-table td{padding:16px 20px;font-size:.9rem;border-bottom:1px solid var(--border);vertical-align:top;color:var(--text-2)}
+.comp-table td:first-child{font-weight:600;color:var(--text)}
+.comp-table tr:hover td{background:rgba(99,102,241,.02)}
+.yes{color:#34d399;font-weight:700}
+.no{color:#f87171;font-weight:700}
+
+.cta-box{text-align:center;background:rgba(99,102,241,.05);border:1px solid rgba(99,102,241,.15);border-radius:var(--radius);padding:48px 32px;margin:56px 0 0}
+.cta-box h2{margin-bottom:12px}
+.cta-box p{color:var(--text-2);margin-bottom:32px;font-size:1rem;max-width:480px;margin-left:auto;margin-right:auto}
+.cta-btn{display:inline-block;padding:14px 28px;background:linear-gradient(135deg,var(--primary),var(--violet));color:#fff;border-radius:8px;font-size:.95rem;font-weight:700;text-decoration:none}
+
+footer{background:#0f172a;padding:64px 40px 40px;color:#94a3b8}
+.footer-grid{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:48px;margin-bottom:48px}
+@media(max-width:768px){.footer-grid{grid-template-columns:1fr 1fr};footer{padding:48px 20px 32px}}
+@media(max-width:480px){.footer-grid{grid-template-columns:1fr}}
+.footer-logo{display:flex;align-items:center;margin-bottom:14px}
+.footer-logo img{height:64px;width:auto;filter:brightness(0) invert(1);opacity:.85}
+.footer-brand-p{font-size:.86rem;color:#64748b;line-height:1.65;max-width:240px}
+.footer-col h4{font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:#475569;margin-bottom:14px}
+.footer-col a{display:block;font-size:.86rem;color:#64748b;text-decoration:none;margin-bottom:10px;transition:color .15s}
+.footer-col a:hover{color:#e2e8f0}
+.footer-bottom{border-top:1px solid #1e293b;padding-top:24px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;font-size:.78rem;color:#475569}
+</style>
+</head>
+<body>
+<nav>
+  <a class="nav-logo" href="/"><img src="/static/logo.png" alt="Commitment Crawler"/></a>
+  <a class="nav-cta" href="/auth?mode=signup">Get started — Free</a>
+</nav>
+
+<div class="container">
+
+  <div class="hero">
+    <div class="crumb">Guide</div>
+    <h1>Automating Daily Standups in Slack: <span>Tools and Techniques</span></h1>
+    <p>Standup bots have made async updates painless to collect. They've done far less to make sure what people say in those updates actually gets done.</p>
+  </div>
+
+  <section style="padding-top:0">
+    <span class="section-label">The Problem</span>
+    <h2>Standups solved collection, not follow-through</h2>
+    <p class="body-text">Async standup bots — the kind that DM everyone each morning and post a compiled summary to the channel — solved a real problem. They killed the need for a synchronous meeting just to hear three sentences from each person, and they created a searchable record of daily progress.</p>
+    <p class="body-text">What they didn't solve is what happens to the commitments people state inside their updates. "Today I'll finish the API integration and follow up with design on the mockups" is a standup update, but it's also two separate commitments with two separate implicit deadlines — usually "today." Standup bots collect and display this text. They don't track it as structured, followed-up work.</p>
+  </section>
+
+  <section style="padding-top:0">
+    <span class="section-label">Common Approaches</span>
+    <h2>How teams automate standups today</h2>
+    <h3>Scheduled DM bots</h3>
+    <p class="body-text">Tools like Geekbot, Standuply, and Slack's own Workflow Builder send a scheduled prompt to each team member, collect their answers via DM, and post a compiled digest to the channel. This is the most common form of standup automation and works well for visibility — everyone can see what everyone else is working on without a meeting.</p>
+    <h3>Threaded manual standups</h3>
+    <p class="body-text">Simpler teams skip the bot entirely and just post their update in a dedicated channel thread each morning. Lower setup cost, but no structure, no reminders to post, and no way to search past updates efficiently.</p>
+    <h3>Standup plus task sync</h3>
+    <p class="body-text">Some setups connect the standup bot to a project management tool, pulling in ticket status automatically. This solves visibility into existing tracked work but does nothing for the informal commitments people mention that were never a ticket to begin with — "I'll also check in with the client today" rarely gets filed anywhere.</p>
+  </section>
+
+  <section style="padding-top:0">
+    <span class="section-label">The Gap</span>
+    <h2>What standup automation still misses</h2>
+    <p class="body-text">The recurring issue across all of these approaches is the same one that shows up everywhere in Slack task tracking: a standup update is text, not a task. Even a perfectly automated standup bot just displays what someone typed. It doesn't parse out the individual commitments inside that update, attach deadlines to them, or check back in when the day ends and something didn't get done.</p>
+    <p class="body-text">This is where AI commitment detection complements standup automation rather than replacing it. A tool like <a href="/about">Commitment Crawler</a> can read the same standup update — whether posted by a bot digest or typed directly into a thread — and extract the individual commitments inside it, tracking each one separately with its own follow-up. See our related piece on <a href="/remote-team-accountability">remote team accountability</a> for how this fits into distributed team workflows specifically.</p>
+  </section>
+
+  <section style="padding-top:0">
+    <span class="section-label">Practical Advice</span>
+    <h2>Getting more out of your standup process</h2>
+    <p class="body-text">Keep your standup bot for what it's good at — reducing meeting overhead and creating a daily rhythm of visibility. Don't expect it to double as a task tracker; that's not the problem it was built to solve.</p>
+    <p class="body-text">Encourage specific, first-person phrasing in updates ("I'll finish X by Y" rather than vague status notes) — this makes commitments easier to spot, whether by a teammate skimming the channel or an automated detection layer.</p>
+    <p class="body-text">If missed commitments from standups are a recurring pain point, that's a signal the gap is structural, not a discipline problem — and it's the exact gap automated commitment tracking is designed to close.</p>
+  </section>
+
+
+  <div class="cta-box">
+    <h2>Catch the commitments hiding inside every standup update</h2>
+    <p>Commitment Crawler tracks the promises buried in daily standups — automatically, without changing your workflow.</p>
+    <a class="cta-btn" href="/auth?mode=signup">Get started — Free</a>
+  </div>
+
+</div>
+
+<div style="height:80px"></div>
+<footer>
+  <div class="footer-grid">
+    <div>
+      <div class="footer-logo"><img src="/static/logo.png" alt="Commitment Crawler"/></div>
+      <p class="footer-brand-p">The AI accountability layer for teams that run on Slack. Never drop a ball again.</p>
+    </div>
+    <div class="footer-col">
+      <h4>Product</h4>
+      <a href="/#how-it-works">How it works</a>
+      <a href="/#features">Features</a>
+      <a href="/#pricing">Pricing</a>
+      <a href="/#faq">FAQ</a>
+    </div>
+    <div class="footer-col">
+      <h4>Company</h4>
+      <a href="/about">About</a>
+      <a href="/changelog">Changelog</a>
+      <a href="/security">Security</a>
+      <a href="/support">Support</a>
+    </div>
+    <div class="footer-col">
+      <h4>Legal</h4>
+      <a href="/privacy">Privacy Policy</a>
+      <a href="/terms">Terms of Service</a>
+      <a href="/refund">Refund Policy</a>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <span>&copy; 2026 Commitment Crawler AI. All rights reserved.</span>
+    <span>Built for teams that keep their word.</span>
+  </div>
+</footer>
+
+</body>
+</html>

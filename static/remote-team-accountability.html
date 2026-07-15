@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Remote Team Accountability: How to Know What Was Actually Promised</title>
+<meta name="description" content="Remote teams lose the informal accountability of an office. Here's how to rebuild it in Slack without resorting to micromanagement."/>
+<meta property="og:title" content="Remote Team Accountability: How to Know What Was Actually Promised"/>
+<meta property="og:description" content="Without hallway check-ins, remote teams need a different way to know what was actually promised and whether it happened."/>
+<meta property="og:image" content="/static/og-image.png"/>
+<link rel="icon" href="/static/favicon.png" type="image/png" sizes="64x64"/><link rel="apple-touch-icon" sizes="180x180" href="/static/logo.png"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"/>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Article",
+  "headline": "Remote Team Accountability: How to Know What Was Actually Promised",
+  "description": "Remote teams lose the informal accountability of an office. Here's how to rebuild it in Slack without resorting to micromanagement.",
+  "datePublished": "2026-07-15",
+  "dateModified": "2026-07-15",
+  "author": {
+    "@type": "Organization",
+    "name": "Commitment Crawler"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "name": "Commitment Crawler",
+    "logo": {
+      "@type": "ImageObject",
+      "url": "https://www.commitmentcrawler.com/static/logo.png"
+    }
+  },
+  "mainEntityOfPage": "https://www.commitmentcrawler.com/remote-team-accountability"
+}
+</script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#ffffff;--primary:#6366f1;--violet:#8b5cf6;--emerald:#10b981;--text:#0f172a;--text-2:#475569;--text-3:#94a3b8;--border:#e2e8f0;--radius:14px}
+body{background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;-webkit-font-smoothing:antialiased;line-height:1.6}
+a{text-decoration:none;color:var(--primary)}
+a:hover{text-decoration:underline}
+
+nav{position:sticky;top:0;z-index:100;padding:0 40px;height:72px;display:flex;align-items:center;justify-content:space-between;background:#fff;backdrop-filter:blur(20px);border-bottom:1px solid var(--border)}
+.nav-logo{display:flex;align-items:center;text-decoration:none}
+.nav-logo img{height:60px;width:auto;display:block}
+.nav-cta{padding:8px 18px;background:linear-gradient(135deg,var(--primary),var(--violet));color:#fff;border-radius:8px;font-size:.82rem;font-weight:700;text-decoration:none}
+
+.container{max-width:860px;margin:0 auto;padding:0 24px}
+section{padding:80px 0}
+
+.hero{text-align:center;padding:72px 0 56px}
+.crumb{font-size:.75rem;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--text-3);margin-bottom:24px}
+.hero h1{font-size:clamp(2rem,5vw,3.2rem);font-weight:900;letter-spacing:-.04em;line-height:1.1;margin-bottom:20px}
+.hero h1 span{background:linear-gradient(135deg,#818cf8,#c4b5fd);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.hero p{font-size:1.1rem;color:var(--text-2);max-width:620px;margin:0 auto;line-height:1.7}
+
+.section-label{font-size:.72rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--primary);margin-bottom:12px;display:block}
+h2{font-size:clamp(1.5rem,3vw,2rem);font-weight:800;letter-spacing:-.03em;line-height:1.2;margin-bottom:16px}
+h3{font-size:1.2rem;font-weight:700;margin-bottom:12px;margin-top:32px}
+.body-text{font-size:1rem;color:var(--text-2);line-height:1.75;margin-bottom:20px}
+
+.comp-table{width:100%;border-collapse:collapse;margin:40px 0}
+.comp-table th{padding:14px 20px;text-align:left;font-size:.75rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--text-3);border-bottom:2px solid var(--border)}
+.comp-table td{padding:16px 20px;font-size:.9rem;border-bottom:1px solid var(--border);vertical-align:top;color:var(--text-2)}
+.comp-table td:first-child{font-weight:600;color:var(--text)}
+.comp-table tr:hover td{background:rgba(99,102,241,.02)}
+.yes{color:#34d399;font-weight:700}
+.no{color:#f87171;font-weight:700}
+
+.cta-box{text-align:center;background:rgba(99,102,241,.05);border:1px solid rgba(99,102,241,.15);border-radius:var(--radius);padding:48px 32px;margin:56px 0 0}
+.cta-box h2{margin-bottom:12px}
+.cta-box p{color:var(--text-2);margin-bottom:32px;font-size:1rem;max-width:480px;margin-left:auto;margin-right:auto}
+.cta-btn{display:inline-block;padding:14px 28px;background:linear-gradient(135deg,var(--primary),var(--violet));color:#fff;border-radius:8px;font-size:.95rem;font-weight:700;text-decoration:none}
+
+footer{background:#0f172a;padding:64px 40px 40px;color:#94a3b8}
+.footer-grid{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:48px;margin-bottom:48px}
+@media(max-width:768px){.footer-grid{grid-template-columns:1fr 1fr};footer{padding:48px 20px 32px}}
+@media(max-width:480px){.footer-grid{grid-template-columns:1fr}}
+.footer-logo{display:flex;align-items:center;margin-bottom:14px}
+.footer-logo img{height:64px;width:auto;filter:brightness(0) invert(1);opacity:.85}
+.footer-brand-p{font-size:.86rem;color:#64748b;line-height:1.65;max-width:240px}
+.footer-col h4{font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:#475569;margin-bottom:14px}
+.footer-col a{display:block;font-size:.86rem;color:#64748b;text-decoration:none;margin-bottom:10px;transition:color .15s}
+.footer-col a:hover{color:#e2e8f0}
+.footer-bottom{border-top:1px solid #1e293b;padding-top:24px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;font-size:.78rem;color:#475569}
+</style>
+</head>
+<body>
+<nav>
+  <a class="nav-logo" href="/"><img src="/static/logo.png" alt="Commitment Crawler"/></a>
+  <a class="nav-cta" href="/auth?mode=signup">Get started — Free</a>
+</nav>
+
+<div class="container">
+
+  <div class="hero">
+    <div class="crumb">Guide</div>
+    <h1>Remote Team Accountability: <span>How to Know What Was Actually Promised</span></h1>
+    <p>In an office, you'd notice if someone forgot what they said they'd do — a hallway conversation would surface it. Remote teams don't get that safety net for free.</p>
+  </div>
+
+  <section style="padding-top:0">
+    <span class="section-label">The Problem</span>
+    <h2>Remote work removes the ambient accountability of an office</h2>
+    <p class="body-text">In a shared office, a surprising amount of accountability happens passively. You overhear someone say they'll follow up with a client. You see them still working on it two days later and casually ask about it. None of this is formal tracking, but it functions as a low-grade accountability system that catches a lot of dropped commitments before they become a real problem.</p>
+    <p class="body-text">Remote teams lose almost all of this by default. Commitments made in a Slack thread don't get overheard by anyone except the people already in that thread, and even they move on to other conversations within minutes. The ambient check-ins that used to happen for free now require someone to deliberately go looking — and busy people rarely do.</p>
+  </section>
+
+  <section style="padding-top:0">
+    <span class="section-label">The Trap of Overcorrecting</span>
+    <h2>Why more oversight tends to backfire</h2>
+    <p class="body-text">The instinctive fix is to add more visible tracking — status update requirements, more frequent check-in meetings, managers CC'd on every commitment. This tends to backfire. It signals distrust, adds meeting overhead that remote workers already resent, and creates a culture where people report progress rather than make it.</p>
+    <p class="body-text">Real accountability doesn't require surveillance. It requires that commitments made in the normal course of work get noticed and followed up on — the same as they would have been in an office, just without a human happening to overhear it. That's a detection problem, not a management problem.</p>
+  </section>
+
+  <section style="padding-top:0">
+    <span class="section-label">A Better Approach</span>
+    <h2>Private, automatic follow-through</h2>
+    <p class="body-text">The pattern that scales well for remote teams is private, individual accountability rather than public tracking. When someone makes a commitment in Slack — "I'll get the client proposal out by Wednesday" — a system can quietly note it, confirm it with them, and follow up only with them if Wednesday passes without it being done. No manager is copied. No public dashboard shows who's behind.</p>
+    <p class="body-text">This is the model behind <a href="/about">Commitment Crawler</a>: it replicates the informal accountability of an office — someone notices, someone follows up — without the surveillance overhead of forcing everyone to broadcast their status. It works because it operates at the point commitments are actually made, inside the conversation itself, rather than requiring a separate reporting ritual. Our piece on <a href="/slack-remote-teams">Slack for remote teams</a> covers the broader toolkit remote teams use to stay coordinated.</p>
+    <p class="body-text">The distinction matters: this is personal follow-through support, not a productivity scoreboard. The goal is helping individuals keep their own word, not generating metrics for someone else to judge them by.</p>
+  </section>
+
+  <section style="padding-top:0">
+    <span class="section-label">Practical Advice</span>
+    <h2>Building accountability that respects autonomy</h2>
+    <p class="body-text">Resist adding more meetings as the default fix for missed commitments — remote teams already have enough synchronous overhead, and meetings don't scale as a tracking mechanism anyway.</p>
+    <p class="body-text">Favor tools that give individuals private visibility into their own commitments over tools that broadcast status to the group. People self-correct faster when the nudge is private and low-stakes than when it's public and feels like being called out.</p>
+    <p class="body-text">Treat this as infrastructure, not culture change. The teams that solve remote accountability well aren't the ones with better norms — they're the ones that removed the dependency on someone happening to notice.</p>
+  </section>
+
+
+  <div class="cta-box">
+    <h2>Give your remote team the accountability an office gives for free</h2>
+    <p>Commitment Crawler quietly tracks and follows up on commitments made in Slack — private, automatic, no extra meetings.</p>
+    <a class="cta-btn" href="/auth?mode=signup">Get started — Free</a>
+  </div>
+
+</div>
+
+<div style="height:80px"></div>
+<footer>
+  <div class="footer-grid">
+    <div>
+      <div class="footer-logo"><img src="/static/logo.png" alt="Commitment Crawler"/></div>
+      <p class="footer-brand-p">The AI accountability layer for teams that run on Slack. Never drop a ball again.</p>
+    </div>
+    <div class="footer-col">
+      <h4>Product</h4>
+      <a href="/#how-it-works">How it works</a>
+      <a href="/#features">Features</a>
+      <a href="/#pricing">Pricing</a>
+      <a href="/#faq">FAQ</a>
+    </div>
+    <div class="footer-col">
+      <h4>Company</h4>
+      <a href="/about">About</a>
+      <a href="/changelog">Changelog</a>
+      <a href="/security">Security</a>
+      <a href="/support">Support</a>
+    </div>
+    <div class="footer-col">
+      <h4>Legal</h4>
+      <a href="/privacy">Privacy Policy</a>
+      <a href="/terms">Terms of Service</a>
+      <a href="/refund">Refund Policy</a>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <span>&copy; 2026 Commitment Crawler AI. All rights reserved.</span>
+    <span>Built for teams that keep their word.</span>
+  </div>
+</footer>
+
+</body>
+</html>

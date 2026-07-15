@@ -166,4 +166,102 @@
     <priority>0.3</priority>
   </url>
 
+  <url>
+    <loc>https://www.commitmentcrawler.com/slack-meeting-follow-up</loc>
+    <changefreq>monthly</changefreq>
+    <lastmod>2026-07-15</lastmod>
+    <priority>0.8</priority>
+  </url>
+
+  <url>
+    <loc>https://www.commitmentcrawler.com/microsoft-teams-vs-slack-tasks</loc>
+    <changefreq>monthly</changefreq>
+    <lastmod>2026-07-15</lastmod>
+    <priority>0.8</priority>
+  </url>
+
+  <url>
+    <loc>https://www.commitmentcrawler.com/slack-project-management</loc>
+    <changefreq>monthly</changefreq>
+    <lastmod>2026-07-15</lastmod>
+    <priority>0.8</priority>
+  </url>
+
+  <url>
+    <loc>https://www.commitmentcrawler.com/slack-deadline-tracking</loc>
+    <changefreq>monthly</changefreq>
+    <lastmod>2026-07-15</lastmod>
+    <priority>0.8</priority>
+  </url>
+
+  <url>
+    <loc>https://www.commitmentcrawler.com/ai-commitment-detection</loc>
+    <changefreq>monthly</changefreq>
+    <lastmod>2026-07-15</lastmod>
+    <priority>0.8</priority>
+  </url>
+
+  <url>
+    <loc>https://www.commitmentcrawler.com/slack-standup-automation</loc>
+    <changefreq>monthly</changefreq>
+    <lastmod>2026-07-15</lastmod>
+    <priority>0.8</priority>
+  </url>
+
+  <url>
+    <loc>https://www.commitmentcrawler.com/remote-team-accountability</loc>
+    <changefreq>monthly</changefreq>
+    <lastmod>2026-07-15</lastmod>
+    <priority>0.8</priority>
+  </url>
+
+  <url>
+    <loc>https://www.commitmentcrawler.com/slack-email-integration</loc>
+    <changefreq>monthly</changefreq>
+    <lastmod>2026-07-15</lastmod>
+    <priority>0.8</priority>
+  </url>
+
+  <url>
+    <loc>https://www.commitmentcrawler.com/client-communication-tracking</loc>
+    <changefreq>monthly</changefreq>
+    <lastmod>2026-07-15</lastmod>
+    <priority>0.8</priority>
+  </url>
+
+  <url>
+    <loc>https://www.commitmentcrawler.com/slack-productivity-tools-2026</loc>
+    <changefreq>monthly</changefreq>
+    <lastmod>2026-07-15</lastmod>
+    <priority>0.8</priority>
+  </url>
+
+  <url>
+    <loc>https://www.commitmentcrawler.com/blog</loc>
+    <changefreq>weekly</changefreq>
+    <lastmod>2026-07-15</lastmod>
+    <priority>0.7</priority>
+  </url>
+
+  <url>
+    <loc>https://www.commitmentcrawler.com/blog/product-analytics-dashboard</loc>
+    <changefreq>monthly</changefreq>
+    <lastmod>2026-07-15</lastmod>
+    <priority>0.6</priority>
+  </url>
+
+  <url>
+    <loc>https://www.commitmentcrawler.com/blog/introducing-commitment-crawler</loc>
+    <changefreq>monthly</changefreq>
+    <lastmod>2026-07-15</lastmod>
+    <priority>0.6</priority>
+  </url>
+
+  <url>
+    <loc>https://www.commitmentcrawler.com/blog/how-ai-commitment-detection-works</loc>
+    <changefreq>monthly</changefreq>
+    <lastmod>2026-07-15</lastmod>
+    <priority>0.6</priority>
+  </url>
+
 </urlset>

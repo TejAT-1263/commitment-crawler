@@ -13,6 +13,43 @@ Commitment Crawler is a B2B SaaS Slack bot that identifies action items from tea
 - https://www.commitmentcrawler.com/terms — Terms of service
 - https://www.commitmentcrawler.com/security — Security practices
 
+## Guides
+
+- https://www.commitmentcrawler.com/vs-slack-reminders — Commitment Crawler vs Slack's built-in reminders
+- https://www.commitmentcrawler.com/slack-promises-disappear — Why promises made in Slack disappear
+- https://www.commitmentcrawler.com/slack-task-management — Managing tasks and action items in Slack
+- https://www.commitmentcrawler.com/ai-calendar-slack — AI calendar integration for Slack commitments
+- https://www.commitmentcrawler.com/slack-alternatives-accountability — Slack accountability tool alternatives
+- https://www.commitmentcrawler.com/chat-responses-commitments — How chat responses become tracked commitments
+- https://www.commitmentcrawler.com/slack-remote-teams — Using Slack effectively for remote teams
+- https://www.commitmentcrawler.com/slack-calendar-integration — Connecting Slack to your calendar
+- https://www.commitmentcrawler.com/daily-task-list — Building a daily task list from Slack conversations
+- https://www.commitmentcrawler.com/slack-notifications-guide — Managing Slack notifications without missing what matters
+- https://www.commitmentcrawler.com/action-items-tracking — Tracking action items across a team
+- https://www.commitmentcrawler.com/slack-workflow-automation — Automating workflows in Slack
+- https://www.commitmentcrawler.com/slack-survey-feedback — Collecting survey feedback in Slack
+- https://www.commitmentcrawler.com/slack-startup-guide — Slack setup guide for startups
+- https://www.commitmentcrawler.com/slack-marketplace-apps — Notable apps in the Slack marketplace
+- https://www.commitmentcrawler.com/chat-platforms-comparison — Comparing team chat platforms
+- https://www.commitmentcrawler.com/calendar-todo-list — Turning a calendar into a to-do list
+- https://www.commitmentcrawler.com/slack-meeting-follow-up — Turning Slack meeting recaps into tracked action items
+- https://www.commitmentcrawler.com/microsoft-teams-vs-slack-tasks — Microsoft Teams vs Slack for task tracking
+- https://www.commitmentcrawler.com/slack-project-management — Whether Slack qualifies as a project management tool
+- https://www.commitmentcrawler.com/slack-deadline-tracking — Tracking deadlines set inside Slack conversations
+- https://www.commitmentcrawler.com/ai-commitment-detection — How AI commitment detection works
+- https://www.commitmentcrawler.com/slack-standup-automation — Automating daily standups in Slack
+- https://www.commitmentcrawler.com/remote-team-accountability — Building accountability on remote teams
+- https://www.commitmentcrawler.com/slack-email-integration — Keeping commitments consistent between Slack and email
+- https://www.commitmentcrawler.com/client-communication-tracking — Tracking client commitments made in Slack
+- https://www.commitmentcrawler.com/slack-productivity-tools-2026 — Comparison of Slack productivity tools in 2026
+
+## Blog
+
+- https://www.commitmentcrawler.com/blog — Product updates and announcements
+- https://www.commitmentcrawler.com/blog/product-analytics-dashboard — New engagement analytics for the landing page
+- https://www.commitmentcrawler.com/blog/introducing-commitment-crawler — Introducing Commitment Crawler
+- https://www.commitmentcrawler.com/blog/how-ai-commitment-detection-works — How we detect commitments with AI
+
 ## Contact
 
 For questions or integrations: hello@commitmentcrawler.com
