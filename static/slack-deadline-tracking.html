@@ -8,6 +8,7 @@
 <meta property="og:title" content="Tracking Deadlines in Slack Without a Second Tool"/>
 <meta property="og:description" content="Deadlines get mentioned constantly in Slack. Almost none of them get tracked. Here's how to close that gap without adding another app."/>
 <meta property="og:image" content="/static/og-image.png"/>
+<link rel="canonical" href="https://www.commitmentcrawler.com/slack-deadline-tracking"/>
 <link rel="icon" href="/static/favicon.png" type="image/png" sizes="64x64"/><link rel="apple-touch-icon" sizes="180x180" href="/static/logo.png"/>
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
@@ -131,6 +132,60 @@ footer{background:#0f172a;padding:64px 40px 40px;color:#94a3b8}
     <p class="body-text">If your team's deadlines mostly get set inside conversation rather than during formal planning, an automated detection layer will outperform any amount of individual discipline, because it removes the step people are most likely to skip: writing it down somewhere else.</p>
   </section>
 
+
+  <section style="padding-top:0">
+    <span class="section-label">How It Works in Practice</span>
+    <h2>From stated deadline to tracked commitment</h2>
+    <p class="body-text">The workflow looks like this: someone types "I'll send the report by end of day Friday" in a Slack channel. Within a second, Commitment Crawler detects the commitment, identifies the implied deadline (Friday EOD), and sends a private ephemeral message to the person who made it: "Commitment detected — Send report. Deadline: Friday at 5:00 PM. Confirm?" One tap confirms it. One tap adds a focus block to Google Calendar. If Friday passes without the item being marked complete, a follow-up arrives automatically.</p>
+    <p class="body-text">No manager is notified. No public dashboard is updated. The entire accountability loop is private, between the person and the system. This approach has much higher adoption than tools that broadcast status to the team, because people are far more willing to use something that only they can see.</p>
+
+    <h3>What kinds of deadlines does AI detection catch?</h3>
+    <p class="body-text">Explicit deadlines with specific dates ("by Thursday," "before the 3pm call," "end of next week") are the easiest to detect with high confidence. But the AI also handles relative expressions ("by end of day," "sometime this week," "before the demo"), named events ("before the board meeting"), and vague timeframes ("soon," "when I get a chance") — though the latter group gets lower confidence scores and may not be surfaced unless the AI is confident the speaker intended an actual commitment.</p>
+  </section>
+
+  <section style="padding-top:0">
+    <span class="section-label">Frequently Asked Questions</span>
+    <h2>Deadline tracking in Slack: common questions</h2>
+
+    <h3>How do you track deadlines mentioned in Slack?</h3>
+    <p class="body-text">The two main approaches are manual and automated. Manual: use Slack's <code>/remind</code> command or a task manager like Asana right after the message is sent. Automated: use a tool like Commitment Crawler that reads messages as they're sent and detects deadlines automatically. Manual approaches require the person who made the commitment to take a deliberate action in the moment — compliance rates are typically below 30%. Automated approaches work on every qualifying message without any action required.</p>
+
+    <h3>Does Slack have a built-in deadline tracking feature?</h3>
+    <p class="body-text">Slack has <code>/remind</code> for personal reminders and the ability to save messages, but no native feature for automatically detecting and tracking deadlines mentioned in conversations. Slack relies on the user to proactively set reminders. It won't notice "I'll get this to you by Friday" and follow up if Friday passes with nothing sent.</p>
+
+    <h3>What happens if a deadline is missed in Slack?</h3>
+    <p class="body-text">Without tracking: nothing, unless someone manually follows up. With Commitment Crawler: the person who made the commitment gets a private nudge when the deadline passes without the item being marked complete. The nudge asks whether it's done, still in progress, or blocked — giving the person a clear path to either close it out or surface the blocker.</p>
+
+    <h3>How do you set a deadline reminder in Slack?</h3>
+    <p class="body-text">In plain Slack, you'd type <code>/remind me to [task] at [time]</code> or right-click a message and select "Remind me about this." Both require deliberate action at the time of the commitment. With Commitment Crawler installed in the channel, you don't need to do anything — the commitment is caught automatically and a confirmation is offered privately.</p>
+
+    <h3>Can Commitment Crawler track deadlines for other people, not just me?</h3>
+    <p class="body-text">Yes. When Commitment Crawler is in a channel, it detects commitments made by anyone in that channel. Each person's commitments are tracked separately and go only to them. If you mention a deadline that someone else made — "Priya said she'd have it by Thursday" — the system can detect that and notify Priya privately, not you. This is configurable and handled by confidence thresholds to avoid false positives.</p>
+  </section>
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "How do you track deadlines mentioned in Slack?",
+        "acceptedAnswer": {"@type": "Answer", "text": "There are two approaches: manual (using /remind or a task manager) and automated (using AI commitment detection like Commitment Crawler). Automated tracking works on every qualifying message without any action required, while manual approaches require deliberate action in the moment and are often skipped."}
+      },
+      {
+        "@type": "Question",
+        "name": "Does Slack have a built-in deadline tracking feature?",
+        "acceptedAnswer": {"@type": "Answer", "text": "Slack has /remind for personal reminders but no native feature for automatically detecting deadlines mentioned in conversations. It won't notice 'I'll get this to you by Friday' and follow up if Friday passes without action."}
+      },
+      {
+        "@type": "Question",
+        "name": "What happens if a deadline is missed in Slack?",
+        "acceptedAnswer": {"@type": "Answer", "text": "Without tracking: nothing unless someone manually follows up. With Commitment Crawler: the person who made the commitment gets a private nudge when the deadline passes, asking whether it's done, still in progress, or blocked."}
+      }
+    ]
+  }
+  </script>
 
   <div class="cta-box">
     <h2>Never let a stated deadline quietly slide by</h2>

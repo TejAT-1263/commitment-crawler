@@ -148,6 +148,12 @@ async def blog(): return _page("blog.html")
 async def blog_post(slug: str):
     return _page(f"blog-{slug}.html")
 
+# ── Waitlist redirect (waitlist phase is over — send to signup) ──────────────
+@router.get("/waitlist", include_in_schema=False)
+async def waitlist_redirect():
+    from fastapi.responses import RedirectResponse
+    return RedirectResponse(url="/auth?mode=signup", status_code=301)
+
 # ── About and changelog — serve actual pages ─────────────────────────────────
 @router.get("/about",     include_in_schema=False)
 async def about():     return _page("about.html")

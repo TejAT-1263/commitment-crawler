@@ -3,6 +3,8 @@ Allow: /
 
 Disallow: /admin
 Disallow: /admin/
+Disallow: /app
+Disallow: /api/
 Disallow: /dashboard/
 Disallow: /webhooks/
 Disallow: /oauth/

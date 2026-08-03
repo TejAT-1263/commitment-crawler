@@ -7,6 +7,7 @@
 <meta name="description" content="Slack Reminders require you to manually set them. Commitment Crawler catches every promise automatically. Here's why that difference matters for your team."/>
 <meta property="og:title" content="Slack Reminders vs Commitment Crawler"/>
 <meta property="og:description" content="Slack Reminders require manual setup. Commitment Crawler works automatically. See the difference."/>
+<link rel="canonical" href="https://www.commitmentcrawler.com/vs-slack-reminders"/>
 <link rel="icon" href="/static/favicon.png" type="image/png" sizes="64x64"/><link rel="apple-touch-icon" sizes="180x180" href="/static/logo.png"/>
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
@@ -176,6 +177,55 @@ footer{padding:32px 0;border-top:1px solid var(--border);text-align:center}
     <h2>Use Slack Reminders when you want to remind yourself of something specific. Use Commitment Crawler when your team keeps dropping the ball on things they said they'd handle.</h2>
     <p class="body-text" style="margin-top:20px">They're not competing. Slack Reminders are personal productivity. Commitment Crawler is team accountability. If your problem is "I keep forgetting my own tasks" — Slack Reminders are fine. If your problem is "things get said in Slack and then nobody follows up" — that's what Commitment Crawler is built for.</p>
   </section>
+
+  <!-- FAQ section -->
+  <section style="padding-top:0">
+    <span class="section-label">Frequently Asked Questions</span>
+    <h2>Questions about Slack Reminders vs Commitment Crawler</h2>
+
+    <h3>Does Commitment Crawler replace Slack Reminders?</h3>
+    <p class="body-text">Not exactly — they solve different problems. Slack Reminders are a personal productivity tool you use deliberately. Commitment Crawler is an automatic detection layer that catches promises as they're made in conversations, without any action from you or your team. You can use both. Commitment Crawler just handles the ones nobody remembered to set a reminder for.</p>
+
+    <h3>What happens if someone says they'll do something in Slack and nobody sets a reminder?</h3>
+    <p class="body-text">With only Slack Reminders: nothing happens. The message scrolls away, and unless someone explicitly goes back to follow up, the commitment quietly disappears. With Commitment Crawler: the promise is detected automatically within a second, the person gets a private confirmation, and if the deadline passes without resolution, they get a follow-up nudge. No human needs to remember to check.</p>
+
+    <h3>Does Commitment Crawler work with Google Calendar?</h3>
+    <p class="body-text">Yes. Once you connect Google Calendar (a 30-second OAuth flow), confirming a detected commitment automatically blocks focus time on your calendar before the deadline. Slack Reminders don't have any calendar integration — they only send a Slack notification at the set time.</p>
+
+    <h3>Is Commitment Crawler visible to my manager or teammates?</h3>
+    <p class="body-text">No — all nudges, confirmations, and follow-ups go only to the person who made the commitment. Nothing is visible to anyone else by default. An optional admin dashboard lets team leads see aggregate completion rates, but individual commitments and messages are never shared. This is a deliberate design choice: accountability works better when it's private.</p>
+
+    <h3>How much does Commitment Crawler cost compared to Slack Reminders?</h3>
+    <p class="body-text">Slack Reminders are free and included in all Slack plans. Commitment Crawler has a free Sandbox tier (1 user, 10 commitments/month), and paid plans starting at $9/month for individuals or $7/user/month for teams. The free tier is enough to test whether it actually changes your team's follow-through rate before committing to anything.</p>
+
+    <h3>Can Commitment Crawler detect commitments that involve other people — not just the person who said it?</h3>
+    <p class="body-text">Yes. If someone says "I'll have Priya send you the files by Friday," Commitment Crawler can detect the commitment and the implied owner. Slack Reminders only work for yourself — you can remind yourself of something, but you can't automatically create a reminder for someone else based on what they said in a channel.</p>
+  </section>
+
+  <!-- FAQ schema -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "Does Commitment Crawler replace Slack Reminders?",
+        "acceptedAnswer": {"@type": "Answer", "text": "Not exactly — they solve different problems. Slack Reminders are a personal productivity tool you use deliberately. Commitment Crawler is an automatic detection layer that catches promises as they're made, without any action from you or your team."}
+      },
+      {
+        "@type": "Question",
+        "name": "Does Commitment Crawler work with Google Calendar?",
+        "acceptedAnswer": {"@type": "Answer", "text": "Yes. Once you connect Google Calendar (a 30-second OAuth flow), confirming a detected commitment automatically blocks focus time on your calendar before the deadline. Slack Reminders have no calendar integration."}
+      },
+      {
+        "@type": "Question",
+        "name": "Is Commitment Crawler visible to my manager or teammates?",
+        "acceptedAnswer": {"@type": "Answer", "text": "No — all nudges, confirmations, and follow-ups go only to the person who made the commitment. Nothing is visible to anyone else by default. An optional admin dashboard lets team leads see aggregate completion rates only."}
+      }
+    ]
+  }
+  </script>
 
   <!-- CTA -->
   <div class="cta-box">

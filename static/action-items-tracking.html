@@ -9,6 +9,7 @@
 <meta property="og:title" content="Action Items Tracking: From Meeting Notes to Done"/>
 <meta property="og:description" content="Action items from meetings die in the notes. Here's how to track them through to completion using Slack, calendar blocks, and AI follow-through."/>
 <meta property="og:image" content="/static/og-image.png"/>
+<link rel="canonical" href="https://www.commitmentcrawler.com/action-items-tracking"/>
 <link rel="icon" href="/static/favicon.png" type="image/png" sizes="64x64"/><link rel="apple-touch-icon" sizes="180x180" href="/static/logo.png"/>
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
@@ -133,6 +134,53 @@ footer{background:#0f172a;padding:64px 40px 40px;color:#94a3b8}
     <p class="body-text"><strong>3. Let the system handle follow-through.</strong> Once action items are detected and confirmed, the AI tracks deadlines and sends private follow-ups. You do not need to check in manually, schedule reminder messages, or maintain a separate tracking spreadsheet.</p>
     <p class="body-text">The result: action items from meetings actually get done, because they are tracked in the place where work happens, with automated follow-through that does not depend on any single person remembering to check.</p>
   </section>
+
+  <section style="padding-top:0">
+    <span class="section-label">Frequently Asked Questions</span>
+    <h2>Action item tracking: common questions</h2>
+
+    <h3>What's the best way to track action items from meetings?</h3>
+    <p class="body-text">The most effective approach combines two things: posting action items where your team already works (Slack), and automating the follow-up so nothing depends on someone manually checking. Writing action items to a project management tool works in theory but has a low compliance rate because it requires context-switching out of the conversation. Posting to Slack and letting AI detect and track them is faster, gets broader adoption, and doesn't require a dedicated process owner.</p>
+
+    <h3>How do you make sure action items from meetings actually get completed?</h3>
+    <p class="body-text">The key variable is automatic follow-up. Most teams write action items down and then rely on social pressure or memory to ensure completion — neither scales. Automated accountability, where a system privately nudges the assignee when a deadline is approaching or has passed, consistently outperforms manual follow-up. The nudge doesn't need to come from a person; it just needs to come reliably.</p>
+
+    <h3>What's the difference between an action item and a task?</h3>
+    <p class="body-text">In practice, an action item is a commitment made in a meeting or conversation — "I'll have the draft ready by Thursday." A task is something created in a project management tool with a formal record. Action items are informal and conversational; tasks are formal and logged. The problem is that most action items never become tasks because the logging step gets skipped. AI commitment detection bridges this by tracking action items automatically, without requiring a formal task creation step.</p>
+
+    <h3>Can Commitment Crawler track action items that weren't made by me?</h3>
+    <p class="body-text">Yes. If you post action items to a Slack channel where Commitment Crawler is active — "Alex will fix the bug by Thursday" — it detects the commitment and sends a private confirmation to Alex, not to you. Each person's commitments are tracked separately and privately. You don't need to manage follow-up for anyone else once the action items are in the channel.</p>
+
+    <h3>Does Commitment Crawler integrate with Asana, Jira, or Linear?</h3>
+    <p class="body-text">Commitment Crawler works natively in Slack and Google Calendar. It's designed to be the tracking layer for commitments that are too informal for a formal ticket — the ones that would never make it into Asana in the first place. For formal project tasks that already have tickets, your existing PM tool is the right place. Commitment Crawler handles the large volume of verbal commitments that happen between the formal work.</p>
+
+    <h3>How many action items can Commitment Crawler track?</h3>
+    <p class="body-text">The Sandbox (free) plan tracks up to 10 commitments per month. Paid plans starting at $9/month for individuals or $7/user/month for teams include unlimited commitment tracking. Most active Slack workspaces see 20–60 trackable commitments per person per month.</p>
+  </section>
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "What's the best way to track action items from meetings?",
+        "acceptedAnswer": {"@type": "Answer", "text": "The most effective approach combines posting action items where your team already works (Slack) and automating follow-up. AI commitment detection lets you post action items to Slack and have them automatically tracked without a separate process owner."}
+      },
+      {
+        "@type": "Question",
+        "name": "How do you make sure action items from meetings actually get completed?",
+        "acceptedAnswer": {"@type": "Answer", "text": "Automatic follow-up is the key variable. Systems that privately nudge the assignee when a deadline approaches or passes consistently outperform manual follow-up because they don't depend on any person remembering to check."}
+      },
+      {
+        "@type": "Question",
+        "name": "What's the difference between an action item and a task?",
+        "acceptedAnswer": {"@type": "Answer", "text": "An action item is a commitment made conversationally in a meeting or Slack message. A task is a formally logged item in a project management tool. Most action items never become tasks because the logging step gets skipped. AI commitment detection tracks action items automatically without requiring a formal task creation step."}
+      }
+    ]
+  }
+  </script>
 
   <div class="cta-box">
     <h2>Action items that actually get done</h2>
