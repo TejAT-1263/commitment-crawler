@@ -81,7 +81,7 @@
     .nav-links a{font-size:.88rem;font-weight:500;color:var(--text-2);text-decoration:none;transition:color .15s}
     .nav-links a:hover{color:var(--primary)}
     .nav-right{display:flex;align-items:center;gap:10px}
-    @media(max-width:768px){.nav-links{display:none}nav{padding:0 20px}}
+    @media(max-width:768px){.nav-links{display:none}nav{padding:0 16px}.nav-logo img{height:36px}.nav-sign-in{display:none}.btn-sm{padding:8px 14px;font-size:.82rem}}
 
     /* ── HERO ── */
     .hero{min-height:calc(100vh - 72px);display:flex;align-items:center;padding:52px 0 44px;background:var(--bg)}
@@ -308,7 +308,7 @@
     <li><a href="#faq">FAQ</a></li>
   </ul>
   <div class="nav-right">
-    <a href="/auth" class="btn btn-outline btn-sm">Sign in</a>
+    <a href="/auth" class="btn btn-outline btn-sm nav-sign-in">Sign in</a>
     <a href="/auth?mode=signup" class="btn btn-primary btn-sm" data-cta-name="nav_cta">Get started — Free</a>
   </div>
 </nav>
