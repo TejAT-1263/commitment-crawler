@@ -3,13 +3,13 @@
 <head>
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width,initial-scale=1"/>
-  <title>Commitment Crawler — AI Follow-Through Tool for Slack Teams</title>
-  <meta name="description" content="AI-powered productivity tool that detects commitments in Slack, blocks your calendar, and sends private deadline reminders — automatically. No manual entry."/>
+  <title>Commitment Crawler — Stop Losing Work in Slack</title>
+  <meta name="description" content="Every promise made in Slack is automatically tracked. No copy-paste, no context switching, no forgetting. CommitmentCrawler closes the gap between 'I'll do it' and done."/>
 
   <!-- Open Graph -->
   <meta property="og:type" content="website"/>
-  <meta property="og:title" content="Commitment Crawler — The AI that turns Slack promises into action"/>
-  <meta property="og:description" content="Detects commitments in real time. Blocks your calendar. Sends private deadline reminders. Tracks your follow-through score every week."/>
+  <meta property="og:title" content="Commitment Crawler — Every Slack promise tracked automatically"/>
+  <meta property="og:description" content="Every important task starts as a conversation. Most tools only help after someone manually captures it. CommitmentCrawler eliminates that gap."/>
   <meta property="og:image" content="https://www.commitmentcrawler.com/static/og-image.png"/>
   <meta property="og:image:width" content="1200"/>
   <meta property="og:image:height" content="630"/>
@@ -18,8 +18,8 @@
 
   <!-- Twitter Card -->
   <meta name="twitter:card" content="summary_large_image"/>
-  <meta name="twitter:title" content="Commitment Crawler — AI Follow-Through for Slack"/>
-  <meta name="twitter:description" content="Detects commitments, blocks your calendar, and sends private deadline reminders. Free to start."/>
+  <meta name="twitter:title" content="Commitment Crawler — Stop losing work in Slack"/>
+  <meta name="twitter:description" content="Zero manual capture. Every 'I'll do it' in Slack becomes a tracked commitment automatically. Free to start."/>
   <meta name="twitter:image" content="https://www.commitmentcrawler.com/static/og-image.png"/>
   <link rel="icon" href="/static/favicon.png" type="image/png" sizes="64x64"/><link rel="apple-touch-icon" sizes="180x180" href="/static/logo.png"/>
   <link rel="preconnect" href="https://fonts.googleapis.com"/>
@@ -84,7 +84,7 @@
     @media(max-width:768px){.nav-links{display:none}nav{padding:0 20px}}
 
     /* ── HERO ── */
-    .hero{padding:88px 0 80px;background:var(--bg)}
+    .hero{min-height:calc(100vh - 72px);display:flex;align-items:center;padding:52px 0 44px;background:var(--bg)}
     .hero-grid{display:grid;grid-template-columns:1fr 1fr;gap:72px;align-items:center}
     @media(max-width:900px){.hero-grid{grid-template-columns:1fr;gap:48px;text-align:center}}
     .hero-pill{display:inline-flex;align-items:center;gap:8px;background:var(--primary-50);border:1px solid var(--primary-100);padding:5px 14px;border-radius:100px;font-size:.76rem;font-weight:600;color:var(--primary);margin-bottom:24px}
@@ -189,9 +189,12 @@
     .ba-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;max-width:860px;margin:0 auto}
     @media(max-width:700px){.ba-grid{grid-template-columns:1fr}}
     .ba-card{border-radius:var(--radius-lg);padding:32px;border:1px solid var(--border)}
-    .ba-before{background:#fff}
-    .ba-after{background:#fff;border-color:rgba(5,150,105,.2)}
-    .ba-label{font-size:.9rem;font-weight:700;margin-bottom:22px;color:var(--text)}
+    .ba-before{background:#fff;border-color:#fecaca}
+    .ba-after{background:#fff;border-color:rgba(5,150,105,.25)}
+    .ba-label{display:flex;align-items:center;gap:10px;font-size:.9rem;font-weight:700;margin-bottom:22px;color:var(--text)}
+    .ba-label-icon{width:32px;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+    .ba-before .ba-label-icon{background:#fff1f2;color:#ef4444}
+    .ba-after .ba-label-icon{background:#f0fdf4;color:var(--emerald)}
     .ba-list{list-style:none;display:flex;flex-direction:column;gap:13px}
     .ba-list li{font-size:.9rem;color:var(--text-2);padding-left:22px;position:relative;line-height:1.5}
     .ba-before .ba-list li::before{content:'✕';position:absolute;left:0;color:#ef4444;font-weight:700;font-size:.78rem;top:2px}
@@ -312,15 +315,15 @@
 
 <!-- HERO -->
 <section class="hero">
-  <div class="container">
+  <div class="container" style="width:100%">
     <div class="hero-grid">
       <div class="hero-left">
         <div class="hero-pill">
           <span class="hero-pill-dot"></span>
-          AI follow-through tool for Slack
+          Zero manual capture &nbsp;·&nbsp; Works in 30 seconds
         </div>
-        <h1>The AI that turns Slack promises<br/><span class="gradient-text">into things that actually happen.</span></h1>
-        <p class="hero-sub">Commitment Crawler listens to your Slack channels, detects when someone says "I'll handle it," and privately nudges them to follow through — with calendar blocks, deadline reminders, and a weekly follow-through score. No behaviour change. No manual entry. Just fewer dropped balls.</p>
+        <h1>Messages get buried.<br/><span class="gradient-text">Commitments shouldn't.</span></h1>
+        <p class="hero-sub">Every time someone says "I'll handle it" in Slack, it disappears into the feed. CommitmentCrawler captures those moments automatically — no copy-paste, no switching apps, no hoping you remember. The gap between saying it and doing it, closed.</p>
         <div class="hero-ctas">
           <a href="/auth?mode=signup" id="hero-cta" class="btn btn-primary btn-lg" data-cta-name="hero_add_to_slack">
             <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M5.042 15.165a2.528 2.528 0 0 1-2.52 2.523A2.528 2.528 0 0 1 0 15.165a2.527 2.527 0 0 1 2.522-2.52h2.52v2.52zM6.313 15.165a2.527 2.527 0 0 1 2.521-2.52 2.527 2.527 0 0 1 2.521 2.52v6.313A2.528 2.528 0 0 1 8.834 24a2.528 2.528 0 0 1-2.521-2.522v-6.313zM8.834 5.042a2.528 2.528 0 0 1-2.521-2.52A2.528 2.528 0 0 1 8.834 0a2.528 2.528 0 0 1 2.521 2.522v2.52H8.834zM8.834 6.313a2.528 2.528 0 0 1 2.521 2.521 2.528 2.528 0 0 1-2.521 2.521H2.522A2.528 2.528 0 0 1 0 8.834a2.528 2.528 0 0 1 2.522-2.521h6.312zM18.956 8.834a2.528 2.528 0 0 1 2.522-2.521A2.528 2.528 0 0 1 24 8.834a2.528 2.528 0 0 1-2.522 2.521h-2.522V8.834zM17.688 8.834a2.528 2.528 0 0 1-2.523 2.521 2.527 2.527 0 0 1-2.52-2.521V2.522A2.527 2.527 0 0 1 15.165 0a2.528 2.528 0 0 1 2.523 2.522v6.312zM15.165 18.956a2.528 2.528 0 0 1 2.523 2.522A2.528 2.528 0 0 1 15.165 24a2.527 2.527 0 0 1-2.52-2.522v-2.522h2.52zM15.165 17.688a2.527 2.527 0 0 1-2.52-2.523 2.526 2.526 0 0 1 2.52-2.52h6.313A2.527 2.527 0 0 1 24 15.165a2.528 2.528 0 0 1-2.522 2.523h-6.313z"/></svg>
@@ -483,29 +486,39 @@
   <div class="container">
     <div style="text-align:center;margin-bottom:48px">
       <div class="eyebrow" style="display:inline-block">The difference</div>
-      <h2 style="margin-top:8px">Without it vs <span class="gradient-text">with it</span></h2>
+      <h2 style="margin-top:8px">The workflow you live now<br/>vs <span class="gradient-text">the one you'll have</span></h2>
     </div>
     <div class="ba-grid">
       <div class="ba-card ba-before">
-        <div class="ba-label">😩 Without Commitment Crawler</div>
+        <div class="ba-label">
+          <span class="ba-label-icon">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+          </span>
+          Without Commitment Crawler
+        </div>
         <ul class="ba-list">
-          <li>"I'll handle it" disappears into the Slack feed</li>
-          <li>You awkwardly chase teammates days later</li>
-          <li>Deadlines pass silently — nobody noticed</li>
-          <li>Friday: "whatever happened to that thing?"</li>
-          <li>Meeting after meeting just to re-align on status</li>
-          <li>Accountability is a vibe, not a metric</li>
+          <li>"Messages get buried" — you scrolled past it and forgot</li>
+          <li>"I forgot I promised that" — until someone asked you</li>
+          <li>Half your day copying things from Slack into Jira</li>
+          <li>"Who owns this?" — no one, apparently</li>
+          <li>Meetings just to re-align on what was already agreed</li>
+          <li>Dropped commitments nobody noticed until it was too late</li>
         </ul>
       </div>
       <div class="ba-card ba-after">
-        <div class="ba-label">🚀 With Commitment Crawler</div>
+        <div class="ba-label">
+          <span class="ba-label-icon">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+          </span>
+          With Commitment Crawler
+        </div>
         <ul class="ba-list">
-          <li>Every "I'll handle it" triggers a private, one-tap confirmation</li>
-          <li>Confirmed commitments auto-block your Google Calendar</li>
-          <li>Missed deadlines get a gentle private nudge — no public callouts</li>
-          <li>Sunday: you get your personal follow-through score</li>
-          <li>Admins can opt in to a team-wide dashboard (aggregated only)</li>
-          <li>Follow-through becomes a personal habit, not a reporting burden</li>
+          <li>Every "I'll handle it" is captured automatically — zero manual entry</li>
+          <li>Confirmed commitments auto-block your Google Calendar instantly</li>
+          <li>Missed deadlines get a private nudge — never a public callout</li>
+          <li>No more switching apps, copying, pasting, or hoping you remember</li>
+          <li>Sunday: your personal follow-through score — private to you only</li>
+          <li>Follow-through becomes a habit, not another tool to manage</li>
         </ul>
       </div>
     </div>
@@ -777,8 +790,8 @@
 <!-- FINAL CTA -->
 <section class="cta-section">
   <div class="container">
-    <h2>Your team's next action item<br/>won't slip through the cracks.</h2>
-    <p class="cta-sub">30 seconds to install. Works from the first message. Free to start.</p>
+    <h2>Stop losing work<br/>in Slack conversations.</h2>
+    <p class="cta-sub">Every important task starts as a conversation. CommitmentCrawler makes sure it doesn't end there.</p>
     <div class="cta-btns">
       <a href="/auth?mode=signup" class="btn btn-white btn-lg" data-cta-name="bottom_add_to_slack">
         <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M5.042 15.165a2.528 2.528 0 0 1-2.52 2.523A2.528 2.528 0 0 1 0 15.165a2.527 2.527 0 0 1 2.522-2.52h2.52v2.52zM6.313 15.165a2.527 2.527 0 0 1 2.521-2.52 2.527 2.527 0 0 1 2.521 2.52v6.313A2.528 2.528 0 0 1 8.834 24a2.528 2.528 0 0 1-2.521-2.522v-6.313zM8.834 5.042a2.528 2.528 0 0 1-2.521-2.52A2.528 2.528 0 0 1 8.834 0a2.528 2.528 0 0 1 2.521 2.522v2.52H8.834zM8.834 6.313a2.528 2.528 0 0 1 2.521 2.521 2.528 2.528 0 0 1-2.521 2.521H2.522A2.528 2.528 0 0 1 0 8.834a2.528 2.528 0 0 1 2.522-2.521h6.312zM18.956 8.834a2.528 2.528 0 0 1 2.522-2.521A2.528 2.528 0 0 1 24 8.834a2.528 2.528 0 0 1-2.522 2.521h-2.522V8.834zM17.688 8.834a2.528 2.528 0 0 1-2.523 2.521 2.527 2.527 0 0 1-2.52-2.521V2.522A2.527 2.527 0 0 1 15.165 0a2.528 2.528 0 0 1 2.523 2.522v6.312zM15.165 18.956a2.528 2.528 0 0 1 2.523 2.522A2.528 2.528 0 0 1 15.165 24a2.527 2.527 0 0 1-2.52-2.522v-2.522h2.52zM15.165 17.688a2.527 2.527 0 0 1-2.52-2.523 2.526 2.526 0 0 1 2.52-2.52h6.313A2.527 2.527 0 0 1 24 15.165a2.528 2.528 0 0 1-2.522 2.523h-6.313z"/></svg>
@@ -795,7 +808,7 @@
   <div class="footer-grid">
     <div>
       <div class="footer-logo"><img src="/static/logo.png" alt="Commitment Crawler"/></div>
-      <p class="footer-brand" style="color:#64748b;font-size:.86rem;line-height:1.65;max-width:240px">The AI productivity layer for teams that run on Slack. Every action item followed through.</p>
+      <p class="footer-brand" style="color:#64748b;font-size:.86rem;line-height:1.65;max-width:240px">Every important task starts as a conversation. CommitmentCrawler makes sure it doesn't get lost there.</p>
     </div>
     <div class="footer-col">
       <h4>Product</h4>
