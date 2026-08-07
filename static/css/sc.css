@@ -118,6 +118,25 @@ code{
   .sc-section-tight{padding:52px 0}
 }
 
+/* ---- Horizontal overflow guard -----------------------------------------
+   Grid and flex children default to min-width:auto, meaning they refuse to
+   shrink below their content's intrinsic width. Any non-wrapping content —
+   a `white-space:pre` code block, a long URL, a wide table — therefore
+   stretches its whole container past the viewport instead of scrolling
+   inside its own box. That is what pushed the showcase card off-screen on
+   mobile. min-width:0 restores the ability to shrink, so overflow-x:auto on
+   the inner element can do its job. */
+.sc-showcase > *,
+.sc-split > *,
+.sc-split-narrow > *,
+.sc-flow > div,
+.sc-statframe > div,
+.sc-compare > div{min-width:0}
+
+/* Never let a code block or a long unbroken string set the page width. */
+.sc-code{max-width:100%}
+.sc-hero-grid > *{min-width:0}
+
 /* Dotted field used behind editorial sections */
 .sc-dots{position:relative;isolation:isolate}
 .sc-dots::before{
@@ -195,8 +214,21 @@ code{
 }
 @media(max-width:900px){
   .sc-nav{height:68px}
-  .sc-nav-inner{padding:0 20px}
+  .sc-nav-inner{padding:0 16px;gap:10px}
   .sc-nav-logo img{height:38px}
+  .sc-nav-right{gap:8px}
+  /* The sign-in icon is already the last item of the burger panel, so on
+     mobile it is a duplicate costing 42px + gap in the tightest row on the
+     page. Dropping it is what stops the CTA being pushed off-screen. */
+  .sc-nav-icon{display:none}
+  .sc-btn{white-space:nowrap}
+}
+/* Below ~430px even "Get started — Free" is too wide next to the logo and
+   burger. Drop the suffix rather than shrinking the tap target. */
+@media(max-width:430px){
+  .sc-btn-suffix{display:none}
+  .sc-nav-logo img{height:32px}
+  .sc-nav-right .sc-btn-primary{padding:9px 14px;font-size:.85rem}
 }
 
 /* Mobile drop panel */
@@ -445,7 +477,13 @@ code{
 .sc-code .k{color:var(--primary)}
 .sc-code .s{color:var(--emerald)}
 .sc-code .c{color:var(--text-3)}
-.sc-code-tag{font-family:var(--mono);font-size:.66rem;letter-spacing:.12em;text-transform:uppercase;color:var(--text-3);margin-bottom:14px;display:flex;justify-content:space-between;gap:12px}
+.sc-code-tag{font-family:var(--mono);font-size:.66rem;letter-spacing:.12em;text-transform:uppercase;color:var(--text-3);margin-bottom:14px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+@media(max-width:640px){
+  /* Smaller type fits more of the snippet before the reader has to scroll it
+     sideways. -webkit-overflow-scrolling keeps that scroll smooth on iOS. */
+  .sc-code{font-size:.7rem;padding:14px;line-height:1.7;-webkit-overflow-scrolling:touch}
+  .sc-code-tag{font-size:.6rem}
+}
 
 /* Two-panel comparison */
 .sc-compare{border:1px solid var(--border);border-radius:var(--r-lg);background:#fff;display:grid;grid-template-columns:1fr 1fr;overflow:hidden}
