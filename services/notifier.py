@@ -191,6 +191,77 @@ async def send_confirmation_dm(
         return False
 
 
+async def send_deadline_reminder(
+    user_id: str,
+    record_id: str,
+    task_summary: str,
+    hours_left: float,
+    slack_client: Optional[AsyncWebClient] = None,
+) -> bool:
+    """
+    Pre-deadline nudge — sent while there is still time to act.
+
+    Framed forward ("still on track?"), never backward ("did you miss this?").
+    A reminder that arrives before the deadline is an intervention; the same
+    words after the deadline are a reprimand, and reprimands make people
+    dismiss the tool rather than do the work.
+
+    Same one-tap actions as the post-deadline follow-up so the muscle memory
+    is identical.
+    """
+    client = slack_client or _get_slack_client()
+    when = ("in under an hour" if hours_left < 1
+            else f"in about {int(round(hours_left))} hours")
+    blocks = [
+        {
+            "type": "section",
+            "text": {
+                "type": "mrkdwn",
+                "text": (
+                    f"*Still on track?*\n"
+                    f"*{task_summary}* is due {when}."
+                ),
+            },
+        },
+        {
+            "type": "actions",
+            "elements": [
+                {
+                    "type": "button",
+                    "text": {"type": "plain_text", "text": "Already done"},
+                    "style": "primary",
+                    "action_id": "mark_completed",
+                    "value": record_id,
+                },
+                {
+                    "type": "button",
+                    "text": {"type": "plain_text", "text": "Push to tomorrow"},
+                    "action_id": "delay_commitment",
+                    "value": record_id,
+                },
+            ],
+        },
+        {
+            "type": "context",
+            "elements": [
+                {"type": "mrkdwn", "text": "Only you can see this."},
+            ],
+        },
+    ]
+    try:
+        with logfire.span("send_deadline_reminder", user_id=user_id):
+            await client.chat_postMessage(
+                channel=user_id,
+                text=f"Reminder: {task_summary} is due {when}",
+                blocks=blocks,
+            )
+        return True
+    except Exception as exc:  # noqa: BLE001
+        print(f"[notifier] send_deadline_reminder FAILED user={user_id}: {exc}")
+        logfire.error("Deadline reminder failed", user_id=user_id, error=str(exc))
+        return False
+
+
 async def send_accountability_followup(
     user_id: str,
     record_id: str,

@@ -71,7 +71,7 @@ async def test_extract_real_commitment():
     expected = make_extraction()
     fake_client = mock_openai_client(_llm_response_for(expected))
 
-    with patch("services.extractor._make_client", return_value=fake_client):
+    with patch("services.extractor._get_client", return_value=fake_client):
         from services.extractor import extract_commitment
         result = await extract_commitment(
             "I'll send you the proposal by Thursday 5 PM.",
@@ -95,7 +95,7 @@ async def test_extract_casual_message():
     )
     fake_client = mock_openai_client(_llm_response_for(expected))
 
-    with patch("services.extractor._make_client", return_value=fake_client):
+    with patch("services.extractor._get_client", return_value=fake_client):
         from services.extractor import extract_commitment
         result = await extract_commitment("yeah sounds good lol", sender_name="Tej")
 
@@ -131,7 +131,7 @@ async def test_model_fallback_on_error():
     fake_client.chat.completions = MagicMock()
     fake_client.chat.completions.create = AsyncMock(side_effect=Exception("Rate limit hit"))
 
-    with patch("services.extractor._make_client", return_value=fake_client):
+    with patch("services.extractor._get_client", return_value=fake_client):
         from services.extractor import extract_commitment
         result = await extract_commitment(
             "I'll send the report by Friday.", sender_name="Tej"
@@ -150,7 +150,7 @@ async def test_low_confidence_returned_not_filtered():
     expected = make_extraction(confidence_score=0.55, is_commitment=True)
     fake_client = mock_openai_client(_llm_response_for(expected))
 
-    with patch("services.extractor._make_client", return_value=fake_client):
+    with patch("services.extractor._get_client", return_value=fake_client):
         from services.extractor import extract_commitment
         result = await extract_commitment("I might send that doc over later.")
 
@@ -170,7 +170,7 @@ async def test_hinglish_commitment():
     )
     fake_client = mock_openai_client(_llm_response_for(expected))
 
-    with patch("services.extractor._make_client", return_value=fake_client):
+    with patch("services.extractor._get_client", return_value=fake_client):
         from services.extractor import extract_commitment
         result = await extract_commitment("main kal tak report bhej deta hun", sender_name="Tej")
 
@@ -186,7 +186,7 @@ async def test_markdown_fenced_json_parsed():
     raw = f"```json\n{_llm_response_for(expected)}\n```"
 
     fake_client = mock_openai_client(raw)
-    with patch("services.extractor._make_client", return_value=fake_client):
+    with patch("services.extractor._get_client", return_value=fake_client):
         from services.extractor import extract_commitment
         result = await extract_commitment("sure, I'll review the PR")
 
@@ -299,7 +299,7 @@ async def test_few_shot_cases(text, expected_commit, expected_conf):
     )
     fake_client = mock_openai_client(_llm_response_for(extraction))
 
-    with patch("services.extractor._make_client", return_value=fake_client):
+    with patch("services.extractor._get_client", return_value=fake_client):
         from services.extractor import extract_commitment
         result = await extract_commitment(text)
 

@@ -50,6 +50,14 @@ async def lifespan(app: FastAPI):
     print(f"   Env           : {settings.app_env}")
     print(f"   Groq model    : {settings.groq_model}")
     print(f"   Groq key OK   : {bool(settings.groq_api_key)} ({settings.groq_api_key[:8]!r}...)")
+    if settings.openrouter_api_key:
+        print(f"   OpenRouter    : ✓ fallback active (router: {settings.openrouter_model})")
+    else:
+        print(f"   OpenRouter    : ✗ not configured (set OPENROUTER_API_KEY to enable)")
+    if settings.together_api_key:
+        print(f"   Together AI   : ✓ fallback active (model: {settings.together_model})")
+    else:
+        print(f"   Together AI   : ✗ not configured (set TOGETHER_API_KEY to enable)")
     print(f"   Slack secret  : {'✓' if settings.slack_signing_secret else '✗ MISSING'}")
     print(f"   Slack token   : {'✓' if settings.slack_bot_token else '✗ MISSING'}")
     print(f"   Supabase URL  : {settings.supabase_url or '✗ MISSING'}")
@@ -71,6 +79,12 @@ async def lifespan(app: FastAPI):
             hard_missing.append("GROQ_API_KEY")
         if not settings.supabase_url or not settings.supabase_service_key:
             hard_missing.append("SUPABASE_URL / SUPABASE_SERVICE_KEY")
+        # db/client.py silently stores Google OAuth tokens in PLAINTEXT when
+        # ENCRYPTION_KEY is unset. /security and the homepage both state that
+        # calendar tokens are encrypted at rest, so booting without this key
+        # would make a published security claim false. Fail closed instead.
+        if not settings.encryption_key:
+            hard_missing.append("ENCRYPTION_KEY")
         if hard_missing:
             raise RuntimeError(
                 f"🚨 Production startup blocked — missing or default secrets: {', '.join(hard_missing)}. "
@@ -85,6 +99,13 @@ async def lifespan(app: FastAPI):
     yield
 
     stop_scheduler()
+
+    # Release the shared LLM client connection pools.
+    from services.extractor import aclose_client, aclose_openrouter_client, aclose_together_client
+    await aclose_client()
+    await aclose_openrouter_client()
+    await aclose_together_client()
+
     print("👋 Commitment Crawler shut down cleanly")
 
 

@@ -34,13 +34,91 @@ class Settings(BaseSettings):
     slack_client_id: str = ""          # Required for multi-tenant OAuth install
     slack_client_secret: str = ""      # Required for multi-tenant OAuth install
 
+    # ── LLM inference — provider-agnostic ─────────────────────────────────────
+    # Set LLM_BASE_URL + LLM_API_KEY to swap providers without touching code.
+    #
+    # Groq (default):
+    #   LLM_BASE_URL=https://api.groq.com/openai/v1
+    #   LLM_API_KEY=<groq key>        (or keep GROQ_API_KEY — see below)
+    #
+    # Cerebras (free, no daily TPD cap — console.cerebras.ai):
+    #   LLM_BASE_URL=https://api.cerebras.ai/v1
+    #   LLM_API_KEY=<cerebras key>
+    #   GROQ_MODEL=llama-3.3-70b     (no "-versatile" suffix on Cerebras)
+    #
+    # OpenRouter (pay-per-token, free tier on some models — openrouter.ai):
+    #   LLM_BASE_URL=https://openrouter.ai/api/v1
+    #   LLM_API_KEY=<openrouter key>
+    #   GROQ_MODEL=meta-llama/llama-3.3-70b-instruct:free
+    #
+    # Together AI (pay-per-token, $1 free credit — api.together.xyz):
+    #   LLM_BASE_URL=https://api.together.xyz/v1
+    #   LLM_API_KEY=<together key>
+    #   GROQ_MODEL=meta-llama/Llama-3-70b-chat-hf
+    llm_base_url: str = "https://api.groq.com/openai/v1"
+    llm_api_key: str = ""  # Falls back to groq_api_key when empty
+    # Comma-separated fallback models tried in order when the primary fails.
+    # Groq default: openai/gpt-oss-120b,llama-3.1-8b-instant
+    llm_fallback_models: str = "openai/gpt-oss-120b,llama-3.1-8b-instant"
+
+    @property
+    def fallback_model_list(self) -> list[str]:
+        return [m.strip() for m in self.llm_fallback_models.split(",") if m.strip()]
+
     # ── Groq (free LLM inference) ──────────────────────────────────────────────
     groq_api_key: str = ""
-    groq_model: str = "llama-3.1-8b-instant"
+    # Primary extraction model. PREPENDED to FALLBACK_MODELS in
+    # services/extractor.py, so this decides what actually runs first.
+    groq_model: str = "llama-3.3-70b-versatile"
+    # Groq service tier: "" (omit — works on every plan), "on_demand", "flex",
+    # or "auto". "auto" and "flex" require a paid Groq plan; sending them on
+    # the free tier returns HTTP 400 on EVERY request. Leave empty unless you
+    # have confirmed your plan supports the tier you set.
+    groq_service_tier: str = ""
 
-    # ── OpenRouter (kept for future use) ───────────────────────────────────────
+    # ── OpenRouter (secondary LLM provider — tried when all Groq models fail) ──
+    # Sign up at https://openrouter.ai — pay-per-token, no daily TPD cap.
+    # When openrouter_api_key is set, OpenRouter becomes the last resort:
+    #   Groq primary → Groq fallbacks → OpenRouter → safe default.
+    # Free-tier models (suffix :free) have their own per-model rate limits.
     openrouter_api_key: str = ""
-    openrouter_model: str = "meta-llama/llama-3.1-8b-instruct:free"
+    # "openrouter/free" is OpenRouter's own smart router — it automatically
+    # picks a currently-available free model that supports the features your
+    # request needs (structured outputs, etc.). This is more robust than
+    # hardcoding specific model IDs since free model availability changes often.
+    # Override with a specific model ID (e.g. "deepseek/deepseek-r1:free") if
+    # you need deterministic model selection.
+    openrouter_model: str = "openai/gpt-oss-120b"
+    openrouter_fallback_model: str = "openrouter/free"   # last resort if primary unavailable
+
+    # ── Together AI (tertiary LLM provider — tried when both Groq and OpenRouter fail) ──
+    # Sign up at https://api.together.xyz — $1 free credit for new accounts, no daily TPD cap.
+    # OpenAI-compatible API; just set TOGETHER_API_KEY and optionally override the models.
+    together_api_key: str = ""
+    together_model: str = "meta-llama/Llama-3.3-70b-instruct-turbo"
+    together_fallback_model: str = "meta-llama/Llama-3.1-8B-Instruct-Turbo"
+
+    # ── Modal (self-hosted vLLM — deploy modal_serve.py to get the URL) ───────
+    # Run: modal deploy modal_serve.py
+    # Then set MODAL_ENDPOINT_URL to the printed URL (without /v1 suffix).
+    # MODAL_MODEL_NAME must match SERVED_MODEL_NAME in modal_serve.py (default: "llm").
+    #
+    # When set, --provider modal pins the eval harness to this endpoint.
+    # For production use, wire it into extractor.py's primary chain by checking
+    # modal_endpoint_url before the Groq chain (see services/extractor.py comments).
+    modal_endpoint_url: str = ""    # e.g. https://<workspace>--commitment-llm-serve.modal.run
+    modal_model_name: str = "llm"   # must match SERVED_MODEL_NAME in modal_serve.py
+
+    @property
+    def modal_api_url(self) -> str:
+        """Full /v1 base URL for the OpenAI SDK."""
+        url = self.modal_endpoint_url.rstrip("/")
+        return f"{url}/v1" if url else ""
+
+    @property
+    def active_llm_api_key(self) -> str:
+        """The API key to use: LLM_API_KEY if set, else GROQ_API_KEY."""
+        return self.llm_api_key or self.groq_api_key
 
     # ── Supabase ───────────────────────────────────────────────────────────────
     supabase_url: str = ""

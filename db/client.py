@@ -501,6 +501,55 @@ async def get_expired_unresolved_commitments() -> list[dict]:
         return []
 
 
+async def get_upcoming_unreminded_commitments(hours_ahead: int = 4) -> list[dict]:
+    """
+    Confirmed commitments whose deadline is approaching but has NOT yet passed,
+    and which have not already had a pre-deadline reminder.
+
+    Every other accountability path in this system fires AFTER the deadline —
+    that is a post-mortem, not an intervention. This is the one that can still
+    change the outcome, and it is the main lever on follow-through rate.
+
+    Deliberately does NOT require calendar_event_id. get_expired_unresolved_
+    commitments() filters on it, which silently excludes every user without
+    Google Calendar connected (all Sandbox-plan users) from accountability
+    entirely. A reminder should not depend on a calendar integration.
+
+    Requires a `reminder_sent_at TIMESTAMPTZ` column on `commitments`:
+        ALTER TABLE commitments ADD COLUMN IF NOT EXISTS reminder_sent_at TIMESTAMPTZ;
+    """
+    client = _get_client()
+    now = datetime.now(timezone.utc)
+    window_end = (now + timedelta(hours=hours_ahead)).isoformat()
+    try:
+        res = (
+            client.table("commitments")
+            .select("id, user_id, org_id, task_summary, deadline")
+            .eq("confirmed", True)
+            .eq("completed", False)
+            .gt("deadline", now.isoformat())      # not yet due
+            .lt("deadline", window_end)           # due soon
+            .is_("reminder_sent_at", "null")      # not already reminded
+            .execute()
+        )
+        return res.data or []
+    except Exception as exc:  # noqa: BLE001
+        print(f"[db] get_upcoming_unreminded_commitments FAILED: {exc}")
+        logfire.error("get_upcoming_unreminded_commitments failed", error=str(exc))
+        return []
+
+
+async def mark_reminder_sent(commitment_id: str) -> None:
+    """Stamp reminder_sent_at so the pre-deadline nudge fires exactly once."""
+    client = _get_client()
+    try:
+        client.table("commitments").update(
+            {"reminder_sent_at": datetime.now(timezone.utc).isoformat()}
+        ).eq("id", commitment_id).execute()
+    except Exception as exc:  # noqa: BLE001
+        print(f"[db] mark_reminder_sent FAILED id={commitment_id}: {exc}")
+
+
 async def mark_followup_sent(commitment_id: str) -> None:
     """Stamp last_followup_at so the accountability loop doesn't re-ping for 24h."""
     client = _get_client()

@@ -40,6 +40,20 @@ def start_scheduler() -> None:
         misfire_grace_time=300,
     )
 
+    # ── Pre-deadline reminders — every 20 minutes ─────────────────────────────
+    # Runs more often than the post-deadline loop because it is time-sensitive:
+    # a "due in 4 hours" nudge that arrives 3 hours late has lost most of its
+    # value. This is the only accountability path that can still change the
+    # outcome rather than record it.
+    scheduler.add_job(
+        _send_deadline_reminders,
+        trigger=IntervalTrigger(minutes=20),
+        id="deadline_reminders",
+        name="Pre-deadline reminder check",
+        replace_existing=True,
+        misfire_grace_time=300,
+    )
+
     # ── Sunday integrity score — every Sunday at 6 PM UTC ─────────────────────
     scheduler.add_job(
         _send_sunday_digests,
@@ -134,6 +148,78 @@ async def _run_accountability_loops() -> None:
 
     except Exception as exc:  # noqa: BLE001
         logfire.error("Accountability loop job failed", error=str(exc))
+
+
+async def _send_deadline_reminders() -> None:
+    """
+    Nudge confirmed commitments that are due soon but not yet complete.
+
+    Unlike _run_accountability_loops this does NOT require a calendar event, so
+    Sandbox users and anyone without Google Calendar connected still get
+    accountability. It is gated on the same `follow_ups` plan flag.
+    """
+    try:
+        from db.client import (
+            get_upcoming_unreminded_commitments, mark_reminder_sent,
+            PLAN_CONFIG, get_effective_plan,
+        )
+        from services.notifier import send_deadline_reminder
+        from slack_sdk.web.async_client import AsyncWebClient
+        from supabase import create_client
+        from config import settings
+        from datetime import datetime, timezone
+
+        upcoming = await get_upcoming_unreminded_commitments(hours_ahead=4)
+        if not upcoming:
+            return
+        logfire.info("Deadline reminder check", upcoming_count=len(upcoming))
+
+        db = create_client(settings.supabase_url, settings.supabase_service_key)
+        org_cache: dict = {}
+
+        for item in upcoming:
+            org_id = item.get("org_id")
+            if not org_id:
+                continue
+
+            if org_id not in org_cache:
+                res = db.table("organizations").select(
+                    "bot_token, plan, plan_status, plan_expires_at"
+                ).eq("id", org_id).single().execute()
+                if res.data and PLAN_CONFIG.get(
+                    get_effective_plan(res.data), {}
+                ).get("follow_ups", False):
+                    org_cache[org_id] = res.data.get("bot_token", "")
+                else:
+                    org_cache[org_id] = ""
+
+            bot_token = org_cache.get(org_id, "")
+            if not bot_token:
+                continue
+
+            deadline_raw = item.get("deadline")
+            if not deadline_raw:
+                continue
+            try:
+                deadline = datetime.fromisoformat(str(deadline_raw).replace("Z", "+00:00"))
+            except ValueError:
+                continue
+            hours_left = (deadline - datetime.now(timezone.utc)).total_seconds() / 3600
+            if hours_left <= 0:
+                continue   # already due — the post-deadline loop owns this one
+
+            sent = await send_deadline_reminder(
+                user_id=item["user_id"],
+                record_id=item["id"],
+                task_summary=item.get("task_summary", "your task"),
+                hours_left=hours_left,
+                slack_client=AsyncWebClient(token=bot_token),
+            )
+            if sent:
+                await mark_reminder_sent(item["id"])
+
+    except Exception as exc:  # noqa: BLE001
+        logfire.error("Deadline reminder job failed", error=str(exc))
 
 
 async def _downgrade_expired_plans() -> None:

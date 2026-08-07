@@ -16,6 +16,38 @@ async def health():
     }
 
 
+@router.get("/health/extraction-stats", summary="Extraction reliability metrics")
+async def extraction_stats():
+    """
+    Returns in-process extraction reliability figures.
+
+    total_extraction_failures — count of messages where ALL models in the
+      fallback chain failed (API down / quota exhausted). Non-zero means
+      is_commitment=False was returned for reasons unrelated to the message
+      content. Resets to 0 on every process restart; use the Logfire query
+        SELECT count() FROM logfire WHERE message = 'All extraction models failed'
+      for a durable count across restarts.
+
+    latency_* — true per-call API latency in milliseconds (excludes rate-limit
+      backoff sleeps). Sampled over the last 1000 calls. Use Logfire p95 for
+      production SLA claims; this endpoint is for quick local verification.
+    """
+    from services.extractor import TOTAL_EXTRACTION_FAILURES, LAST_CALL_LATENCIES_MS
+    lats = sorted(LAST_CALL_LATENCIES_MS)
+    n = len(lats)
+    return {
+        "total_extraction_failures": TOTAL_EXTRACTION_FAILURES,
+        "latency_samples": n,
+        "latency_p50_ms":  round(lats[n // 2], 1)        if n else None,
+        "latency_p95_ms":  round(lats[int(n * 0.95)], 1) if n else None,
+        "latency_max_ms":  round(lats[-1], 1)             if n else None,
+        "note": (
+            "Failures reset on restart. Query Logfire for durable count. "
+            "Latencies sampled over last 1000 calls; exclude rate-limit backoff."
+        ),
+    }
+
+
 @router.get("/health/pipeline-test", summary="Test commitment extraction for a message")
 async def pipeline_test(msg: str, tz: str = "Asia/Kolkata"):
     """

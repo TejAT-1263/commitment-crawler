@@ -44,7 +44,7 @@ def _cache_set(store: dict, key: str, value) -> None:
 
 from config import settings
 from security import make_calendar_token
-from services.extractor import extract_commitment, should_skip
+from services.extractor import extract_commitment, should_skip, CONFIDENCE_THRESHOLD
 from services.notifier import send_confirmation_dm
 from services.onboarder import (
     send_employee_intro_dm,
@@ -306,7 +306,10 @@ async def _run_pipeline(
 
         bot_token = org["bot_token"]
         org_id = org["id"]
-        threshold = org.get("confidence_threshold", 0.72)
+        # Per-org override wins; otherwise use the single source of truth in
+        # services/extractor.py. `or` (not `.get` default) so a NULL column
+        # falls through to the constant instead of becoming None.
+        threshold = org.get("confidence_threshold") or CONFIDENCE_THRESHOLD
         print(f"[pipeline] org found org_id={org_id} threshold={threshold} force={force}")
 
         # ── Dedup: skip if we've already processed this exact message ─────────
@@ -579,7 +582,18 @@ async def slack_events(request: Request, background_tasks: BackgroundTasks):
                 )
 
         elif subtype == "message_changed":
-            # User edited a message — re-run pipeline on the updated text
+            # User edited a message — re-run pipeline on the updated text.
+            #
+            # WHY force=True: the dedup check uses message_ts as a unique key.
+            # If the original message was already stored as a commitment, a
+            # normal pipeline run would hit the dedup guard and silently skip
+            # the edit — the old commitment persists even if the user removed
+            # the commitment language. force=True bypasses the app-level dedup
+            # so edited messages are always re-evaluated.
+            #
+            # Duplicate-row safety: insert_commitment returns None on a DB-level
+            # unique constraint conflict, so a genuine duplicate message_ts can
+            # never produce two rows regardless of force=True.
             msg = event.get("message", {})
             user_id    = msg.get("user", "")
             channel_id = event.get("channel", "")
@@ -589,13 +603,14 @@ async def slack_events(request: Request, background_tasks: BackgroundTasks):
             if thread_ts == message_ts:
                 thread_ts = ""
             if user_id and text.strip() and team_id:
-                print(f"[events] message_changed ts={message_ts} thread={thread_ts!r} — re-running pipeline")
+                print(f"[events] message_changed ts={message_ts} thread={thread_ts!r} — re-running pipeline (force=True)")
                 background_tasks.add_task(
                     _process_slack_message,
                     team_id=team_id, user_id=user_id,
                     channel_id=channel_id, message_ts=message_ts,
                     text=text[:3000],
                     thread_ts=thread_ts,
+                    force=True,
                 )
 
     return Response(status_code=200)
