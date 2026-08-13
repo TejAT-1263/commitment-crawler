@@ -4,12 +4,66 @@ routers/pages.py — Static HTML pages.
 Public:  /privacy  /terms  /security  /support  /static/logo.svg
 """
 import os
+from datetime import datetime, timezone
 from fastapi import APIRouter
-from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
+from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Response
+from config import settings
 
 router = APIRouter(tags=["pages"])
 
 STATIC = os.path.join(os.path.dirname(__file__), "..", "static")
+BASE_URL = "https://www.commitmentcrawler.com"
+
+STATIC_ROUTE_FILES = {
+    "/privacy": "privacy.html",
+    "/terms": "terms.html",
+    "/security": "security.html",
+    "/refund": "refund.html",
+    "/support": "support.html",
+    "/about": "about.html",
+    "/changelog": "changelog.html",
+    "/vs-slack-reminders": "vs-slack-reminders.html",
+    "/slack-promises-disappear": "slack-promises-disappear.html",
+    "/slack-task-management": "slack-task-management.html",
+    "/ai-calendar-slack": "ai-calendar-slack.html",
+    "/slack-alternatives-accountability": "slack-alternatives-accountability.html",
+    "/chat-responses-commitments": "chat-responses-commitments.html",
+    "/slack-remote-teams": "slack-remote-teams.html",
+    "/slack-calendar-integration": "slack-calendar-integration.html",
+    "/daily-task-list": "daily-task-list.html",
+    "/slack-notifications-guide": "slack-notifications-guide.html",
+    "/action-items-tracking": "action-items-tracking.html",
+    "/slack-workflow-automation": "slack-workflow-automation.html",
+    "/slack-survey-feedback": "slack-survey-feedback.html",
+    "/slack-startup-guide": "slack-startup-guide.html",
+    "/slack-marketplace-apps": "slack-marketplace-apps.html",
+    "/chat-platforms-comparison": "chat-platforms-comparison.html",
+    "/calendar-todo-list": "calendar-todo-list.html",
+    "/slack-meeting-follow-up": "slack-meeting-follow-up.html",
+    "/microsoft-teams-vs-slack-tasks": "microsoft-teams-vs-slack-tasks.html",
+    "/slack-project-management": "slack-project-management.html",
+    "/slack-deadline-tracking": "slack-deadline-tracking.html",
+    "/ai-commitment-detection": "ai-commitment-detection.html",
+    "/slack-standup-automation": "slack-standup-automation.html",
+    "/remote-team-accountability": "remote-team-accountability.html",
+    "/slack-email-integration": "slack-email-integration.html",
+    "/client-communication-tracking": "client-communication-tracking.html",
+    "/slack-productivity-tools-2026": "slack-productivity-tools-2026.html",
+    "/commitment-tracker": "commitment-tracker.html",
+    "/slack-lists-vs-commitment-crawler": "slack-lists-vs-commitment-crawler.html",
+    "/sales-follow-up-tracking": "sales-follow-up-tracking.html",
+    "/agency-accountability-slack": "agency-accountability-slack.html",
+    "/client-deliverables-tracking": "client-deliverables-tracking.html",
+    "/meeting-follow-up-accountability": "meeting-follow-up-accountability.html",
+    "/slack-action-item-tracker": "slack-action-item-tracker.html",
+    "/blog": "blog.html",
+}
+
+BLOG_ROUTE_FILES = {
+    "/blog/introducing-commitment-crawler": "blog-introducing-commitment-crawler.html",
+    "/blog/how-ai-commitment-detection-works": "blog-how-ai-commitment-detection-works.html",
+    "/blog/product-analytics-dashboard": "blog-product-analytics-dashboard.html",
+}
 
 
 def _page(filename: str):
@@ -17,6 +71,38 @@ def _page(filename: str):
     if os.path.exists(path):
         return FileResponse(path, media_type="text/html")
     return HTMLResponse("<h1>Page not found</h1>", status_code=404)
+
+
+def _page_lastmod(filename: str) -> str | None:
+    path = os.path.join(STATIC, filename)
+    if not os.path.exists(path):
+        return None
+    stamp = datetime.fromtimestamp(os.path.getmtime(path), tz=timezone.utc)
+    return stamp.date().isoformat()
+
+
+def _sitemap_xml() -> str:
+    rows = []
+    for route, filename in public_route_files().items():
+        lastmod = _page_lastmod(filename)
+        parts = [f"    <loc>{BASE_URL}{route}</loc>"]
+        if lastmod:
+            parts.append(f"    <lastmod>{lastmod}</lastmod>")
+        rows.append("  <url>\n" + "\n".join(parts) + "\n  </url>")
+    return (
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+        + "\n".join(rows)
+        + "\n</urlset>\n"
+    )
+
+
+def public_route_files() -> dict[str, str]:
+    return {"/": "index.html", **STATIC_ROUTE_FILES, **BLOG_ROUTE_FILES}
+
+
+def public_urls() -> list[str]:
+    return [f"{BASE_URL}{route}" for route in public_route_files()]
 
 
 @router.get("/static/logo.svg", include_in_schema=False)
@@ -28,11 +114,50 @@ async def logo():
 
 @router.get("/sitemap.xml", include_in_schema=False)
 async def sitemap():
-    return FileResponse(os.path.join(STATIC, "sitemap.xml"), media_type="application/xml")
+    return Response(content=_sitemap_xml(), media_type="application/xml")
 
 @router.get("/robots.txt", include_in_schema=False)
 async def robots():
     return FileResponse(os.path.join(STATIC, "robots.txt"), media_type="text/plain")
+
+
+@router.get("/{indexnow_key}.txt", include_in_schema=False)
+async def indexnow_key_file(indexnow_key: str):
+    configured = settings.indexnow_key.strip()
+    if not configured or indexnow_key != configured:
+        return HTMLResponse("", status_code=404)
+    return Response(content=configured, media_type="text/plain")
+
+
+# ── Root icon paths ───────────────────────────────────────────────────────────
+# Browsers and Googlebot request /favicon.ico at the domain root regardless of
+# what <link rel="icon"> says. Without these routes that request 404s, and the
+# crawler falls back to whatever other icon it can find — which is how the full
+# wordmark ended up in search results instead of the spider mark.
+# Served from the site root so the URL stays stable even if /static moves.
+
+@router.get("/favicon.ico", include_in_schema=False)
+async def favicon_ico():
+    for name, mime in (("favicon.ico", "image/x-icon"),
+                       ("favicon-48.png", "image/png"),
+                       ("favicon.png", "image/png")):
+        path = os.path.join(STATIC, name)
+        if os.path.exists(path):
+            return FileResponse(path, media_type=mime,
+                                headers={"Cache-Control": "public, max-age=86400"})
+    return HTMLResponse("", status_code=404)
+
+
+@router.get("/apple-touch-icon.png", include_in_schema=False)
+@router.get("/apple-touch-icon-precomposed.png", include_in_schema=False)
+async def apple_touch_icon():
+    """iOS probes both of these at the root before reading any link tag."""
+    for name in ("apple-touch-icon.png", "favicon-192.png", "favicon.png"):
+        path = os.path.join(STATIC, name)
+        if os.path.exists(path):
+            return FileResponse(path, media_type="image/png",
+                                headers={"Cache-Control": "public, max-age=86400"})
+    return HTMLResponse("", status_code=404)
 
 @router.get("/llms.txt", include_in_schema=False)
 async def llms():
@@ -140,6 +265,24 @@ async def client_communication_tracking(): return _page("client-communication-tr
 @router.get("/slack-productivity-tools-2026", include_in_schema=False)
 async def slack_productivity_tools_2026(): return _page("slack-productivity-tools-2026.html")
 
+@router.get("/slack-lists-vs-commitment-crawler", include_in_schema=False)
+async def slack_lists_vs_commitment_crawler(): return _page("slack-lists-vs-commitment-crawler.html")
+
+@router.get("/sales-follow-up-tracking", include_in_schema=False)
+async def sales_follow_up_tracking(): return _page("sales-follow-up-tracking.html")
+
+@router.get("/agency-accountability-slack", include_in_schema=False)
+async def agency_accountability_slack(): return _page("agency-accountability-slack.html")
+
+@router.get("/client-deliverables-tracking", include_in_schema=False)
+async def client_deliverables_tracking(): return _page("client-deliverables-tracking.html")
+
+@router.get("/meeting-follow-up-accountability", include_in_schema=False)
+async def meeting_follow_up_accountability(): return _page("meeting-follow-up-accountability.html")
+
+@router.get("/slack-action-item-tracker", include_in_schema=False)
+async def slack_action_item_tracker(): return _page("slack-action-item-tracker.html")
+
 # ── Blog ───────────────────────────────────────────────────────────────────────
 @router.get("/blog", include_in_schema=False)
 async def blog(): return _page("blog.html")
@@ -147,6 +290,10 @@ async def blog(): return _page("blog.html")
 @router.get("/blog/{slug}", include_in_schema=False)
 async def blog_post(slug: str):
     return _page(f"blog-{slug}.html")
+
+@router.get("/commitment-tracker", include_in_schema=False)
+async def commitment_tracker():
+    return _page("commitment-tracker.html")
 
 # ── Waitlist redirect (waitlist phase is over — send to signup) ──────────────
 @router.get("/waitlist", include_in_schema=False)

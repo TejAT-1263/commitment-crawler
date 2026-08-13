@@ -965,6 +965,17 @@ PLAN_CONFIG: dict[str, dict] = {
         "integrity_scores": True,
         "admin_dashboard": True,
     },
+    # Promo-code trial — full professional features, shown as "Trial"
+    "trial": {
+        "display_name": "Trial",
+        "price_display": "Free Trial",
+        "user_limit": 1,
+        "monthly_commitment_limit": None,
+        "calendar_blocking": True,
+        "follow_ups": True,
+        "integrity_scores": True,
+        "admin_dashboard": False,
+    },
 }
 
 
@@ -1428,3 +1439,151 @@ async def update_app_user_password(email: str, hashed_password: str) -> bool:
         print(f"[db] update_app_user_password FAILED email={email}: {exc}")
         logfire.error("update_app_user_password failed", error=str(exc))
         return False
+
+
+# ════════════════════════════════════════════════════════════
+#  PROMO CODE helpers
+# ════════════════════════════════════════════════════════════
+
+async def get_promo_code(code: str) -> Optional[dict]:
+    """
+    Fetch a promo_codes row by the code string.
+    Returns None if not found or not active.
+    Does NOT enforce expiry or use-count — callers must check those.
+    """
+    client = _get_client()
+    try:
+        res = (
+            client.table("promo_codes")
+            .select("*")
+            .eq("code", code.upper().strip())
+            .eq("is_active", True)
+            .single()
+            .execute()
+        )
+        return res.data
+    except Exception as exc:
+        if "PGRST116" not in str(exc) and "no rows" not in str(exc).lower():
+            print(f"[db] get_promo_code FAILED code={code}: {exc}")
+        return None
+
+
+async def validate_promo_code(code: str) -> tuple[bool, str, Optional[dict]]:
+    """
+    Validate a promo code for use.
+    Returns (is_valid, error_message, promo_row).
+    error_message is "" when is_valid is True.
+    """
+    row = await get_promo_code(code)
+    if not row:
+        return False, "Invalid or inactive promo code.", None
+
+    # Check code expiry (the code itself, not the trial)
+    if row.get("expires_at"):
+        from dateutil.parser import parse as _parse_dt
+        try:
+            exp = _parse_dt(row["expires_at"])
+            if exp.tzinfo is None:
+                exp = exp.replace(tzinfo=timezone.utc)
+            if exp < datetime.now(timezone.utc):
+                return False, "This promo code has expired.", None
+        except Exception:
+            pass
+
+    # Check use limit
+    max_uses = row.get("max_uses")
+    if max_uses is not None and row.get("uses_count", 0) >= max_uses:
+        return False, "This promo code has already been used the maximum number of times.", None
+
+    return True, "", row
+
+
+async def redeem_promo_code(code_id: str, user_id: str) -> bool:
+    """
+    Record a redemption and increment uses_count atomically.
+    Returns False if the user already redeemed a code (UNIQUE constraint).
+    """
+    client = _get_client()
+    try:
+        # Insert redemption (UNIQUE on user_id prevents double-dipping)
+        client.table("promo_code_redemptions").insert({
+            "code_id": code_id,
+            "user_id": user_id,
+        }).execute()
+        # Increment uses_count
+        client.rpc("increment_promo_uses", {"code_id_arg": code_id}).execute()
+        return True
+    except Exception as exc:
+        err = str(exc)
+        if "duplicate" in err.lower() or "unique" in err.lower() or "23505" in err:
+            print(f"[db] redeem_promo_code: user {user_id} already redeemed a code")
+            return False
+        print(f"[db] redeem_promo_code FAILED code_id={code_id} user_id={user_id}: {exc}")
+        logfire.error("redeem_promo_code failed", code_id=code_id, user_id=user_id, error=err)
+        return False
+
+
+async def set_app_user_trial(user_id: str, trial_ends_at: datetime) -> bool:
+    """Set the trial_ends_at field on an app_users row."""
+    client = _get_client()
+    try:
+        client.table("app_users").update(
+            {"trial_ends_at": trial_ends_at.isoformat()}
+        ).eq("id", user_id).execute()
+        return True
+    except Exception as exc:  # noqa: BLE001
+        print(f"[db] set_app_user_trial FAILED user_id={user_id}: {exc}")
+        logfire.error("set_app_user_trial failed", user_id=user_id, error=str(exc))
+        return False
+
+
+async def create_promo_code(
+    code: str,
+    created_by: str,
+    description: str = "",
+    max_uses: Optional[int] = 1,
+    trial_days: int = 30,
+    expires_at: Optional[datetime] = None,
+) -> Optional[dict]:
+    """
+    Insert a new promo_codes row. Returns the row, or None if code already exists.
+    code is uppercased before insert.
+    """
+    client = _get_client()
+    payload: dict = {
+        "code": code.upper().strip(),
+        "created_by": created_by,
+        "description": description,
+        "max_uses": max_uses,
+        "trial_days": trial_days,
+        "is_active": True,
+    }
+    if expires_at is not None:
+        payload["expires_at"] = expires_at.isoformat()
+    try:
+        res = client.table("promo_codes").insert(payload).execute()
+        return res.data[0] if res.data else None
+    except Exception as exc:
+        err = str(exc)
+        if "duplicate" in err.lower() or "unique" in err.lower() or "23505" in err:
+            return None
+        print(f"[db] create_promo_code FAILED code={code}: {exc}")
+        logfire.error("create_promo_code failed", code=code, error=err)
+        return None
+
+
+async def get_all_promo_codes() -> list[dict]:
+    """Return all promo codes ordered by creation date (newest first). For admin use."""
+    client = _get_client()
+    try:
+        res = (
+            client.table("promo_codes")
+            .select("id,code,created_by,description,max_uses,uses_count,trial_days,expires_at,is_active,created_at")
+            .order("created_at", desc=True)
+            .execute()
+        )
+        return res.data or []
+    except Exception as exc:
+        print(f"[db] get_all_promo_codes FAILED: {exc}")
+        logfire.error("get_all_promo_codes failed", error=str(exc))
+        return []

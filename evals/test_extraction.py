@@ -136,7 +136,8 @@ from datetime import datetime, timezone
 import services.extractor as _extractor
 from services.extractor import extract_commitment, CONFIDENCE_THRESHOLD
 from evals._recorder import Recorder
-from evals.cases import CASES, Case
+from evals.dataset_split import ALL_CASES as CASES
+from evals.cases import Case
 
 # Frozen clock — deadline assertions must be deterministic across runs.
 FIXED_NOW = datetime(2026, 6, 4, 5, 5, 0, tzinfo=timezone.utc)
@@ -768,6 +769,11 @@ async def main() -> int:
     ap.add_argument(
         "--limit", type=int, default=0,
         help="cap the number of cases (after --only). 0 = no cap.")
+    ap.add_argument(
+        "--cascade", action="store_true", default=False,
+        help="enable the cascade pipeline (primary model → GPT-4o for uncertain positives). "
+             "Measures the full production pipeline, not just the primary model alone. "
+             "Costs more — each gray-zone call hits GPT-4o via OpenRouter.")
     args = ap.parse_args()
 
     cases = [c for c in CASES if args.split == "all" or c.split == args.split]
@@ -811,9 +817,13 @@ async def main() -> int:
     # rate-limited primary silently hands cases to the 8b (or OpenRouter/Together),
     # and the resulting score describes a blend that exists nowhere.
     _extractor.DISABLE_FALLBACK = True
+    _extractor.DISABLE_CASCADE = not args.cascade
     print(f"[eval] provider={_provider_str}  model={settings.groq_model}  "
           f"base_url={settings.llm_base_url}")
     print(f"[eval] fallback disabled — exactly one model will be measured")
+    if args.cascade:
+        print(f"[eval] cascade ENABLED — uncertain positives escalate to "
+              f"{_extractor.CASCADE_MODEL} (measures full pipeline)")
 
     with Recorder("test_extraction", model=args.model or settings.groq_model,
                   provider=_provider_str,

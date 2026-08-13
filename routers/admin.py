@@ -71,6 +71,8 @@ from db.client import (
     get_commitment_counts_by_org,
     get_effective_plan,
     get_analytics_summary,
+    create_promo_code,
+    get_all_promo_codes,
     PLAN_CONFIG,
 )
 from config import settings
@@ -433,6 +435,268 @@ tr:hover .td{{background:rgba(255,255,255,.015)}}
 </div>
 </body>
 </html>"""
+
+    return HTMLResponse(html)
+
+
+# ── Promo code admin endpoints ─────────────────────────────────────────────────
+
+@router.post("/admin/api/promo/generate")
+async def admin_generate_promo(request: Request):
+    """
+    Generate a new promo code.
+    Body: { code?, description?, max_uses?, trial_days?, expires_in_days? }
+    Returns the created row as JSON.
+    """
+    from fastapi.responses import JSONResponse as _JSONResponse
+    import secrets as _secrets
+
+    if not _check_admin_cookie(request):
+        return _JSONResponse({"error": "Unauthorized"}, status_code=401)
+
+    try:
+        body = await request.json()
+    except Exception:
+        return _JSONResponse({"error": "Invalid JSON"}, status_code=400)
+
+    # Auto-generate a code if not provided
+    raw_code = (body.get("code") or "").strip().upper()
+    if not raw_code:
+        # e.g. "CC-A3F7B2"
+        raw_code = "CC-" + _secrets.token_hex(3).upper()
+
+    description   = (body.get("description") or "").strip()[:200]
+    max_uses_raw  = body.get("max_uses")
+    trial_days    = int(body.get("trial_days") or 30)
+    expires_days  = body.get("expires_in_days")
+
+    max_uses: int | None = None
+    if max_uses_raw is not None:
+        try:
+            max_uses = int(max_uses_raw)
+        except (TypeError, ValueError):
+            return _JSONResponse({"error": "max_uses must be an integer."}, status_code=400)
+
+    expires_at = None
+    if expires_days:
+        try:
+            expires_at = datetime.now(timezone.utc) + timedelta(days=int(expires_days))
+        except (TypeError, ValueError):
+            return _JSONResponse({"error": "expires_in_days must be an integer."}, status_code=400)
+
+    # Determine which admin is generating this (from cookie → email match)
+    admin_email = "admin"
+    for email in settings.admin_email_set:
+        if _hmac.compare_digest(
+            request.cookies.get(_ADMIN_COOKIE, ""),
+            _make_session_value(email),
+        ):
+            admin_email = email
+            break
+
+    row = await create_promo_code(
+        code=raw_code,
+        created_by=admin_email,
+        description=description,
+        max_uses=max_uses,
+        trial_days=trial_days,
+        expires_at=expires_at,
+    )
+    if row is None:
+        return _JSONResponse({"error": f"Code '{raw_code}' already exists."}, status_code=409)
+
+    return _JSONResponse({"ok": True, "promo_code": row})
+
+
+@router.get("/admin/api/promo/codes")
+async def admin_list_promo_codes(request: Request):
+    """Return all promo codes as JSON. Cookie-auth required."""
+    from fastapi.responses import JSONResponse as _JSONResponse
+
+    if not _check_admin_cookie(request):
+        return _JSONResponse({"error": "Unauthorized"}, status_code=401)
+
+    codes = await get_all_promo_codes()
+    return _JSONResponse({"codes": codes})
+
+
+@router.get("/admin/promo", include_in_schema=False)
+async def admin_promo_page(request: Request):
+    """Simple HTML page for managing promo codes."""
+    if not _check_admin_cookie(request):
+        return RedirectResponse(url="/admin/login", status_code=303)
+
+    codes = await get_all_promo_codes()
+
+    def _fmt(v):
+        return _h(str(v)) if v is not None else "—"
+
+    rows_html = ""
+    for c in codes:
+        uses = c.get("uses_count", 0)
+        mx   = c.get("max_uses")
+        uses_str = f"{uses} / {mx}" if mx is not None else f"{uses} / ∞"
+        active_badge = (
+            '<span style="color:#34d399;font-weight:700">✓ active</span>'
+            if c.get("is_active") else
+            '<span style="color:#f87171;font-weight:600">inactive</span>'
+        )
+        rows_html += f"""<tr>
+          <td class="td" style="font-family:monospace;color:#818cf8;font-weight:700">{_fmt(c.get('code'))}</td>
+          <td class="td">{_fmt(c.get('description'))}</td>
+          <td class="td" style="color:#a78bfa">{_fmt(c.get('trial_days'))}d</td>
+          <td class="td">{uses_str}</td>
+          <td class="td">{(c.get('expires_at') or '—')[:10]}</td>
+          <td class="td">{active_badge}</td>
+          <td class="td tgray" style="font-size:.75rem">{_fmt(c.get('created_by'))}</td>
+          <td class="td tgray" style="font-size:.75rem">{(c.get('created_at') or '')[:10]}</td>
+        </tr>"""
+
+    now_str = datetime.now(timezone.utc).strftime("%d %b %Y, %H:%M UTC")
+
+    html = f"""<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Promo Codes — CC Admin</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+<style>
+*{{box-sizing:border-box;margin:0;padding:0}}
+body{{background:#05050f;color:#f8fafc;font-family:'Inter',sans-serif;min-height:100vh;-webkit-font-smoothing:antialiased}}
+.page{{max-width:1100px;margin:0 auto;padding:40px 32px}}
+.hd{{display:flex;align-items:center;justify-content:space-between;margin-bottom:32px;flex-wrap:wrap;gap:16px}}
+.hd h1{{font-size:1.5rem;font-weight:800;letter-spacing:-.03em}}
+.hd p{{font-size:.82rem;color:#475569;margin-top:3px}}
+.btn-sm{{padding:7px 16px;border-radius:8px;font-size:.78rem;font-weight:600;text-decoration:none;border:1px solid rgba(255,255,255,.1);color:#94a3b8;background:rgba(255,255,255,.04);cursor:pointer}}
+.btn-sm:hover{{background:rgba(255,255,255,.08)}}
+.card{{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.07);border-radius:14px;overflow:hidden;margin-bottom:28px}}
+.card-head{{padding:16px 20px;border-bottom:1px solid rgba(255,255,255,.06);display:flex;align-items:center;justify-content:space-between}}
+.card-head span{{font-size:.8rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:#475569}}
+table{{width:100%;border-collapse:collapse}}
+th{{padding:10px 16px;text-align:left;font-size:.68rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#334155;border-bottom:1px solid rgba(255,255,255,.05)}}
+.td{{padding:12px 16px;font-size:.85rem;border-bottom:1px solid rgba(255,255,255,.04)}}
+tr:last-child .td{{border-bottom:none}}
+.tgray{{color:#475569}}
+.gen-form{{padding:20px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}}
+@media(max-width:700px){{.gen-form{{grid-template-columns:1fr}}}}
+label{{display:block;font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#475569;margin-bottom:5px}}
+input,select{{width:100%;padding:10px 13px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:9px;color:#f8fafc;font-size:.9rem;font-family:'Inter',sans-serif;outline:none}}
+input:focus,select:focus{{border-color:#6366f1;background:rgba(99,102,241,.07)}}
+input::placeholder{{color:#334155}}
+.gen-submit{{grid-column:1/-1;display:flex;gap:10px;align-items:center}}
+.btn-primary{{padding:11px 24px;background:linear-gradient(135deg,#6366f1,#7c3aed);color:#fff;border:none;border-radius:10px;font-size:.9rem;font-weight:700;cursor:pointer;font-family:'Inter',sans-serif}}
+.btn-primary:hover{{opacity:.9}}
+.msg{{font-size:.85rem;padding:8px 14px;border-radius:8px;display:none}}
+.msg.ok{{background:rgba(52,211,153,.1);color:#34d399;border:1px solid rgba(52,211,153,.2)}}
+.msg.err{{background:rgba(248,113,113,.1);color:#f87171;border:1px solid rgba(248,113,113,.2)}}
+</style></head>
+<body>
+<div class="page">
+  <div class="hd">
+    <div>
+      <h1>Promo Codes</h1>
+      <p>CommitmentCrawler · {now_str}</p>
+    </div>
+    <div style="display:flex;gap:10px">
+      <a class="btn-sm" href="/admin/promo">Refresh</a>
+      <a class="btn-sm" href="/admin">← Traffic</a>
+      <a class="btn-sm" href="/admin/users">Users</a>
+    </div>
+  </div>
+
+  <!-- Generate form -->
+  <div class="card">
+    <div class="card-head"><span>Generate New Code</span></div>
+    <div class="gen-form">
+      <div>
+        <label for="code">Code (blank = auto)</label>
+        <input type="text" id="code" placeholder="e.g. BETACC01" style="text-transform:uppercase"/>
+      </div>
+      <div>
+        <label for="desc">Description (internal)</label>
+        <input type="text" id="desc" placeholder="e.g. YC W26 founders"/>
+      </div>
+      <div>
+        <label for="trial_days">Trial days</label>
+        <input type="number" id="trial_days" value="30" min="1" max="365"/>
+      </div>
+      <div>
+        <label for="max_uses">Max uses (blank = unlimited)</label>
+        <input type="number" id="max_uses" placeholder="1" min="1"/>
+      </div>
+      <div>
+        <label for="expires_days">Code expires in days (blank = never)</label>
+        <input type="number" id="expires_days" placeholder="30" min="1"/>
+      </div>
+      <div class="gen-submit">
+        <button class="btn-primary" onclick="generate()">Generate Code</button>
+        <div class="msg" id="gen-msg"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Codes table -->
+  <div class="card">
+    <div class="card-head">
+      <span>All Codes</span>
+      <span style="background:rgba(99,102,241,.15);color:#818cf8;font-size:.75rem;font-weight:700;padding:3px 10px;border-radius:100px;border:1px solid rgba(99,102,241,.2)">{len(codes)}</span>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>Code</th><th>Description</th><th>Trial</th><th>Uses</th>
+          <th>Expires</th><th>Status</th><th>Created by</th><th>Date</th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows_html if rows_html else '<tr><td colspan="8" class="td tgray">No codes yet — generate one above.</td></tr>'}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+async function generate() {{
+  const btn = document.querySelector('.btn-primary');
+  const msg = document.getElementById('gen-msg');
+  msg.style.display = 'none';
+  btn.disabled = true; btn.textContent = 'Generating…';
+
+  const body = {{
+    code:        document.getElementById('code').value.trim(),
+    description: document.getElementById('desc').value.trim(),
+    trial_days:  parseInt(document.getElementById('trial_days').value) || 30,
+  }};
+  const mu = document.getElementById('max_uses').value.trim();
+  if (mu) body.max_uses = parseInt(mu);
+  const ed = document.getElementById('expires_days').value.trim();
+  if (ed) body.expires_in_days = parseInt(ed);
+
+  try {{
+    const r = await fetch('/admin/api/promo/generate', {{
+      method: 'POST',
+      headers: {{'Content-Type': 'application/json'}},
+      body: JSON.stringify(body),
+    }});
+    const d = await r.json();
+    if (r.ok) {{
+      msg.className = 'msg ok';
+      msg.textContent = '✓ Code created: ' + d.promo_code.code;
+      msg.style.display = 'block';
+      setTimeout(() => window.location.reload(), 1200);
+    }} else {{
+      msg.className = 'msg err';
+      msg.textContent = d.error || 'Something went wrong.';
+      msg.style.display = 'block';
+    }}
+  }} catch(e) {{
+    msg.className = 'msg err';
+    msg.textContent = 'Network error — try again.';
+    msg.style.display = 'block';
+  }}
+  btn.disabled = false; btn.textContent = 'Generate Code';
+}}
+</script>
+</body></html>"""
 
     return HTMLResponse(html)
 

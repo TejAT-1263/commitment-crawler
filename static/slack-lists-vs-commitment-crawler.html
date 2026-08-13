@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Slack Lists vs Commitment Crawler: Manual Task Lists vs Automatic Commitment Tracking</title>
+<meta name="description" content="Compare Slack Lists with Commitment Crawler for tracking action items in Slack. One is a manual list system; the other captures commitments automatically from conversation."/>
+<meta property="og:title" content="Slack Lists vs Commitment Crawler"/>
+<meta property="og:description" content="A practical comparison of manual Slack Lists and automatic commitment tracking."/>
+<meta property="og:image" content="/static/og-image.png"/>
+<link rel="canonical" href="https://www.commitmentcrawler.com/slack-lists-vs-commitment-crawler"/>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Article",
+  "headline": "Slack Lists vs Commitment Crawler: Manual Task Lists vs Automatic Commitment Tracking",
+  "author": {"@type": "Organization", "name": "Commitment Crawler AI"},
+  "publisher": {
+    "@type": "Organization",
+    "name": "Commitment Crawler AI",
+    "logo": {"@type": "ImageObject", "url": "https://www.commitmentcrawler.com/static/logo.png"}
+  },
+  "mainEntityOfPage": "https://www.commitmentcrawler.com/slack-lists-vs-commitment-crawler"
+}
+</script>
+<link rel="icon" href="/static/favicon.png" type="image/png" sizes="64x64"/><link rel="apple-touch-icon" sizes="180x180" href="/static/logo.png"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#ffffff;--primary:#6366f1;--violet:#8b5cf6;--text:#0f172a;--text-2:#475569;--text-3:#94a3b8;--border:#e2e8f0;--radius:14px}
+body{background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;-webkit-font-smoothing:antialiased;line-height:1.6}
+a{text-decoration:none;color:var(--primary)} a:hover{text-decoration:underline}
+nav{position:sticky;top:0;z-index:100;padding:0 40px;height:72px;display:flex;align-items:center;justify-content:space-between;background:#fff;backdrop-filter:blur(20px);border-bottom:1px solid var(--border)}
+.nav-logo{display:flex;align-items:center;text-decoration:none}.nav-logo img{height:60px;width:auto;display:block}
+.nav-cta{padding:8px 18px;background:linear-gradient(135deg,var(--primary),var(--violet));color:#fff;border-radius:8px;font-size:.82rem;font-weight:700;text-decoration:none}
+.container{max-width:860px;margin:0 auto;padding:0 24px} section{padding:80px 0}
+.hero{text-align:center;padding:72px 0 56px}.crumb{font-size:.75rem;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--text-3);margin-bottom:24px}
+.hero h1{font-size:clamp(2rem,5vw,3.2rem);font-weight:900;letter-spacing:-.04em;line-height:1.1;margin-bottom:20px}.hero h1 span{background:linear-gradient(135deg,#818cf8,#c4b5fd);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.hero p{font-size:1.1rem;color:var(--text-2);max-width:620px;margin:0 auto;line-height:1.7}
+.section-label{font-size:.72rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--primary);margin-bottom:12px;display:block}
+h2{font-size:clamp(1.5rem,3vw,2rem);font-weight:800;letter-spacing:-.03em;line-height:1.2;margin-bottom:16px}
+h3{font-size:1.2rem;font-weight:700;margin-bottom:12px;margin-top:32px}
+.body-text{font-size:1rem;color:var(--text-2);line-height:1.75;margin-bottom:20px}
+.comp-table{width:100%;border-collapse:collapse;margin:40px 0}.comp-table th{padding:14px 20px;text-align:left;font-size:.75rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--text-3);border-bottom:2px solid var(--border)}.comp-table td{padding:16px 20px;font-size:.9rem;border-bottom:1px solid var(--border);vertical-align:top;color:var(--text-2)}.comp-table td:first-child{font-weight:600;color:var(--text)}
+.cta-box{text-align:center;background:rgba(99,102,241,.05);border:1px solid rgba(99,102,241,.15);border-radius:var(--radius);padding:48px 32px;margin:56px 0 0}.cta-box h2{margin-bottom:12px}.cta-box p{color:var(--text-2);margin-bottom:32px;font-size:1rem;max-width:480px;margin-left:auto;margin-right:auto}.cta-btn{display:inline-block;padding:14px 28px;background:linear-gradient(135deg,var(--primary),var(--violet));color:#fff;border-radius:8px;font-size:.95rem;font-weight:700;text-decoration:none}
+footer{background:#0f172a;padding:64px 40px 40px;color:#94a3b8}.footer-grid{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:48px;margin-bottom:48px}@media(max-width:768px){.footer-grid{grid-template-columns:1fr 1fr};footer{padding:48px 20px 32px}}@media(max-width:480px){.footer-grid{grid-template-columns:1fr}}
+.footer-logo{display:flex;align-items:center;margin-bottom:14px}.footer-logo img{height:64px;width:auto;filter:brightness(0) invert(1);opacity:.85}.footer-brand-p{font-size:.86rem;color:#64748b;line-height:1.65;max-width:240px}.footer-col h4{font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:#475569;margin-bottom:14px}.footer-col a{display:block;font-size:.86rem;color:#64748b;text-decoration:none;margin-bottom:10px;transition:color .15s}.footer-col a:hover{color:#e2e8f0}.footer-bottom{border-top:1px solid #1e293b;padding-top:24px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;font-size:.78rem;color:#475569}
+</style>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Platypi:ital,wght@0,300..800;1,300..800&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="/static/css/sc.css"/>
+</head>
+<body>
+<nav><a class="nav-logo" href="/"><img src="/static/logo.png" alt="Commitment Crawler"/></a><a class="nav-cta" href="/auth?mode=signup">Get started — Free</a></nav>
+<div class="container">
+  <div class="hero">
+    <div class="crumb">Comparison</div>
+    <h1>Slack Lists vs Commitment Crawler:<br/><span>manual lists vs automatic commitment tracking</span></h1>
+    <p>Slack Lists are useful when someone is willing to create and maintain list items. Commitment Crawler is for the promises that happen in conversation and never get manually logged.</p>
+  </div>
+
+  <section style="padding-top:0">
+    <span class="section-label">Short answer</span>
+    <h2>These tools solve different layers of the problem</h2>
+    <p class="body-text">Slack Lists are a structured task surface inside Slack. They work well for planned workflows, recurring work, and shared checklists. Commitment Crawler is an accountability layer for conversational commitments: “I’ll send that,” “I’ll take care of it,” “I’ll get that done by Friday.”</p>
+    <p class="body-text">If your team’s problem is organized task tracking, Slack Lists may be enough. If your problem is that promises get made in Slack and forgotten before anyone creates a task, you need automatic commitment capture.</p>
+
+    <table class="comp-table">
+      <thead>
+        <tr><th>Capability</th><th>Slack Lists</th><th>Commitment Crawler</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Capture commitments from conversation</td><td>No</td><td>Yes</td></tr>
+        <tr><td>Manual task organization</td><td>Yes</td><td>No</td></tr>
+        <tr><td>Private nudges</td><td>No</td><td>Yes</td></tr>
+        <tr><td>Calendar blocking from confirmed commitments</td><td>No</td><td>Yes</td></tr>
+        <tr><td>Best for recurring structured workflows</td><td>Yes</td><td>Sometimes</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section style="padding-top:0">
+    <span class="section-label">Where Lists win</span>
+    <h2>Use Slack Lists when the work is already formal</h2>
+    <p class="body-text">If your team already knows which tasks belong in a workflow and someone is responsible for maintaining the list, Slack Lists are a strong option. They are clear, visible, and native to Slack.</p>
+
+    <h3>Where Commitment Crawler wins</h3>
+    <p class="body-text">If the work starts as informal promises in threads, standups, DMs with the bot, or channel conversations, then the missing step is capture. That is where <a href="/about">Commitment Crawler</a> helps. It does not ask the team to stop and file a task every time they promise something. It watches for the promise and follows through from there.</p>
+    <p class="body-text">Related reading: <a href="/slack-task-management">Slack task management</a>, <a href="/commitment-tracker">commitment tracker</a>, <a href="/vs-slack-reminders">vs Slack reminders</a>.</p>
+  </section>
+
+  <div class="cta-box">
+    <h2>Use the right layer for the right problem</h2>
+    <p>If your team already has lists but still drops conversational commitments, add an accountability layer that captures what the lists never see.</p>
+    <a class="cta-btn" href="/auth?mode=signup">Get started — Free</a>
+  </div>
+</div>
+<div style="height:80px"></div>
+<footer><div class="footer-grid"><div><div class="footer-logo"><img src="/static/logo.png" alt="Commitment Crawler"/></div><p class="footer-brand-p">The AI accountability layer for teams that run on Slack. Never drop a ball again.</p></div><div class="footer-col"><h4>Product</h4><a href="/#how-it-works">How it works</a><a href="/#features">Features</a><a href="/#pricing">Pricing</a><a href="/#faq">FAQ</a></div><div class="footer-col"><h4>Company</h4><a href="/about">About</a><a href="/changelog">Changelog</a><a href="/security">Security</a><a href="/support">Support</a></div><div class="footer-col"><h4>Resources</h4><a href="/slack-lists-vs-commitment-crawler">Slack Lists comparison</a><a href="/slack-task-management">Slack task management</a><a href="/commitment-tracker">Commitment tracker</a><a href="/action-items-tracking">Action item tracking</a></div></div><div class="footer-bottom"><span>&copy; 2026 Commitment Crawler AI. All rights reserved.</span><span>Built for teams that keep their word.</span></div></footer>
+</body>
+</html>

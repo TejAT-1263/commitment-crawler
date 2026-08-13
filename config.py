@@ -91,6 +91,14 @@ class Settings(BaseSettings):
     openrouter_model: str = "openai/gpt-oss-120b"
     openrouter_fallback_model: str = "openrouter/free"   # last resort if primary unavailable
 
+    # ── Cascade: escalate uncertain positives to a stronger model ─────────────
+    # When the primary model returns is_commitment=True but confidence_score is
+    # below this threshold, the call is re-run with cascade_model for a second
+    # opinion. The cascade result replaces the primary result.
+    # Set to 1.0 to disable cascade entirely (no escalation ever fires).
+    cascade_confidence_threshold: float = 0.90
+    cascade_model: str = "openai/gpt-4o"   # via OpenRouter — uses openrouter_api_key
+
     # ── Together AI (tertiary LLM provider — tried when both Groq and OpenRouter fail) ──
     # Sign up at https://api.together.xyz — $1 free credit for new accounts, no daily TPD cap.
     # OpenAI-compatible API; just set TOGETHER_API_KEY and optionally override the models.
@@ -171,6 +179,8 @@ class Settings(BaseSettings):
     app_env: str = "development"
     app_base_url: str = "http://localhost:8000"
     admin_emails: str = ""   # Comma-separated list of emails that can access /admin
+    indexnow_key: str = ""
+    indexnow_auto_submit: bool = False
 
     @field_validator("app_base_url")
     @classmethod

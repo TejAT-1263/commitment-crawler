@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Commitment Tracker for Slack: Keep Promises From Getting Lost</title>
+<meta name="description" content="A commitment tracker for Slack captures promises, owners, and deadlines from conversation so follow-through does not depend on manual task entry."/>
+<meta property="og:title" content="Commitment Tracker for Slack: Keep Promises From Getting Lost"/>
+<meta property="og:description" content="What a commitment tracker does, why manual systems miss conversational promises, and how to track them inside Slack."/>
+<meta property="og:image" content="/static/og-image.png"/>
+<link rel="canonical" href="https://www.commitmentcrawler.com/commitment-tracker"/>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Article",
+  "headline": "Commitment Tracker for Slack: Keep Promises From Getting Lost",
+  "description": "A practical guide to commitment tracking in Slack conversations.",
+  "author": {
+    "@type": "Organization",
+    "name": "Commitment Crawler AI"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "name": "Commitment Crawler AI",
+    "logo": {
+      "@type": "ImageObject",
+      "url": "https://www.commitmentcrawler.com/static/logo.png"
+    }
+  },
+  "mainEntityOfPage": "https://www.commitmentcrawler.com/commitment-tracker"
+}
+</script>
+<link rel="icon" href="/static/favicon.png" type="image/png" sizes="64x64"/><link rel="apple-touch-icon" sizes="180x180" href="/static/logo.png"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#ffffff;--primary:#6366f1;--violet:#8b5cf6;--emerald:#10b981;--text:#0f172a;--text-2:#475569;--text-3:#94a3b8;--border:#e2e8f0;--radius:14px}
+body{background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;-webkit-font-smoothing:antialiased;line-height:1.6}
+a{text-decoration:none;color:var(--primary)}
+a:hover{text-decoration:underline}
+
+nav{position:sticky;top:0;z-index:100;padding:0 40px;height:72px;display:flex;align-items:center;justify-content:space-between;background:#fff;backdrop-filter:blur(20px);border-bottom:1px solid var(--border)}
+.nav-logo{display:flex;align-items:center;text-decoration:none}
+.nav-logo img{height:60px;width:auto;display:block}
+.nav-cta{padding:8px 18px;background:linear-gradient(135deg,var(--primary),var(--violet));color:#fff;border-radius:8px;font-size:.82rem;font-weight:700;text-decoration:none}
+
+.container{max-width:860px;margin:0 auto;padding:0 24px}
+section{padding:80px 0}
+
+.hero{text-align:center;padding:72px 0 56px}
+.crumb{font-size:.75rem;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--text-3);margin-bottom:24px}
+.hero h1{font-size:clamp(2rem,5vw,3.2rem);font-weight:900;letter-spacing:-.04em;line-height:1.1;margin-bottom:20px}
+.hero h1 span{background:linear-gradient(135deg,#818cf8,#c4b5fd);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.hero p{font-size:1.1rem;color:var(--text-2);max-width:620px;margin:0 auto;line-height:1.7}
+
+.section-label{font-size:.72rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--primary);margin-bottom:12px;display:block}
+h2{font-size:clamp(1.5rem,3vw,2rem);font-weight:800;letter-spacing:-.03em;line-height:1.2;margin-bottom:16px}
+h3{font-size:1.2rem;font-weight:700;margin-bottom:12px;margin-top:32px}
+.body-text{font-size:1rem;color:var(--text-2);line-height:1.75;margin-bottom:20px}
+
+.comp-table{width:100%;border-collapse:collapse;margin:40px 0}
+.comp-table th{padding:14px 20px;text-align:left;font-size:.75rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--text-3);border-bottom:2px solid var(--border)}
+.comp-table td{padding:16px 20px;font-size:.9rem;border-bottom:1px solid var(--border);vertical-align:top;color:var(--text-2)}
+.comp-table td:first-child{font-weight:600;color:var(--text)}
+.comp-table tr:hover td{background:rgba(99,102,241,.02)}
+
+.related-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:26px}
+.related-card{display:block;border:1px solid var(--border);border-radius:var(--radius);padding:22px;background:rgba(99,102,241,.03);text-decoration:none;color:inherit}
+.related-card strong{display:block;font-size:1rem;color:var(--text);margin-bottom:8px}
+.related-card span{font-size:.92rem;color:var(--text-2);line-height:1.6}
+
+.cta-box{text-align:center;background:rgba(99,102,241,.05);border:1px solid rgba(99,102,241,.15);border-radius:var(--radius);padding:48px 32px;margin:56px 0 0}
+.cta-box h2{margin-bottom:12px}
+.cta-box p{color:var(--text-2);margin-bottom:32px;font-size:1rem;max-width:480px;margin-left:auto;margin-right:auto}
+.cta-btn{display:inline-block;padding:14px 28px;background:linear-gradient(135deg,var(--primary),var(--violet));color:#fff;border-radius:8px;font-size:.95rem;font-weight:700;text-decoration:none}
+
+footer{background:#0f172a;padding:64px 40px 40px;color:#94a3b8}
+.footer-grid{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:48px;margin-bottom:48px}
+@media(max-width:768px){.footer-grid{grid-template-columns:1fr 1fr};footer{padding:48px 20px 32px}.related-grid{grid-template-columns:1fr}}
+@media(max-width:480px){.footer-grid{grid-template-columns:1fr}}
+.footer-logo{display:flex;align-items:center;margin-bottom:14px}
+.footer-logo img{height:64px;width:auto;filter:brightness(0) invert(1);opacity:.85}
+.footer-brand-p{font-size:.86rem;color:#64748b;line-height:1.65;max-width:240px}
+.footer-col h4{font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:#475569;margin-bottom:14px}
+.footer-col a{display:block;font-size:.86rem;color:#64748b;text-decoration:none;margin-bottom:10px;transition:color .15s}
+.footer-col a:hover{color:#e2e8f0}
+.footer-bottom{border-top:1px solid #1e293b;padding-top:24px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;font-size:.78rem;color:#475569}
+</style>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Platypi:ital,wght@0,300..800;1,300..800&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="/static/css/sc.css"/>
+</head>
+<body>
+
+<nav>
+  <a class="nav-logo" href="/"><img src="/static/logo.png" alt="Commitment Crawler"/></a>
+  <a class="nav-cta" href="/auth?mode=signup">Get started — Free</a>
+</nav>
+
+<div class="container">
+
+  <div class="hero">
+    <div class="crumb">Guide</div>
+    <h1>Commitment tracker for Slack:<br/><span>keep promises from getting lost</span></h1>
+    <p>A commitment tracker captures the promises people make in conversation, assigns an owner and a deadline, and makes follow-through visible before the work disappears into chat scroll.</p>
+  </div>
+
+  <section style="padding-top:0">
+    <span class="section-label">Definition</span>
+    <h2>What a commitment tracker actually does</h2>
+    <p class="body-text">Most work is not born as a task in a project board. It starts as a sentence: "I'll send the deck tonight." "Let me follow up with finance." "I'll have that ready before the client call." A commitment tracker exists to capture those moments and turn them into something trackable before anyone has to remember to log them manually.</p>
+    <p class="body-text">A good commitment tracker records four things: the action itself, the person who owns it, the timing or deadline, and whether it was completed. The difference between a generic notes system and a real commitment tracker is accountability. It is not just a place where tasks can be written down. It is a system that notices promises and keeps them from vanishing.</p>
+  </section>
+
+  <section style="padding-top:0">
+    <span class="section-label">Why teams miss them</span>
+    <h2>The failure mode is usually manual capture</h2>
+    <p class="body-text">Teams often assume they have a follow-through problem. In practice, they usually have a capture problem first. The commitment gets made in Slack, the meeting ends, the channel moves on, and the action item never becomes a ticket, reminder, or calendar block. Once that happens, conversion to completed work is mostly luck.</p>
+    <p class="body-text">That is why commitment tracking is different from ordinary task management. The missing step is not checking boxes. It is catching the commitment early enough that the system can still help.</p>
+
+    <table class="comp-table">
+      <thead>
+        <tr>
+          <th>System</th>
+          <th>Captures conversational promises</th>
+          <th>Tracks ownership and deadlines</th>
+          <th>Needs manual entry</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td>Slack reminders</td><td>No</td><td>Partially</td><td>Yes</td></tr>
+        <tr><td>Project board</td><td>No</td><td>Yes</td><td>Yes</td></tr>
+        <tr><td>Meeting notes doc</td><td>Sometimes</td><td>Sometimes</td><td>Yes</td></tr>
+        <tr><td>AI commitment tracker</td><td>Yes</td><td>Yes</td><td>No</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section style="padding-top:0">
+    <span class="section-label">In Slack</span>
+    <h2>Why Slack is where commitment tracking matters most</h2>
+    <p class="body-text">Slack is where commitments are made casually and constantly. A product lead promises a spec revision in a thread. Sales commits to sending numbers after a call. Operations agrees to follow up with a vendor. None of these moments look formal enough to deserve a Jira ticket in the moment, but they are still real work that can be forgotten.</p>
+    <p class="body-text">That makes Slack a high-value place for commitment tracking. If the tracker lives outside Slack and requires context switching, many commitments will never reach it. If it works inside Slack, the system can observe the moment the promise is made and act while context is still intact.</p>
+
+    <h3>What the best workflow looks like</h3>
+    <p class="body-text">The ideal flow is simple: a promise is detected, the owner confirms it in one tap, a focus block or reminder is created, and the person gets a private follow-up if the deadline passes. That is the part tools like <a href="/about">Commitment Crawler</a> are designed to automate. The rest of the team does not need to change how they talk.</p>
+  </section>
+
+  <section style="padding-top:0">
+    <span class="section-label">How to choose</span>
+    <h2>What to look for in a commitment tracker</h2>
+    <p class="body-text">If you are evaluating commitment tracking tools, the best questions are practical ones:</p>
+    <p class="body-text">Does it work where commitments are actually made? Does it capture owner and timing, not just text? Does it keep nudges private enough that people will trust it? Does it reduce manual work instead of adding another layer of process?</p>
+    <p class="body-text">The strongest systems are quiet. They remove forgotten work without creating more admin overhead.</p>
+
+    <div class="related-grid">
+      <a class="related-card" href="/slack-task-management">
+        <strong>Slack task management</strong>
+        <span>Compare commitment tracking with Slack Lists, reminders, and traditional task tools.</span>
+      </a>
+      <a class="related-card" href="/action-items-tracking">
+        <strong>Action item tracking</strong>
+        <span>See how teams keep meeting and chat action items from falling through the cracks.</span>
+      </a>
+      <a class="related-card" href="/slack-deadline-tracking">
+        <strong>Slack deadline tracking</strong>
+        <span>Learn how deadlines mentioned in conversation can be caught before they are forgotten.</span>
+      </a>
+      <a class="related-card" href="/ai-commitment-detection">
+        <strong>AI commitment detection</strong>
+        <span>Understand how the underlying detection layer works and why keyword matching is not enough.</span>
+      </a>
+    </div>
+  </section>
+
+  <div class="cta-box">
+    <h2>Track commitments where they actually happen</h2>
+    <p>Commitment Crawler turns Slack promises into tracked commitments, private nudges, and scheduled follow-through without manual task entry.</p>
+    <a class="cta-btn" href="/auth?mode=signup">Get started — Free</a>
+  </div>
+
+</div>
+
+<div style="height:80px"></div>
+<footer>
+  <div class="footer-grid">
+    <div>
+      <div class="footer-logo"><img src="/static/logo.png" alt="Commitment Crawler"/></div>
+      <p class="footer-brand-p">The AI accountability layer for teams that run on Slack. Never drop a ball again.</p>
+    </div>
+    <div class="footer-col">
+      <h4>Product</h4>
+      <a href="/#how-it-works">How it works</a>
+      <a href="/#features">Features</a>
+      <a href="/#pricing">Pricing</a>
+      <a href="/#faq">FAQ</a>
+    </div>
+    <div class="footer-col">
+      <h4>Company</h4>
+      <a href="/about">About</a>
+      <a href="/changelog">Changelog</a>
+      <a href="/security">Security</a>
+      <a href="/support">Support</a>
+    </div>
+    <div class="footer-col">
+      <h4>Resources</h4>
+      <a href="/commitment-tracker">Commitment tracker</a>
+      <a href="/slack-task-management">Slack task management</a>
+      <a href="/action-items-tracking">Action item tracking</a>
+      <a href="/ai-commitment-detection">AI commitment detection</a>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <span>&copy; 2026 Commitment Crawler AI. All rights reserved.</span>
+    <span>Built for teams that keep their word.</span>
+  </div>
+</footer>
+
+</body>
+</html>

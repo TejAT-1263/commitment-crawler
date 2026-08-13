@@ -96,6 +96,13 @@ async def lifespan(app: FastAPI):
 
     start_scheduler()
 
+    if settings.indexnow_auto_submit and settings.indexnow_key:
+        from routers.pages import public_urls
+        from services.indexnow import submit_urls
+        import asyncio
+
+        asyncio.create_task(submit_urls(public_urls()))
+
     yield
 
     stop_scheduler()

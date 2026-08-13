@@ -156,7 +156,14 @@ TASK_OWNER:
                (e.g. "Hey @Daemian, when can you share the report?", "Can you handle this @Priya?")
   Default to "sender". Only set "assignee" when the message is clearly a request/question aimed at a specific @mentioned person.
 
-IS_MEETING: true only for synchronous events (call, sync, standup, demo, "baat karte hain").
+IS_MEETING: true for synchronous events (call, sync, standup, demo, "baat karte hain") AND for
+commitments to schedule or organise one. If the outcome of fulfilling the commitment is that a
+meeting happens, set is_meeting=true:
+  DIRECT   — "let's jump on a call tomorrow at 3pm", "quick sync today at 11"
+  SCHEDULING — "I'll set up a call", "I'll send the invite", "I'll book 30 mins",
+               "I'll organize an all-hands", "I'll get everyone in a room"
+NOT MEETING — "I'll prepare the slides for the call", "I'll handle the client issue"
+              (work done before or instead of a meeting, not the meeting itself)
 If prior context shows a meeting and the current message is a rescheduling/correction, set is_meeting=true.
 
 TASK_SUMMARY: When context is available and the current message is a rescheduling or correction
@@ -292,6 +299,8 @@ STRICT_SCHEMA_MODELS = {
     "openai/gpt-oss-120b",
     "openai/gpt-oss-20b",
     "openai/gpt-oss-safeguard-20b",
+    "openai/gpt-4o",
+    "openai/gpt-4o-mini",
 }
 
 # Mirrors schemas.commitment.CommitmentExtraction. Strict mode requires every
@@ -380,7 +389,7 @@ REQUEST_TIMEOUT_S = float(_os.environ.get("LLM_REQUEST_TIMEOUT", "8.0"))
 #
 # MAX_TOKENS_OVERRIDE env var forces one value for every model.
 MAX_TOKENS_DEFAULT = 400
-MAX_TOKENS_GPT_OSS = 800
+MAX_TOKENS_GPT_OSS = 2000  # raised from 800: OpenRouter reasoning uses more tokens than Modal
 MAX_TOKENS = int(_os.environ.get("MAX_TOKENS_OVERRIDE", str(MAX_TOKENS_DEFAULT)))
 
 
@@ -424,6 +433,23 @@ LAST_CALL_LATENCIES_MS: collections.deque = collections.deque(maxlen=1000)
 # cases get answered by the 70b and others by the 8b, and the resulting score
 # describes no model that exists. Set by evals/test_extraction.py.
 DISABLE_FALLBACK = False
+# Set to True by the eval harness to test the cascade pipeline end-to-end.
+# When False (default), cascade is suppressed in eval mode (DISABLE_FALLBACK=True).
+DISABLE_CASCADE = False  # production default: cascade ON. eval harness sets True unless --cascade passed
+
+# ── Cascade: escalate uncertain positives to a stronger model ─────────────────
+# When the primary model returns is_commitment=True but confidence is below this
+# threshold, the result goes to CASCADE_MODEL for a second opinion. The stronger
+# model wins. If the cascade call fails, the primary result is used unchanged.
+#
+# Why only positives? Negatives (confidence ~0.03) are already very confident.
+# The gray zone is entirely in the is_commitment=True band (0.75–0.90).
+#
+# Set CASCADE_CONFIDENCE_THRESHOLD=1.0 in .env to disable cascade entirely.
+CASCADE_CONFIDENCE_THRESHOLD = float(
+    _os.environ.get("CASCADE_CONFIDENCE_THRESHOLD", "0.90")
+)
+CASCADE_MODEL = _os.environ.get("CASCADE_MODEL", "openai/gpt-4o")
 
 # On HTTP 429 the correct move is to WAIT and retry the same model — not to
 # fall through to the next one. Rate limits are per-org-per-model but all
@@ -458,6 +484,16 @@ def _retry_after_seconds(exc: Exception) -> float | None:
 
 def _is_rate_limit(exc: Exception) -> bool:
     return getattr(exc, "status_code", None) == 429 or "rate_limit" in str(exc).lower()
+
+
+TRANSIENT_MAX_RETRIES = 2   # retry timeout / connection errors this many times
+TRANSIENT_WAIT_S = 2.0      # flat wait between transient retries
+
+
+def _is_transient(exc: Exception) -> bool:
+    """True for network errors worth retrying (timeout, connection reset, etc.)."""
+    cls = type(exc).__name__
+    return cls in ("APITimeoutError", "APIConnectionError") or "timeout" in str(exc).lower()
 
 
 # ── Prompt-injection: delimiter sanitization ───────────────────────────────────
@@ -652,12 +688,24 @@ async def _attempt_model(
     print(f"[extractor] calling model={model_name}")
     _t0 = time.perf_counter()
 
+    _transient_attempts = 0
     for _attempt in range(RATE_LIMIT_MAX_RETRIES + 1):
         try:
             _t0 = time.perf_counter()
             response = await _call()
             break
         except Exception as call_exc:
+            # ── Transient network error (timeout, connection reset) ─────────────
+            if _is_transient(call_exc) and _transient_attempts < TRANSIENT_MAX_RETRIES:
+                _transient_attempts += 1
+                print(f"[extractor] {model_name} transient error ({type(call_exc).__name__}) "
+                      f"— retrying in {TRANSIENT_WAIT_S:.0f}s "
+                      f"(attempt {_transient_attempts}/{TRANSIENT_MAX_RETRIES})")
+                logfire.warn("Transient error, retrying", model=model_name,
+                             error=type(call_exc).__name__, attempt=_transient_attempts)
+                await asyncio.sleep(TRANSIENT_WAIT_S)
+                continue
+            # ── Rate limit (429) ────────────────────────────────────────────────
             if not _is_rate_limit(call_exc) or _attempt == RATE_LIMIT_MAX_RETRIES:
                 raise
             hinted = _retry_after_seconds(call_exc)
@@ -725,7 +773,52 @@ async def _attempt_model(
             f"_max_tokens_for() or lower reasoning_effort."
         )
 
-    data = _parse_json(raw_text)
+    # Occasionally a reasoning model returns finish=stop but emits truncated JSON
+    # (observed: gpt-oss-120b on OpenRouter, t-lang-03 French case). This is an
+    # API-side glitch — not a token-budget issue (finish != "length") and not a
+    # bad prompt. Retry the call up to 2 times before giving up.
+    _PARSE_MAX_RETRIES = 2
+    _parse_retries = 0
+    while True:
+        try:
+            data = _parse_json(raw_text)
+            break
+        except ValueError as _ve:
+            if _parse_retries >= _PARSE_MAX_RETRIES:
+                raise
+            _parse_retries += 1
+            print(
+                f"[extractor] {model_name} JSON malformed despite finish={_finish!r} "
+                f"— retrying API call (parse attempt {_parse_retries}/{_PARSE_MAX_RETRIES})"
+            )
+            logfire.warn(
+                "JSON parse failed, retrying API call",
+                model=model_name,
+                finish=_finish,
+                parse_attempt=_parse_retries,
+                error=str(_ve)[:120],
+            )
+            await asyncio.sleep(1.0)
+            response = await _call()
+            _choice = response.choices[0]
+            _finish = getattr(_choice, "finish_reason", None)
+            raw_text = _choice.message.content or ""
+            _completion_tokens = getattr(getattr(response, "usage", None), "completion_tokens", None)
+            print(
+                f"[extractor] raw ({len(raw_text)} chars) "
+                f"finish={_finish} completion_tokens={_completion_tokens}: {raw_text[:200]!r}"
+            )
+            if _finish == "length":
+                logfire.error(
+                    "Response truncated at max_tokens (parse retry)",
+                    model=model_name,
+                    max_tokens=_create_kwargs.get("max_tokens"),
+                    completion_tokens=_completion_tokens,
+                )
+                raise TruncatedResponseError(
+                    f"{model_name} hit max_tokens on parse retry "
+                    f"(completion_tokens={_completion_tokens})"
+                )
 
     if not conversation_context:
         data["raw_context_snippet"] = text_for_llm
@@ -1003,11 +1096,60 @@ async def extract_commitment(
     groq_client = _get_client()
     for model_name in model_order:
         try:
-            return await _attempt_model(
+            result = await _attempt_model(
                 groq_client, model_name, base_kwargs,
                 service_tier=settings.groq_service_tier,
                 **_attempt_kw,
             )
+            # ── Cascade: escalate uncertain positives to a stronger model ──────
+            # Fires when the primary call succeeds but lands in the gray zone:
+            # is_commitment=True with confidence below CASCADE_CONFIDENCE_THRESHOLD.
+            # DISABLE_FALLBACK is True in eval mode — cascade is kept off there so
+            # the eval measures the primary model alone, not a blended result.
+            if (not DISABLE_CASCADE
+                    and result.is_commitment
+                    and result.confidence_score < CASCADE_CONFIDENCE_THRESHOLD
+                    and settings.openrouter_api_key):
+                print(
+                    f"[extractor] cascade: {model_name} confidence={result.confidence_score:.2f}"
+                    f" < {CASCADE_CONFIDENCE_THRESHOLD} — escalating to {CASCADE_MODEL}"
+                )
+                logfire.info(
+                    "Cascade escalation",
+                    primary_model=model_name,
+                    cascade_model=CASCADE_MODEL,
+                    primary_confidence=result.confidence_score,
+                )
+                try:
+                    cascade_result = await _attempt_model(
+                        _get_openrouter_client(), CASCADE_MODEL, base_kwargs,
+                        service_tier="",
+                        **_attempt_kw,
+                    )
+                    print(
+                        f"[extractor] cascade result: is_commitment={cascade_result.is_commitment}"
+                        f" confidence={cascade_result.confidence_score:.2f}"
+                    )
+                    logfire.info(
+                        "Cascade complete",
+                        cascade_model=CASCADE_MODEL,
+                        cascade_commitment=cascade_result.is_commitment,
+                        cascade_confidence=cascade_result.confidence_score,
+                        primary_commitment=result.is_commitment,
+                        primary_confidence=result.confidence_score,
+                    )
+                    return cascade_result
+                except Exception as cascade_exc:
+                    print(
+                        f"[extractor] cascade {CASCADE_MODEL} FAILED: "
+                        f"{type(cascade_exc).__name__}: {cascade_exc} — using primary result"
+                    )
+                    logfire.warn(
+                        "Cascade failed, using primary result",
+                        cascade_model=CASCADE_MODEL,
+                        error=str(cascade_exc)[:200],
+                    )
+            return result
         except Exception as exc:
             print(f"[extractor] {model_name} FAILED: {type(exc).__name__}: {exc}")
             logfire.warn("Model failed, trying next", model=model_name, error=str(exc)[:200])
