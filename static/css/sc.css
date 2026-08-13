@@ -989,6 +989,74 @@ body:not(.sc-index) .cta-note{
   font-size:.9rem!important;
   color:var(--text-3)!important;
 }
+body:not(.sc-index) .decision-grid{
+  display:grid!important;
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  gap:18px!important;
+  margin:28px 0!important;
+}
+body:not(.sc-index) .decision-card{
+  border:1px solid var(--border)!important;
+  border-radius:16px!important;
+  background:#fff!important;
+  padding:24px!important;
+}
+body:not(.sc-index) .decision-card-accent{
+  border-color:rgba(99,102,241,.24)!important;
+  background:linear-gradient(180deg,rgba(99,102,241,.05),rgba(255,255,255,.98))!important;
+}
+body:not(.sc-index) .decision-kicker{
+  display:inline-flex!important;
+  align-items:center!important;
+  padding:5px 10px!important;
+  border-radius:999px!important;
+  margin-bottom:14px!important;
+  font-size:.72rem!important;
+  font-weight:700!important;
+  letter-spacing:.08em!important;
+  text-transform:uppercase!important;
+  color:var(--primary)!important;
+  background:var(--primary-50)!important;
+  border:1px solid var(--primary-100)!important;
+}
+body:not(.sc-index) .decision-card h3{
+  margin:0 0 10px!important;
+  color:var(--text)!important;
+}
+body:not(.sc-index) .decision-card p{
+  margin:0 0 14px!important;
+  color:var(--text-2)!important;
+}
+body:not(.sc-index) .decision-list{
+  margin:0!important;
+  padding-left:18px!important;
+  color:var(--text-2)!important;
+}
+body:not(.sc-index) .decision-list li{
+  margin-bottom:8px!important;
+}
+body:not(.sc-index) .signal-strip{
+  display:grid!important;
+  grid-template-columns:repeat(3,minmax(0,1fr))!important;
+  gap:12px!important;
+  margin-top:24px!important;
+}
+body:not(.sc-index) .signal-card{
+  border:1px solid var(--border)!important;
+  border-radius:14px!important;
+  padding:18px!important;
+  background:#fff!important;
+}
+body:not(.sc-index) .signal-card strong{
+  display:block!important;
+  margin-bottom:8px!important;
+  color:var(--text)!important;
+}
+body:not(.sc-index) .signal-card span{
+  color:var(--text-2)!important;
+  font-size:.92rem!important;
+  line-height:1.55!important;
+}
 
 /* Code */
 body:not(.sc-index) code,
@@ -1008,4 +1076,8 @@ body:not(.sc-index) .footer-logo img{height:50px!important}
   body:not(.sc-index) nav{padding:12px 20px!important}
   body:not(.sc-index) footer{padding:48px 20px 28px!important}
   body:not(.sc-index) h2{margin:44px 0 14px!important}
+  body:not(.sc-index) .signal-strip{grid-template-columns:1fr!important}
+}
+@media(max-width:700px){
+  body:not(.sc-index) .decision-grid{grid-template-columns:1fr!important}
 }
