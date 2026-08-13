@@ -62,7 +62,7 @@ footer a:hover{color:var(--text);border-bottom:1px solid var(--border)}
   <p class="updated">Last updated: June 12, 2026</p>
 
   <div class="highlight">
-    <p>TL;DR: We read Slack messages only in channels Commitment Crawler is invited to. We store commitments and user IDs — never message content. We never sell your data. You can request deletion any time.</p>
+    <p>TL;DR: We read Slack messages only in channels Commitment Crawler is invited to. We store extracted commitment data and user IDs, not full conversation history. We never sell your data. You can request deletion any time.</p>
   </div>
 
   <div class="highlight">
@@ -77,7 +77,7 @@ footer a:hover{color:var(--text);border-bottom:1px solid var(--border)}
   <ul>
     <li><strong>Slack workspace metadata</strong> — team ID, team name, Slack access token</li>
     <li><strong>User identifiers</strong> — Slack user IDs and display names of people who make commitments</li>
-    <li><strong>Extracted commitment data</strong> — the task summary, deadline, recipient, and urgency level that our AI extracts from messages. We do <em>not</em> store raw message content beyond what is needed to extract a commitment.</li>
+    <li><strong>Extracted commitment data</strong> — the task summary, deadline, recipient, urgency level, and a short excerpt needed to support the follow-through workflow. We do <em>not</em> store full conversation history.</li>
     <li><strong>Google Calendar access tokens</strong> — if you connect Google Calendar, we store an encrypted OAuth token (via AES-based Fernet encryption) so we can create focus-block events on your behalf. We do not store the contents of your calendar.</li>
     <li><strong>Commitment outcomes</strong> — whether commitments were confirmed, completed, or dismissed</li>
   </ul>
@@ -107,7 +107,7 @@ footer a:hover{color:var(--text);border-bottom:1px solid var(--border)}
     <li><strong>Supabase</strong> — our database host. Data is stored in a managed PostgreSQL instance. Supabase's privacy policy applies.</li>
     <li><strong>Railway</strong> — our hosting infrastructure. Application runs on Railway's servers.</li>
     <li><strong>Google OAuth</strong> — used directly (not via a third party) to connect Google Calendar. Access and refresh tokens are encrypted before being stored and are only used to create your focus-block events.</li>
-    <li><strong>Groq</strong> — used to run the AI extraction model (groq.com). Message text is sent to Groq's API to extract commitment data. Groq does not retain data for model training under our API agreement.</li>
+    <li><strong>AI inference providers</strong> — we use OpenAI-compatible inference providers to extract commitment data from invited-channel messages. Provider configuration may change over time for reliability or cost. Message text is used only to extract commitment data for the service workflow, not to train our own models.</li>
     <li><strong>Paddle</strong> — handles all payment processing. We will never see your card details.</li>
   </ul>
 

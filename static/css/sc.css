@@ -575,6 +575,16 @@ code{
 .sc-card-icon{width:26px;height:26px;color:var(--primary);margin-bottom:20px}
 .sc-card h4{font-family:var(--sans);font-size:1rem;font-weight:600;letter-spacing:-.01em;margin-bottom:9px;color:var(--text)}
 .sc-card p{font-size:.9rem;color:var(--text-2);line-height:1.6}
+.sc-feature-kicker{
+  display:block;
+  font-family:var(--mono);
+  font-size:.66rem;
+  letter-spacing:.12em;
+  text-transform:uppercase;
+  color:var(--primary);
+  margin-bottom:14px;
+}
+.sc-card .sc-ticks{margin-top:18px}
 
 /* =========================================================================
    12. STEPPER 01–04
@@ -889,6 +899,18 @@ body:not(.sc-index) nav a:not(.nav-logo){
 }
 body:not(.sc-index) nav a:not(.nav-logo):hover{color:var(--text)!important;border-bottom:none!important}
 body:not(.sc-index) .nav-logo img{height:46px!important}
+body:not(.sc-index) .nav-cta{
+  background:var(--primary)!important;
+  color:#fff!important;
+  border:1px solid var(--primary)!important;
+  border-radius:8px!important;
+  box-shadow:none!important;
+}
+body:not(.sc-index) .nav-cta:hover{
+  background:#4338ca!important;
+  border-color:#4338ca!important;
+  color:#fff!important;
+}
 
 /* Hero */
 body:not(.sc-index) .hero::before{display:none!important}
@@ -945,6 +967,27 @@ body:not(.sc-index) .cta-section{
   border-top:1px solid var(--border)!important;
   border-bottom:none!important;
   padding:80px 24px!important;
+}
+body:not(.sc-index) .cta-inline{
+  margin:32px 0!important;
+  padding:24px!important;
+  border:1px solid var(--border)!important;
+  border-radius:14px!important;
+  background:linear-gradient(180deg,rgba(99,102,241,.05),rgba(255,255,255,.96))!important;
+}
+body:not(.sc-index) .cta-inline p{
+  margin:0 0 18px!important;
+  color:var(--text-2)!important;
+}
+body:not(.sc-index) .cta-actions{
+  display:flex!important;
+  flex-wrap:wrap!important;
+  gap:12px!important;
+}
+body:not(.sc-index) .cta-note{
+  margin-top:14px!important;
+  font-size:.9rem!important;
+  color:var(--text-3)!important;
 }
 
 /* Code */

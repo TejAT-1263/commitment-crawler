@@ -731,6 +731,23 @@ async def log_analytics_event(
         pass
 
 
+def _analytics_looks_like_bot(ua: str) -> bool:
+    ua_lower = (ua or "").lower()
+    markers = (
+        "bot",
+        "spider",
+        "crawler",
+        "headlesschrome",
+        "lighthouse",
+        "pagespeed",
+        "pingdom",
+        "applebot",
+        "bingbot",
+        "googlebot",
+    )
+    return any(marker in ua_lower for marker in markers)
+
+
 async def get_analytics_summary(days: int = 14) -> dict:
     """
     Aggregate engagement metrics for the admin dashboard.
@@ -740,12 +757,12 @@ async def get_analytics_summary(days: int = 14) -> dict:
     since = (datetime.now(timezone.utc) - timedelta(days=days)).isoformat()
     try:
         res = client.table("analytics_events").select(
-            "session_id, event_type, event_value, created_at"
+            "session_id, event_type, event_value, created_at, ua"
         ).gte("created_at", since).execute()
         rows = res.data or []
 
-        scroll_depths: list[int] = []
-        session_durations: list[int] = []
+        session_max_scroll: dict[str, int] = {}
+        session_durations: dict[str, int] = {}
         cta_clicks: dict[str, int] = {}
         sessions_with_cta: set[str] = set()
         all_sessions: set[str] = set()
@@ -754,11 +771,15 @@ async def get_analytics_summary(days: int = 14) -> dict:
             sid = r.get("session_id", "")
             etype = r.get("event_type", "")
             evalue = r.get("event_value", "") or ""
+            ua = r.get("ua", "") or ""
+            if not sid or _analytics_looks_like_bot(ua):
+                continue
             all_sessions.add(sid)
 
             if etype == "scroll_depth":
                 try:
-                    scroll_depths.append(int(evalue))
+                    depth = int(evalue)
+                    session_max_scroll[sid] = max(depth, session_max_scroll.get(sid, 0))
                 except ValueError:
                     pass
             elif etype == "cta_click":
@@ -766,13 +787,20 @@ async def get_analytics_summary(days: int = 14) -> dict:
                 sessions_with_cta.add(sid)
             elif etype == "session_end":
                 try:
-                    session_durations.append(int(evalue))
+                    duration = int(evalue)
+                    session_durations[sid] = max(duration, session_durations.get(sid, 0))
                 except ValueError:
                     pass
 
         total_sessions = len(all_sessions)
-        avg_scroll = int(sum(scroll_depths) / len(scroll_depths)) if scroll_depths else 0
-        avg_duration = int(sum(session_durations) / len(session_durations)) if session_durations else 0
+        avg_scroll = (
+            int(sum(session_max_scroll.values()) / len(session_max_scroll))
+            if session_max_scroll else 0
+        )
+        avg_duration = (
+            int(sum(session_durations.values()) / len(session_durations))
+            if session_durations else 0
+        )
         cta_rate = f"{(len(sessions_with_cta) / total_sessions * 100):.1f}%" if total_sessions else "—"
         top_ctas = sorted(cta_clicks.items(), key=lambda x: x[1], reverse=True)[:5]
 
@@ -1097,7 +1125,7 @@ def get_effective_plan(org: dict) -> str:
       2. plan_expires_at is set and the date has passed
 
     This is the single source of truth used by the Slack pipeline,
-    scheduler, and integrity score service. When Razorpay webhooks land,
+    scheduler, and integrity score service. When Paddle webhooks land,
     they set plan_status and plan_expires_at — no other
     code needs to change.
     """
@@ -1105,12 +1133,12 @@ def get_effective_plan(org: dict) -> str:
     if plan == "sandbox":
         return "sandbox"
 
-    # Status-based downgrade (set by Razorpay webhook or manual admin action)
+    # Status-based downgrade (set by Paddle webhook or manual admin action)
     status = org.get("plan_status") or "active"
     if status in ("canceled", "past_due"):
         return "sandbox"
 
-    # Time-based downgrade — Razorpay billing period lapsed without renewal
+    # Time-based downgrade — paid billing period lapsed without renewal
     expires_raw = org.get("plan_expires_at")
     if expires_raw:
         try:
@@ -1304,8 +1332,49 @@ async def get_commitment_counts_by_org() -> dict[str, int]:
         return {}
 
 
+async def get_commitment_funnel_by_org() -> dict[str, dict]:
+    """
+    Return per-org usage signals derived from commitments for activation tracking.
+    """
+    client = _get_client()
+    try:
+        res = client.table("commitments").select(
+            "org_id,created_at,last_followup_at,reminder_sent_at"
+        ).execute()
+        metrics: dict[str, dict] = {}
+        for row in (res.data or []):
+            oid = str(row.get("org_id") or "")
+            if not oid:
+                continue
+            created_at = str(row.get("created_at") or "")
+            item = metrics.setdefault(
+                oid,
+                {
+                    "commit_count": 0,
+                    "first_commitment_at": "",
+                    "latest_commitment_at": "",
+                    "had_followup": False,
+                },
+            )
+            item["commit_count"] += 1
+            if created_at and (
+                not item["first_commitment_at"] or created_at < item["first_commitment_at"]
+            ):
+                item["first_commitment_at"] = created_at
+            if created_at and (
+                not item["latest_commitment_at"] or created_at > item["latest_commitment_at"]
+            ):
+                item["latest_commitment_at"] = created_at
+            if row.get("last_followup_at") or row.get("reminder_sent_at"):
+                item["had_followup"] = True
+        return metrics
+    except Exception as exc:
+        print(f"[db] get_commitment_funnel_by_org FAILED: {exc}")
+        return {}
+
+
 async def get_org_by_subscription_id(sub_id: str) -> Optional[dict]:
-    """Find an org by its Razorpay subscription ID (fallback when webhook notes are missing)."""
+    """Find an org by its legacy subscription-id column if present."""
     client = _get_client()
     try:
         res = (

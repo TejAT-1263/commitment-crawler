@@ -26,7 +26,7 @@ ALTER TABLE organizations
   ADD COLUMN IF NOT EXISTS plan_expires_at  TIMESTAMPTZ,
   -- throttle: track when the admin was last DM'd about a plan limit / expiry
   ADD COLUMN IF NOT EXISTS plan_notified_at TIMESTAMPTZ,
-  -- Razorpay subscription ID — used to match inbound webhooks to orgs
+  -- Legacy subscription ID column kept for backward compatibility with older billing flows
   ADD COLUMN IF NOT EXISTS razorpay_subscription_id TEXT;
 
 -- Index so /api/me can quickly look up org by auth user

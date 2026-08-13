@@ -188,7 +188,7 @@ footer{background:#0f172a;padding:64px 40px 40px;color:#94a3b8}
   <h2 id="features">Features in detail</h2>
 
   <h3>Commitment detection</h3>
-  <p>Commitment Crawler uses an AI model (hosted on Groq) to analyze messages in real time. It detects ownership language — "I'll handle it", "Sending the doc by Friday", "Main kal tak kar deta hoon" — in English, Hindi, Hinglish, Spanish, French, German, Portuguese, Japanese, and other languages. Detection runs at a 75% confidence threshold; anything below is silently ignored to minimize false positives.</p>
+  <p>Commitment Crawler uses a structured AI extraction layer to analyze messages in real time. It detects ownership language — "I'll handle it", "Sending the doc by Friday", "Main kal tak kar deta hoon" — in English, Hindi, Hinglish, Spanish, French, German, Portuguese, Japanese, and other languages. Detection runs at a 75% confidence threshold; anything below is silently ignored to minimize noise.</p>
 
   <h3>Ephemeral confirmation nudge</h3>
   <p>When a commitment is detected, the author receives a private Slack popup (ephemeral message) with the extracted task summary, deadline, and urgency level. They can:</p>
@@ -345,7 +345,7 @@ footer{background:#0f172a;padding:64px 40px 40px;color:#94a3b8}
   </ul>
 
   <h3>How is message data processed?</h3>
-  <p>When a message is sent in a channel Commitment Crawler has been invited to, the text is sent to Groq's API (groq.com) for AI analysis. Groq does not retain API data for model training. If a commitment is detected, the extracted summary and a short context excerpt are stored. The full message is not retained.</p>
+  <p>When a message is sent in a channel Commitment Crawler has been invited to, the text is sent to our configured AI provider for structured analysis. We use OpenAI-compatible providers such as OpenRouter, with backup providers available for reliability. If a commitment is detected, the extracted summary and a short context excerpt are stored. The full message is not retained.</p>
 
   <h3>Can I delete my data?</h3>
   <p>Yes, instantly. Type <code>/cc delete</code> in Slack, confirm with <code>/cc delete confirm</code>, and all your commitment records, calendar tokens, and user profile are permanently erased. No support ticket required. Workspace admins can also email us to request a full workspace-level data purge.</p>
@@ -354,7 +354,7 @@ footer{background:#0f172a;padding:64px 40px 40px;color:#94a3b8}
   <ul>
     <li><strong>Application:</strong> <a href="https://railway.app" target="_blank">Railway</a> (managed hosting, automatic TLS)</li>
     <li><strong>Database:</strong> <a href="https://supabase.com" target="_blank">Supabase</a> (managed PostgreSQL, encrypted at rest, daily backups)</li>
-    <li><strong>AI processing:</strong> <a href="https://groq.com" target="_blank">Groq</a> (no data retention for training)</li>
+    <li><strong>AI processing:</strong> OpenAI-compatible providers used only to extract commitment data from invited-channel messages</li>
   </ul>
 
   <p>For the full details, see our <a href="/privacy">Privacy Policy</a> and <a href="/security">Security</a> pages.</p>

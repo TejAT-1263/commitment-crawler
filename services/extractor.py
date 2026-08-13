@@ -555,9 +555,10 @@ def should_skip(text: str) -> bool:
 
 
 # ── Shared client ──────────────────────────────────────────────────────────────
-# Module-level singleton. Building an AsyncOpenAI per call creates a fresh httpx
-# connection pool, forcing a full TLS handshake to api.groq.com on every message.
-# Reusing one client keeps the connection warm across extractions.
+# Module-level singleton for the configured primary provider. Building an
+# AsyncOpenAI per call creates a fresh httpx connection pool, forcing a full
+# TLS handshake on every message. Reusing one client keeps the connection warm
+# across extractions.
 _client: "AsyncOpenAI | None" = None
 
 
@@ -1089,15 +1090,15 @@ async def extract_commitment(
         now=now,
     )
 
-    # ── Primary chain: Groq ────────────────────────────────────────────────────
-    # groq_model runs first; FALLBACK_MODELS follow. All share one HTTP client.
-    # Only send service_tier when explicitly configured — "auto"/"flex" require
-    # a paid plan and return HTTP 400 on every free-tier request.
-    groq_client = _get_client()
+    # ── Primary chain ──────────────────────────────────────────────────────────
+    # settings.groq_model is the historical name for the primary model setting;
+    # it now simply means "the first model to try on the configured base URL".
+    # FALLBACK_MODELS follow on the same provider client.
+    primary_client = _get_client()
     for model_name in model_order:
         try:
             result = await _attempt_model(
-                groq_client, model_name, base_kwargs,
+                primary_client, model_name, base_kwargs,
                 service_tier=settings.groq_service_tier,
                 **_attempt_kw,
             )
@@ -1155,18 +1156,21 @@ async def extract_commitment(
             logfire.warn("Model failed, trying next", model=model_name, error=str(exc)[:200])
             continue
 
-    # ── Secondary chain: OpenRouter ────────────────────────────────────────────
-    # Tried only when all Groq models fail (quota exhausted / API down).
-    # OpenRouter has no per-day token cap (pay-per-token), so this fires exactly
-    # when Groq hits its 100k TPD wall — the common failure mode on free Groq.
-    # DISABLE_FALLBACK (set by the eval harness) pins the run to exactly one
-    # model/provider so measurements are not contaminated by a blend.
-    if not DISABLE_FALLBACK and settings.openrouter_api_key:
+    # ── Secondary chain: OpenRouter backup ─────────────────────────────────────
+    # Only used when the primary provider is NOT already OpenRouter. If the
+    # primary base URL is OpenRouter, model_order already ran through the router
+    # and its configured fallbacks, so re-running an OpenRouter "backup" chain
+    # would just duplicate the same provider under a different client object.
+    if (
+        not DISABLE_FALLBACK
+        and settings.openrouter_api_key
+        and not settings.primary_uses_openrouter
+    ):
         openrouter_models = [
             m for m in [settings.openrouter_model, settings.openrouter_fallback_model] if m
         ]
-        print(f"[extractor] Groq chain exhausted — falling back to OpenRouter {openrouter_models}")
-        logfire.warn("Groq chain exhausted, trying OpenRouter", models=openrouter_models)
+        print(f"[extractor] primary chain exhausted — falling back to OpenRouter {openrouter_models}")
+        logfire.warn("Primary chain exhausted, trying OpenRouter", models=openrouter_models)
         openrouter_client = _get_openrouter_client()
         for model_name in openrouter_models:
             try:
@@ -1181,14 +1185,14 @@ async def extract_commitment(
                 continue
 
     # ── Tertiary chain: Together AI ────────────────────────────────────────────
-    # Tried only when both Groq and OpenRouter are exhausted.
+    # Tried only when the primary chain and any OpenRouter backup chain fail.
     # Together AI has no daily TPD cap and offers $1 free credit on signup.
     if not DISABLE_FALLBACK and settings.together_api_key:
         together_models = [
             m for m in [settings.together_model, settings.together_fallback_model] if m
         ]
-        print(f"[extractor] Groq/OpenRouter chains exhausted — falling back to Together AI {together_models}")
-        logfire.warn("Groq/OpenRouter chains exhausted, trying Together AI", models=together_models)
+        print(f"[extractor] primary/backup chains exhausted — falling back to Together AI {together_models}")
+        logfire.warn("Primary/backup chains exhausted, trying Together AI", models=together_models)
         together_client = _get_together_client()
         for model_name in together_models:
             try:

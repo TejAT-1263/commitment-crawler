@@ -1,5 +1,5 @@
 -- Migration 008: Google Calendar tokens table
--- Stores OAuth tokens per user — replaces Composio entity credentials.
+-- Stores OAuth tokens per user for the direct Google Calendar integration.
 -- Run once in Supabase SQL editor.
 
 CREATE TABLE IF NOT EXISTS google_tokens (

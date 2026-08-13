@@ -12,7 +12,7 @@ create table if not exists users (
     id              uuid primary key default uuid_generate_v4(),
     slack_user_id   text unique not null,
     display_name    text,
-    composio_entity text,              -- Composio entity ID for calendar auth
+    composio_entity text,              -- legacy calendar-auth field from an earlier integration
     created_at      timestamptz default now()
 );
 

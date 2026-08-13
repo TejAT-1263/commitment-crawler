@@ -18,16 +18,16 @@ No forms. No task manager. Just your normal Slack conversations.
 
 ## Plans at a glance
 
-|                          | **Sandbox** | **Professional** | **Workspace** | **Self-Hosted** |
-|--------------------------|:-----------:|:----------------:|:-------------:|:---------------:|
-| **Price**                | Free        | $4.99/user/mo    | $29/mo flat   | $19/mo          |
-| **Users**                | 1           | 1                | Unlimited     | Unlimited       |
-| **Commitments tracked**  | 10/mo       | Unlimited        | Unlimited     | Unlimited       |
-| **Calendar blocking**    | —           | ✓                | ✓             | ✓               |
-| **Accountability DMs**   | —           | ✓                | ✓             | ✓               |
-| **Weekly integrity score**| —          | ✓                | ✓             | ✓               |
-| **Admin dashboard**      | —           | —                | ✓             | ✓               |
-| **Hosting**              | Cloud       | Cloud            | Cloud         | You host it     |
+|                          | **Sandbox** | **Professional** | **Workspace** | **Growth** |
+|--------------------------|:-----------:|:----------------:|:-------------:|:----------:|
+| **Price**                | Free        | $9/mo flat       | $7/user/mo    | $5/user/mo |
+| **Users**                | 1           | 1                | 2-20          | 20-100     |
+| **Commitments tracked**  | 10/mo       | Unlimited        | Unlimited     | Unlimited  |
+| **Calendar blocking**    | —           | ✓                | ✓             | ✓          |
+| **Accountability DMs**   | —           | ✓                | ✓             | ✓          |
+| **Weekly integrity score**| —          | ✓                | ✓             | ✓          |
+| **Admin dashboard**      | —           | —                | ✓             | ✓          |
+| **Hosting**              | Cloud       | Cloud            | Cloud         | Cloud      |
 
 ---
 
@@ -46,7 +46,7 @@ follow-up nudges are not included.
 
 ---
 
-### Professional — $4.99 / user / month
+### Professional — $9 / month
 
 Everything in Sandbox, plus the features that actually close the loop:
 
@@ -68,10 +68,11 @@ accountability for themselves.
 
 ---
 
-### Workspace — $29 / month
+### Workspace — $7 / user / month
 
-Everything in Professional for your **entire team** at a flat rate. No per-seat
-math — install for everyone and let the bot do the rest.
+Everything in Professional for teams of **2 to 20 users**. This is the core
+multi-user tier: everyone gets the same accountability loop, and admins get the
+workspace-wide reporting surface.
 
 **Plus:**
 
@@ -83,24 +84,23 @@ channel, or date range.
 team-wide commitment completion for the week. See how accountable your team is
 trending over time.
 
-**Best for:** startups and teams of 5+ where accountability is a shared priority.
-The flat rate pays for itself when you have 6+ users.
+**Best for:** startups, agencies, and client-facing teams that want multi-user
+coverage without enterprise process overhead.
 
 ---
 
-### Self-Hosted — $19 / month
+### Growth — $5 / user / month
 
-Identical features to Workspace, but you run the code on your own infrastructure.
-Your Slack messages and commitment data never leave your servers.
+Everything in Workspace for **20 to 100 users**, with lower per-seat pricing and
+priority support for larger teams.
 
 Includes:
-- Same features as Workspace (unlimited users, calendar blocking, follow-ups,
-  integrity scores, admin dashboard)
-- Full source code access
-- Railway-ready deployment config (one-command deploy)
+- Everything in Workspace
+- Volume pricing for larger teams
+- Priority email support
 
-**Best for:** companies with data residency requirements or teams that prefer to
-own their stack.
+**Best for:** larger agencies, multi-pod client teams, and growing companies that
+want to roll the product out more broadly.
 
 ---
 

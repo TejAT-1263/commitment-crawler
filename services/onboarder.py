@@ -101,7 +101,7 @@ async def send_admin_welcome_dm(
                 "text": (
                     "*Privacy — what we do and don't do with your data:*\n"
                     "• I only see messages in channels I've been explicitly invited to\n"
-                    "• Messages are analyzed by Groq AI (groq.com) — Groq does not train on customer data\n"
+                    "• Messages are analyzed by our AI extraction layer using OpenAI-compatible providers for reliability\n"
                     "• I store the commitment *summary* only — not your team's full message content\n"
                     "• Every workspace's data is fully isolated — nothing is shared between organizations\n"
                     "• Any user can delete their data with `/cc delete`\n"

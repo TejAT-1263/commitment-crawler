@@ -54,15 +54,19 @@ footer{background:#0f172a;padding:64px 40px 40px;color:#94a3b8}.footer-grid{disp
 <link rel="stylesheet" href="/static/css/sc.css"/>
 </head>
 <body>
-<nav><a class="nav-logo" href="/"><img src="/static/logo.png" alt="Commitment Crawler"/></a><a class="nav-cta" href="/auth?mode=signup">Get started — Free</a></nav>
+<nav><a class="nav-logo" href="/"><img src="/static/logo.png" alt="Commitment Crawler"/></a><a class="nav-cta" href="/auth?mode=signup" data-cta-name="lists_compare_nav_signup">Get started — Free</a></nav>
 <div class="container">
-  <div class="hero">
+  <div class="hero" data-section-name="hero">
     <div class="crumb">Comparison</div>
     <h1>Slack Lists vs Commitment Crawler:<br/><span>manual lists vs automatic commitment tracking</span></h1>
     <p>Slack Lists are useful when someone is willing to create and maintain list items. Commitment Crawler is for the promises that happen in conversation and never get manually logged.</p>
+    <div class="cta-actions" style="justify-content:center;margin-top:28px">
+      <a class="cta-btn" href="/auth?mode=signup" data-cta-name="lists_compare_hero_signup">Add to Slack — Free</a>
+      <a class="btn btn-secondary" href="/" data-cta-name="lists_compare_hero_homepage">See the main site</a>
+    </div>
   </div>
 
-  <section style="padding-top:0">
+  <section style="padding-top:0" data-section-name="short_answer">
     <span class="section-label">Short answer</span>
     <h2>These tools solve different layers of the problem</h2>
     <p class="body-text">Slack Lists are a structured task surface inside Slack. They work well for planned workflows, recurring work, and shared checklists. Commitment Crawler is an accountability layer for conversational commitments: “I’ll send that,” “I’ll take care of it,” “I’ll get that done by Friday.”</p>
@@ -82,7 +86,7 @@ footer{background:#0f172a;padding:64px 40px 40px;color:#94a3b8}.footer-grid{disp
     </table>
   </section>
 
-  <section style="padding-top:0">
+  <section style="padding-top:0" data-section-name="where_lists_win">
     <span class="section-label">Where Lists win</span>
     <h2>Use Slack Lists when the work is already formal</h2>
     <p class="body-text">If your team already knows which tasks belong in a workflow and someone is responsible for maintaining the list, Slack Lists are a strong option. They are clear, visible, and native to Slack.</p>
@@ -90,15 +94,26 @@ footer{background:#0f172a;padding:64px 40px 40px;color:#94a3b8}.footer-grid{disp
     <h3>Where Commitment Crawler wins</h3>
     <p class="body-text">If the work starts as informal promises in threads, standups, DMs with the bot, or channel conversations, then the missing step is capture. That is where <a href="/about">Commitment Crawler</a> helps. It does not ask the team to stop and file a task every time they promise something. It watches for the promise and follows through from there.</p>
     <p class="body-text">Related reading: <a href="/slack-task-management">Slack task management</a>, <a href="/commitment-tracker">commitment tracker</a>, <a href="/vs-slack-reminders">vs Slack reminders</a>.</p>
+    <div class="cta-inline">
+      <p>If this comparison matches your use case, the homepage gives the clearest next step: product flow, plans, and setup.</p>
+      <div class="cta-actions">
+        <a class="cta-btn" href="/#features" data-cta-name="lists_compare_mid_features">See product features</a>
+        <a class="btn btn-secondary" href="/auth?mode=signup" data-cta-name="lists_compare_mid_signup">Start free</a>
+      </div>
+    </div>
   </section>
 
-  <div class="cta-box">
+  <div class="cta-box" data-section-name="final_cta">
     <h2>Use the right layer for the right problem</h2>
     <p>If your team already has lists but still drops conversational commitments, add an accountability layer that captures what the lists never see.</p>
-    <a class="cta-btn" href="/auth?mode=signup">Get started — Free</a>
+    <div class="cta-actions" style="justify-content:center">
+      <a class="cta-btn" href="/auth?mode=signup" data-cta-name="lists_compare_bottom_signup">Get started — Free</a>
+      <a class="btn btn-secondary" href="/" data-cta-name="lists_compare_bottom_homepage">Go to homepage</a>
+    </div>
   </div>
 </div>
 <div style="height:80px"></div>
 <footer><div class="footer-grid"><div><div class="footer-logo"><img src="/static/logo.png" alt="Commitment Crawler"/></div><p class="footer-brand-p">The AI accountability layer for teams that run on Slack. Never drop a ball again.</p></div><div class="footer-col"><h4>Product</h4><a href="/#how-it-works">How it works</a><a href="/#features">Features</a><a href="/#pricing">Pricing</a><a href="/#faq">FAQ</a></div><div class="footer-col"><h4>Company</h4><a href="/about">About</a><a href="/changelog">Changelog</a><a href="/security">Security</a><a href="/support">Support</a></div><div class="footer-col"><h4>Resources</h4><a href="/slack-lists-vs-commitment-crawler">Slack Lists comparison</a><a href="/slack-task-management">Slack task management</a><a href="/commitment-tracker">Commitment tracker</a><a href="/action-items-tracking">Action item tracking</a></div></div><div class="footer-bottom"><span>&copy; 2026 Commitment Crawler AI. All rights reserved.</span><span>Built for teams that keep their word.</span></div></footer>
+<script src="/static/js/landing-analytics.js"></script>
 </body>
 </html>

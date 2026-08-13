@@ -37,7 +37,11 @@ class Settings(BaseSettings):
     # ── LLM inference — provider-agnostic ─────────────────────────────────────
     # Set LLM_BASE_URL + LLM_API_KEY to swap providers without touching code.
     #
-    # Groq (default):
+    # OpenRouter (recommended default):
+    #   LLM_BASE_URL=https://openrouter.ai/api/v1
+    #   LLM_API_KEY=<openrouter key>  (or keep OPENROUTER_API_KEY — see below)
+    #
+    # Groq:
     #   LLM_BASE_URL=https://api.groq.com/openai/v1
     #   LLM_API_KEY=<groq key>        (or keep GROQ_API_KEY — see below)
     #
@@ -55,11 +59,11 @@ class Settings(BaseSettings):
     #   LLM_BASE_URL=https://api.together.xyz/v1
     #   LLM_API_KEY=<together key>
     #   GROQ_MODEL=meta-llama/Llama-3-70b-chat-hf
-    llm_base_url: str = "https://api.groq.com/openai/v1"
+    llm_base_url: str = "https://openrouter.ai/api/v1"
     llm_api_key: str = ""  # Falls back to groq_api_key when empty
     # Comma-separated fallback models tried in order when the primary fails.
-    # Groq default: openai/gpt-oss-120b,llama-3.1-8b-instant
-    llm_fallback_models: str = "openai/gpt-oss-120b,llama-3.1-8b-instant"
+    # OpenRouter default: gpt-oss 20B, then the provider's own auto-router.
+    llm_fallback_models: str = "openai/gpt-oss-20b,openrouter/auto"
 
     @property
     def fallback_model_list(self) -> list[str]:
@@ -69,7 +73,7 @@ class Settings(BaseSettings):
     groq_api_key: str = ""
     # Primary extraction model. PREPENDED to FALLBACK_MODELS in
     # services/extractor.py, so this decides what actually runs first.
-    groq_model: str = "llama-3.3-70b-versatile"
+    groq_model: str = "openai/gpt-oss-120b"
     # Groq service tier: "" (omit — works on every plan), "on_demand", "flex",
     # or "auto". "auto" and "flex" require a paid Groq plan; sending them on
     # the free tier returns HTTP 400 on EVERY request. Leave empty unless you
@@ -89,7 +93,7 @@ class Settings(BaseSettings):
     # Override with a specific model ID (e.g. "deepseek/deepseek-r1:free") if
     # you need deterministic model selection.
     openrouter_model: str = "openai/gpt-oss-120b"
-    openrouter_fallback_model: str = "openrouter/free"   # last resort if primary unavailable
+    openrouter_fallback_model: str = "openrouter/auto"   # last resort if primary unavailable
 
     # ── Cascade: escalate uncertain positives to a stronger model ─────────────
     # When the primary model returns is_commitment=True but confidence_score is
@@ -124,9 +128,51 @@ class Settings(BaseSettings):
         return f"{url}/v1" if url else ""
 
     @property
+    def active_llm_provider(self) -> str:
+        """Best-effort provider label inferred from the configured base URL."""
+        base = self.llm_base_url.lower()
+        if "openrouter.ai" in base:
+            return "OpenRouter"
+        if "groq.com" in base:
+            return "Groq"
+        if "together.xyz" in base:
+            return "Together AI"
+        if "cerebras.ai" in base:
+            return "Cerebras"
+        if self.modal_endpoint_url and self.modal_api_url == self.llm_base_url:
+            return "Modal"
+        return "Custom LLM"
+
+    @property
     def active_llm_api_key(self) -> str:
-        """The API key to use: LLM_API_KEY if set, else GROQ_API_KEY."""
-        return self.llm_api_key or self.groq_api_key
+        """
+        The API key for the configured primary base URL.
+
+        If LLM_API_KEY is explicitly set, use it. Otherwise infer the most
+        likely key from LLM_BASE_URL so `LLM_BASE_URL=openrouter` does not
+        accidentally send a Groq key to OpenRouter.
+        """
+        if self.llm_api_key:
+            return self.llm_api_key
+
+        base = self.llm_base_url.lower()
+        if "openrouter.ai" in base:
+            return self.openrouter_api_key or self.groq_api_key or self.together_api_key
+        if "groq.com" in base:
+            return self.groq_api_key or self.openrouter_api_key or self.together_api_key
+        if "together.xyz" in base:
+            return self.together_api_key or self.openrouter_api_key or self.groq_api_key
+        if "cerebras.ai" in base:
+            return self.llm_api_key
+        return self.llm_api_key or self.openrouter_api_key or self.groq_api_key or self.together_api_key
+
+    @property
+    def has_primary_llm_credentials(self) -> bool:
+        return bool(self.active_llm_api_key)
+
+    @property
+    def primary_uses_openrouter(self) -> bool:
+        return "openrouter.ai" in self.llm_base_url.lower()
 
     # ── Supabase ───────────────────────────────────────────────────────────────
     supabase_url: str = ""

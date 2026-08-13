@@ -69,6 +69,7 @@ from db.client import (
     get_all_organizations_admin,
     get_all_slack_users_admin,
     get_commitment_counts_by_org,
+    get_commitment_funnel_by_org,
     get_effective_plan,
     get_analytics_summary,
     create_promo_code,
@@ -708,10 +709,11 @@ async def admin_users(request: Request):
     if not _check_admin_cookie(request):
         return RedirectResponse(url="/admin/login", status_code=303)
 
-    orgs, users, commit_counts = (
+    orgs, users, commit_counts, commit_funnel = (
         await get_all_organizations_admin(),
         await get_all_slack_users_admin(),
         await get_commitment_counts_by_org(),
+        await get_commitment_funnel_by_org(),
     )
 
     # Build lookup: org_id → list of users
@@ -729,6 +731,39 @@ async def admin_users(request: Request):
     total_orgs  = len(orgs)
     total_users = len(users)
     total_commits = sum(commit_counts.values())
+
+    def parse_dt(raw: str):
+        if not raw:
+            return None
+        try:
+            return datetime.fromisoformat(str(raw).replace("Z", "+00:00"))
+        except ValueError:
+            return None
+
+    now = datetime.now(timezone.utc)
+    calendar_connected_orgs = 0
+    captured_orgs = 0
+    followed_up_orgs = 0
+    retained_orgs = 0
+    retention_eligible_orgs = 0
+
+    for o in orgs:
+        oid = str(o.get("id") or "")
+        user_list = users_by_org.get(oid, [])
+        funnel = commit_funnel.get(oid, {})
+        if any(u.get("calendar_connected") for u in user_list):
+            calendar_connected_orgs += 1
+        if funnel.get("commit_count", 0) > 0:
+            captured_orgs += 1
+        if funnel.get("had_followup"):
+            followed_up_orgs += 1
+
+        installed_at = parse_dt(str(o.get("created_at") or ""))
+        latest_commitment_at = parse_dt(str(funnel.get("latest_commitment_at") or ""))
+        if installed_at and (now - installed_at).days >= 14:
+            retention_eligible_orgs += 1
+            if latest_commitment_at and latest_commitment_at >= (installed_at + timedelta(days=14)):
+                retained_orgs += 1
 
     PLAN_COLORS = {
         "sandbox":      ("#475569", "#1e293b", "#334155"),   # (text, bg, border)
@@ -837,7 +872,11 @@ async def admin_users(request: Request):
           </td>
         </tr>"""
 
-    now_str = datetime.now(timezone.utc).strftime("%d %b %Y, %H:%M UTC")
+    now_str = now.strftime("%d %b %Y, %H:%M UTC")
+    calendar_pct = f"{(calendar_connected_orgs / total_orgs * 100):.0f}%" if total_orgs else "—"
+    captured_pct = f"{(captured_orgs / total_orgs * 100):.0f}%" if total_orgs else "—"
+    followup_pct = f"{(followed_up_orgs / total_orgs * 100):.0f}%" if total_orgs else "—"
+    retained_pct = f"{(retained_orgs / retention_eligible_orgs * 100):.0f}%" if retention_eligible_orgs else "—"
 
     html = f"""<!DOCTYPE html>
 <html lang="en">
@@ -862,6 +901,12 @@ body{{background:#05050f;color:#f8fafc;font-family:'Inter',sans-serif;min-height
 .stat-label{{font-size:.68rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:#475569;margin-bottom:8px}}
 .stat-val{{font-size:1.9rem;font-weight:900;letter-spacing:-.04em;line-height:1}}
 .stat-sub{{font-size:.72rem;color:#475569;margin-top:4px}}
+.funnel{{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin:-6px 0 32px}}
+@media(max-width:900px){{.funnel{{grid-template-columns:repeat(2,1fr)}}}}
+.funnel-card{{background:linear-gradient(180deg,rgba(99,102,241,.08),rgba(15,23,42,.55));border:1px solid rgba(99,102,241,.16);border-radius:12px;padding:18px 16px}}
+.funnel-card .step{{font-size:.68rem;font-weight:700;text-transform:uppercase;letter-spacing:.12em;color:#818cf8;margin-bottom:8px}}
+.funnel-card .num{{font-size:1.75rem;font-weight:900;letter-spacing:-.04em;line-height:1}}
+.funnel-card .meta{{font-size:.74rem;color:#94a3b8;margin-top:6px;line-height:1.45}}
 .c-blue{{color:#818cf8}}.c-green{{color:#34d399}}.c-violet{{color:#a78bfa}}.c-amber{{color:#fbbf24}}
 .c-slate{{color:#94a3b8}}.c-sky{{color:#60a5fa}}.c-emerald{{color:#34d399}}
 .table-card{{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.07);border-radius:14px;overflow:hidden}}
@@ -930,6 +975,34 @@ tr:last-child .td{{border-bottom:none}}
       <div class="stat-label">Growth</div>
       <div class="stat-val c-emerald">{plan_counts.get('growth', 0)}</div>
       <div class="stat-sub">workspaces</div>
+    </div>
+  </div>
+
+  <div class="funnel">
+    <div class="funnel-card">
+      <div class="step">Install</div>
+      <div class="num c-blue">{total_orgs}</div>
+      <div class="meta">Total Slack workspace installs.</div>
+    </div>
+    <div class="funnel-card">
+      <div class="step">Calendar Connect</div>
+      <div class="num c-green">{calendar_connected_orgs}</div>
+      <div class="meta">{calendar_pct} of installs have at least one connected Google Calendar.</div>
+    </div>
+    <div class="funnel-card">
+      <div class="step">First Commitment</div>
+      <div class="num c-violet">{captured_orgs}</div>
+      <div class="meta">{captured_pct} of installs have captured at least one commitment.</div>
+    </div>
+    <div class="funnel-card">
+      <div class="step">First Follow-up</div>
+      <div class="num c-amber">{followed_up_orgs}</div>
+      <div class="meta">{followup_pct} of installs have reached at least one reminder or accountability nudge.</div>
+    </div>
+    <div class="funnel-card">
+      <div class="step">Retained Org</div>
+      <div class="num c-sky">{retained_orgs}</div>
+      <div class="meta">{retained_pct} of eligible orgs reused the product 14+ days after install.</div>
     </div>
   </div>
 

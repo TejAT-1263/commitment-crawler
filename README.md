@@ -84,7 +84,7 @@ User types in Slack channel
             │  not a duplicate, not past
             ▼
 ┌─────────────────────────┐
-│  Google Calendar        │  via Composio SDK
+│  Google Calendar        │  via direct Google OAuth + Calendar API
 │  Focus block created    │  Meeting: AT stated time + Google Meet link + invite
 │                         │  Task: 1 hour BEFORE deadline
 └───────────┬─────────────┘
@@ -117,7 +117,7 @@ commitment-crawler/
 │   ├── slack.py               POST /webhooks/slack/events|interact|commands
 │   ├── oauth.py               GET /oauth/callback · /connect-calendar · /dashboard
 │   ├── auth_api.py            POST /api/auth/signup|login|forgot-password · GET /api/me
-│   ├── billing.py             POST /api/billing/create-order|verify-payment|webhook|cancel
+│   ├── billing.py             GET /api/billing/checkout-url · /status · POST /webhook · /update-seats
 │   ├── waitlist.py            POST /waitlist · GET /admin/waitlist[/csv]
 │   ├── admin.py               GET /admin · /admin/users (token-protected)
 │   ├── pages.py               Static page routes: /privacy, /terms, /security, /about
@@ -127,7 +127,7 @@ commitment-crawler/
 │
 ├── services/
 │   ├── extractor.py           Groq LLM agent → CommitmentExtraction (Pydantic-AI)
-│   ├── calendar.py            Google Calendar event creation via Composio SDK
+│   ├── calendar.py            Google Calendar event creation via the Google Calendar API
 │   ├── notifier.py            Slack ephemeral DMs, confirmation popups, accountability DMs
 │   ├── onboarder.py           Admin welcome DM, employee intro DM, calendar connect prompts
 │   ├── integrity_score.py     Weekly score calculation and Sunday digest DMs
@@ -166,11 +166,11 @@ commitment-crawler/
 |---|---|---|
 | Web framework | FastAPI + Uvicorn | Async-native, auto-docs at `/docs` |
 | AI extraction | Groq (llama-3.3-70b-versatile) via Pydantic-AI | Sub-second structured output |
-| Calendar | Composio Google Calendar SDK | Handles OAuth token lifecycle per user |
+| Calendar | Google OAuth + Calendar API | Per-user tokens stored in Supabase and refreshed directly |
 | Messaging | Slack SDK v3 (AsyncWebClient) | Block Kit, Events API v2, ephemeral DMs |
 | Database | Supabase (PostgreSQL) | Row-Level Security, service role key |
 | Auth | python-jose (HS256 JWT) + bcrypt | Custom — no third-party auth dependency |
-| Payments | Razorpay Standard Checkout + Subscriptions | HMAC-verified webhooks |
+| Payments | Paddle Billing | Overlay checkout + HMAC-verified webhooks |
 | Scheduler | APScheduler AsyncIOScheduler | In-process, no Redis or Celery needed |
 | Observability | Logfire (Pydantic) | Structured spans + error tracking |
 | Deployment | Railway | Single process, managed TLS, auto-deploy |
@@ -190,14 +190,14 @@ One deployment serves all Slack workspaces:
 
 ## Plan system
 
-Four tiers, enforced at runtime:
+Four public tiers, enforced at runtime:
 
 | Plan | Users | Commitments/mo | Calendar blocking | Follow-ups | Integrity score |
 |---|---|---|---|---|---|
 | **Sandbox** | 1 | 10 | No | No | No |
 | **Professional** | 1 | Unlimited | Yes | Yes | Yes |
-| **Workspace** | Unlimited | Unlimited | Yes | Yes | Yes |
-| **Self-hosted** | Unlimited | Unlimited | Yes | Yes | Yes |
+| **Workspace** | 2-20 users | Unlimited | Yes | Yes | Yes |
+| **Growth** | 20-100 users | Unlimited | Yes | Yes | Yes |
 
 `get_effective_plan(org)` enforces expiry: if `plan_expires_at` has passed, or `plan_status` is `past_due` or `canceled`, it returns `"sandbox"` regardless of what the `plan` column says.
 
@@ -228,11 +228,8 @@ Custom JWT — no Supabase Auth, no Auth0, no third-party dependency.
 ### Slack webhook verification
 Every inbound Slack request is verified with `HMAC-SHA256(v0:<timestamp>:<body>, SLACK_SIGNING_SECRET)`. Requests with a timestamp older than 5 minutes are rejected to prevent replay attacks.
 
-### Razorpay webhook verification
-Every Razorpay webhook is verified with `HMAC-SHA256(body, RAZORPAY_WEBHOOK_SECRET)`. Signature mismatch → HTTP 400.
-
-### Razorpay payment verification
-After a Standard Checkout payment, the frontend sends `payment_id + order_id + signature`. The backend verifies `HMAC-SHA256(order_id|payment_id, RAZORPAY_KEY_SECRET)` before activating any plan.
+### Paddle webhook verification
+Every Paddle webhook is verified with `HMAC-SHA256("<ts>:<raw_body>", PADDLE_WEBHOOK_SECRET)`. Signature mismatch → HTTP 401.
 
 ### Calendar URL signing (`security.py`)
 `/connect-calendar` links sent in Slack DMs carry a signed token:
@@ -291,29 +288,23 @@ All jobs run inside the FastAPI process via `APScheduler AsyncIOScheduler`. No R
 
 ---
 
-## Billing (Razorpay)
+## Billing (Paddle)
 
-### Standard Checkout (active — works with test keys)
-1. Frontend calls `POST /api/billing/create-order` with `{ "plan": "professional" }`
-2. Backend creates Razorpay Order, returns `order_id + amount + currency + key_id`
-3. Frontend opens Razorpay Checkout popup with `order_id`
-4. On success: frontend calls `POST /api/billing/verify-payment` with `payment_id + order_id + signature`
-5. Backend verifies HMAC-SHA256, sets `plan=professional, plan_status=active, plan_expires_at=now+31d`
-
-### Subscription (recurring — requires plan IDs configured in Razorpay dashboard)
-1. `POST /api/billing/create-subscription` → Razorpay subscription created, `subscription_id` stored on org
-2. Frontend opens checkout with `subscription_id`
-3. Razorpay fires webhook events → handled at `POST /api/billing/webhook`
+### Overlay checkout (live flow)
+1. Frontend calls `GET /api/billing/checkout-url?plan=<plan>`
+2. Backend returns `price_id + client_token + environment + org metadata`
+3. Frontend opens Paddle.js overlay checkout
+4. Paddle sends lifecycle events to `POST /api/billing/webhook`
+5. Backend verifies the signature, updates the org plan, and stores paid seat counts
 
 ### Webhook events handled
 
 | Event | Action |
 |---|---|
-| `subscription.activated` | Set active, record billing period end |
-| `subscription.charged` | Extend `plan_expires_at` (renewal succeeded) |
-| `subscription.cancelled` | Set `plan_status=canceled`, stays active until period end |
-| `subscription.halted` | Payment failed 3+ times → immediate sandbox downgrade |
-| `invoice.payment_failed` | Set `plan_status=past_due` → sandbox enforced |
+| `subscription.created` / `subscription.activated` | Set active, record billing period end |
+| `subscription.updated` / `transaction.completed` | Refresh plan metadata, renewal date, and paid seat count |
+| `subscription.canceled` | Set `plan_status=canceled`, stays active until period end |
+| `subscription.past_due` | Set `plan_status=past_due` → sandbox enforced |
 
 ---
 
@@ -331,12 +322,12 @@ All tables have Row-Level Security enabled. The service role key used by the app
 | `slack_team_name` | TEXT | |
 | `bot_token` | TEXT | Per-workspace OAuth bot token |
 | `admin_slack_user_id` | TEXT | Who installed the app |
-| `plan` | TEXT | sandbox / professional / workspace / self_hosted |
+| `plan` | TEXT | sandbox / professional / workspace / growth / enterprise |
 | `plan_status` | TEXT | active / trialing / past_due / canceled |
 | `plan_expires_at` | TIMESTAMPTZ | NULL = no expiry |
 | `admin_user_id` | UUID | FK → app_users (web dashboard account) |
 | `admin_email` | TEXT | Used to link web account before Slack install |
-| `razorpay_subscription_id` | TEXT | Used to match inbound billing webhooks |
+| `subscription_id` | TEXT | Used to match inbound billing webhooks |
 | `confidence_threshold` | FLOAT | Default 0.50 — minimum confidence to trigger popup |
 
 ### `users`
@@ -345,7 +336,7 @@ All tables have Row-Level Security enabled. The service role key used by the app
 | `id` | UUID | PK |
 | `slack_user_id` | TEXT | |
 | `org_id` | UUID | FK → organizations |
-| `composio_entity` | TEXT | `slack_USERID_TEAMID` — Composio entity for calendar auth |
+| `composio_entity` | TEXT | Legacy calendar-auth field retained for backward compatibility |
 | `calendar_connected` | BOOLEAN | True after Google Calendar OAuth completes |
 | `last_reminded_at` | TIMESTAMPTZ | Throttle calendar re-prompts to once per week |
 | `UNIQUE(slack_user_id, org_id)` | | One record per user per workspace |
@@ -418,11 +409,10 @@ All tables have Row-Level Security enabled. The service role key used by the app
 ### Billing
 | Method | Path | Auth | Description |
 |---|---|---|---|
-| `POST` | `/api/billing/create-order` | JWT | Create Razorpay order |
-| `POST` | `/api/billing/verify-payment` | JWT | Verify HMAC + activate plan |
-| `POST` | `/api/billing/create-subscription` | JWT | Create recurring subscription |
-| `POST` | `/api/billing/cancel` | JWT | Cancel subscription |
-| `POST` | `/api/billing/webhook` | HMAC sig | Razorpay lifecycle events |
+| `GET` | `/api/billing/checkout-url` | JWT optional | Fetch Paddle checkout metadata |
+| `GET` | `/api/billing/status` | JWT | Current billing state |
+| `POST` | `/api/billing/update-seats` | JWT | Request a seat-count change on an active subscription |
+| `POST` | `/api/billing/webhook` | HMAC sig | Paddle lifecycle events |
 
 ### Slack
 | Method | Path | Auth | Description |
@@ -435,7 +425,7 @@ All tables have Row-Level Security enabled. The service role key used by the app
 | Method | Path | Auth | Description |
 |---|---|---|---|
 | `GET` | `/oauth/callback` | None | Slack app install |
-| `GET` | `/connect-calendar` | HMAC token | Composio Google Calendar OAuth |
+| `GET` | `/connect-calendar` | HMAC token | Google Calendar OAuth |
 | `GET` | `/connect-calendar/callback` | None | Post-OAuth callback |
 
 ### Admin (token-protected)
@@ -532,8 +522,8 @@ Copy `.env.example` to `.env`. All variables with their setup instructions are d
 | `COMPOSIO_API_KEY` | Yes (calendar) | From app.composio.dev |
 | `RAZORPAY_KEY_ID` | Yes (billing) | Public key — safe for frontend |
 | `RAZORPAY_KEY_SECRET` | Yes (billing) | Private — never expose |
-| `RAZORPAY_WEBHOOK_SECRET` | Yes (billing) | From Razorpay dashboard → Webhooks |
-| `RAZORPAY_PLAN_PROFESSIONAL` | Subscription billing | `plan_xxx` from Razorpay dashboard |
+| `PADDLE_WEBHOOK_SECRET` | Yes (billing) | From Paddle notifications settings |
+| `PADDLE_PRICE_PROFESSIONAL` | Yes (billing) | Price ID from Paddle catalog |
 | `RAZORPAY_PLAN_WORKSPACE` | Subscription billing | |
 | `RAZORPAY_PLAN_SELF_HOSTED` | Subscription billing | |
 | `LOGFIRE_TOKEN` | Optional | Pydantic Logfire observability |
@@ -594,7 +584,7 @@ web: uvicorn main:app --host 0.0.0.0 --port $PORT
    python -c "import secrets; print(secrets.token_hex(32))"
    ```
 2. Set all env vars in Railway dashboard — `APP_ENV=production` will block startup if any required secrets are missing or still at default values
-3. In Composio dashboard: remove any IP allowlist restriction — Railway's outbound IPs change on every deploy
+3. In Google Cloud and Paddle, make sure your callback and webhook URLs match the Railway domain exactly
 4. Update all Slack app URLs to the Railway domain
 
 **After deploying**, update:
@@ -634,8 +624,8 @@ Known coverage gaps (planned for v2): `db/client.py`, `services/calendar.py`, `s
 **Why Groq instead of OpenAI?**  
 Free tier covers MVP volume. `llama-3.3-70b-versatile` has high structured-output accuracy for short conversational text. Model is configurable via `GROQ_MODEL`.
 
-**Why Composio for Google Calendar?**  
-Composio handles per-user OAuth token storage and refresh. Without it, we'd need to manage Google OAuth credentials ourselves for every user — non-trivial at scale.
+**Why direct Google Calendar integration?**  
+We now manage Google OAuth directly so the product can store encrypted per-user tokens in Supabase, control refresh behavior, and avoid an external middleware dependency in the core accountability loop.
 
 **Why no Redis/Celery?**  
 APScheduler runs inside the FastAPI process. For single-instance Railway deployment this is sufficient and dramatically simpler. Migrate to an external queue if the app scales to multiple instances.
@@ -647,7 +637,7 @@ The LLM extracts _"5 PM"_ without knowing the user's timezone. We store this nai
 Ephemeral messages appear in the exact channel where the commitment was made, giving the user direct context. The trade-off is that ephemeral messages can't be updated via HTTP response body — we use `response_url` for all state changes (loading state, final result) since it's the only reliable update mechanism for ephemeral messages.
 
 **Why return HTTP 200 immediately on button clicks?**  
-Slack requires an acknowledgement within 3 seconds or it retries. Calendar blocking via Composio can take 3–8 seconds. Solution: return HTTP 200 immediately, run all work in a `BackgroundTasks` function, post updates via `response_url`.
+Slack requires an acknowledgement within 3 seconds or it retries. Calendar blocking and follow-up work can take longer than that, so the app returns HTTP 200 immediately and runs the heavy work in background tasks.
 
 ---
 

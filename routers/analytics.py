@@ -18,9 +18,26 @@ router = APIRouter(tags=["analytics"])
 
 # Allowed event types — reject anything else to prevent junk writes
 _ALLOWED_EVENTS = {"scroll_depth", "cta_click", "session_end", "section_view"}
+_BOT_UA_MARKERS = (
+    "bot",
+    "spider",
+    "crawler",
+    "headlesschrome",
+    "lighthouse",
+    "pagespeed",
+    "pingdom",
+    "applebot",
+    "bingbot",
+    "googlebot",
+)
 
 # Simple UUID-ish check (not strict — just prevents injection of huge strings)
 _SESSION_RE = re.compile(r"^[a-zA-Z0-9_\-]{8,64}$")
+
+
+def _looks_like_bot(ua: str) -> bool:
+    ua_lower = ua.lower()
+    return any(marker in ua_lower for marker in _BOT_UA_MARKERS)
 
 
 @router.post("/analytics/event", include_in_schema=False)
@@ -54,6 +71,8 @@ async def track_event(request: Request):
 
     referrer = request.headers.get("referer", "")[:500]
     ua       = request.headers.get("user-agent", "")[:300]
+    if _looks_like_bot(ua):
+        return JSONResponse({"ok": True})
 
     import asyncio
     asyncio.create_task(

@@ -6,6 +6,7 @@ No API keys needed — the LLM (AsyncOpenAI client) is fully mocked.
 import pytest
 from unittest.mock import AsyncMock, MagicMock, patch
 from datetime import datetime, timezone
+from types import SimpleNamespace
 
 import sys, os
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
@@ -42,6 +43,7 @@ def _llm_response_for(extraction: CommitmentExtraction) -> str:
         "raw_context_snippet": extraction.raw_context_snippet,
         "confidence_score": extraction.confidence_score,
         "is_meeting": getattr(extraction, "is_meeting", False),
+        "task_owner": getattr(extraction, "task_owner", "sender"),
     })
 
 
@@ -52,9 +54,16 @@ def mock_openai_client(response_text: str):
     """
     choice = MagicMock()
     choice.message.content = response_text
+    choice.finish_reason = "stop"
 
     completion = MagicMock()
     completion.choices = [choice]
+    completion.usage = SimpleNamespace(
+        total_time=0.12,
+        queue_time=0.01,
+        prompt_tokens=123,
+        completion_tokens=45,
+    )
 
     client = MagicMock()
     client.chat = MagicMock()
@@ -131,7 +140,11 @@ async def test_model_fallback_on_error():
     fake_client.chat.completions = MagicMock()
     fake_client.chat.completions.create = AsyncMock(side_effect=Exception("Rate limit hit"))
 
-    with patch("services.extractor._get_client", return_value=fake_client):
+    with (
+        patch("services.extractor._get_client", return_value=fake_client),
+        patch("services.extractor._get_openrouter_client", return_value=fake_client),
+        patch("services.extractor._get_together_client", return_value=fake_client),
+    ):
         from services.extractor import extract_commitment
         result = await extract_commitment(
             "I'll send the report by Friday.", sender_name="Tej"

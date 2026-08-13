@@ -493,7 +493,7 @@ The bot watches channels silently, uses Groq's Llama 3.3 70b to detect when some
 
 The hard part was the prompt. Three rewrites. The unlock: framing around "does the sender OWN this outcome?" instead of "is this a commitment?" — that's what made "I need Priya to send the files by Thursday" work correctly.
 
-Stack: FastAPI, Groq, Supabase, Composio for Calendar OAuth, APScheduler, Railway.
+Stack: FastAPI, Groq, Supabase, direct Google Calendar OAuth, APScheduler, Railway.
 
 Waitlist: https://www.commitmentcrawler.com
 

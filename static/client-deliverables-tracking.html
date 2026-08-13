@@ -54,20 +54,24 @@ footer{background:#0f172a;padding:64px 40px 40px;color:#94a3b8}.footer-grid{disp
 <link rel="stylesheet" href="/static/css/sc.css"/>
 </head>
 <body>
-<nav><a class="nav-logo" href="/"><img src="/static/logo.png" alt="Commitment Crawler"/></a><a class="nav-cta" href="/auth?mode=signup">Get started — Free</a></nav>
+<nav><a class="nav-logo" href="/"><img src="/static/logo.png" alt="Commitment Crawler"/></a><a class="nav-cta" href="/auth?mode=signup" data-cta-name="deliverables_nav_signup">Get started — Free</a></nav>
 <div class="container">
-  <div class="hero">
+  <div class="hero" data-section-name="hero">
     <div class="crumb">Use case</div>
     <h1>Client deliverables tracking in Slack:<br/><span>keep promised work visible</span></h1>
     <p>When someone says “I’ll send the revised deck,” “we’ll get the recap out today,” or “I’ll deliver the assets by Friday,” that client-facing promise should not vanish into thread scroll.</p>
+    <div class="cta-actions" style="justify-content:center;margin-top:28px">
+      <a class="cta-btn" href="/auth?mode=signup" data-cta-name="deliverables_hero_signup">Add to Slack — Free</a>
+      <a class="btn btn-secondary" href="/#how-it-works" data-cta-name="deliverables_hero_how_it_works">See how it works</a>
+    </div>
   </div>
-  <section style="padding-top:0">
+  <section style="padding-top:0" data-section-name="the_gap">
     <span class="section-label">The gap</span>
     <h2>Deliverables are promised conversationally but managed elsewhere</h2>
     <p class="body-text">Client work often breaks because the promise was made in Slack and the tracking system lived somewhere else. A deliverable gets mentioned in an account channel, project thread, or internal handoff, but nobody logs it before the conversation moves on.</p>
     <p class="body-text">That is how agencies, consultancies, and client-facing teams end up with “we thought someone had that” moments. The failure is usually not effort. It is capture.</p>
   </section>
-  <section style="padding-top:0">
+  <section style="padding-top:0" data-section-name="what_to_track">
     <span class="section-label">What to track</span>
     <h2>The highest-risk client promises are usually small and informal</h2>
     <table class="comp-table">
@@ -80,19 +84,30 @@ footer{background:#0f172a;padding:64px 40px 40px;color:#94a3b8}.footer-grid{disp
       </tbody>
     </table>
     <p class="body-text">Those are exactly the kinds of promises a tool like <a href="/about">Commitment Crawler</a> can help with: catching the commitment inside Slack, identifying the owner and timing, and nudging the person privately before the client has to ask again.</p>
+    <div class="cta-inline">
+      <p>Want the full landing flow instead of a single use case? Head to the homepage for product positioning, proof points, and plan selection.</p>
+      <div class="cta-actions">
+        <a class="cta-btn" href="/" data-cta-name="deliverables_mid_homepage">Visit the main website</a>
+        <a class="btn btn-secondary" href="/#pricing" data-cta-name="deliverables_mid_pricing">View pricing</a>
+      </div>
+    </div>
   </section>
-  <section style="padding-top:0">
+  <section style="padding-top:0" data-section-name="related_pages">
     <span class="section-label">Related pages</span>
     <h2>Useful if this is your workflow</h2>
     <p class="body-text">Related reading: <a href="/agency-accountability-slack">agency accountability in Slack</a>, <a href="/client-communication-tracking">client communication tracking</a>, <a href="/commitment-tracker">commitment tracker</a>.</p>
   </section>
-  <div class="cta-box">
+  <div class="cta-box" data-section-name="final_cta">
     <h2>Stop losing client deliverables in Slack</h2>
     <p>Track the promises your team makes around revisions, recaps, approvals, and delivery dates before they turn into client frustration.</p>
-    <a class="cta-btn" href="/auth?mode=signup">Get started — Free</a>
+    <div class="cta-actions" style="justify-content:center">
+      <a class="cta-btn" href="/auth?mode=signup" data-cta-name="deliverables_bottom_signup">Get started — Free</a>
+      <a class="btn btn-secondary" href="/" data-cta-name="deliverables_bottom_homepage">Go to homepage</a>
+    </div>
   </div>
 </div>
 <div style="height:80px"></div>
 <footer><div class="footer-grid"><div><div class="footer-logo"><img src="/static/logo.png" alt="Commitment Crawler"/></div><p class="footer-brand-p">The AI accountability layer for teams that run on Slack. Never drop a ball again.</p></div><div class="footer-col"><h4>Product</h4><a href="/#how-it-works">How it works</a><a href="/#features">Features</a><a href="/#pricing">Pricing</a><a href="/#faq">FAQ</a></div><div class="footer-col"><h4>Company</h4><a href="/about">About</a><a href="/changelog">Changelog</a><a href="/security">Security</a><a href="/support">Support</a></div><div class="footer-col"><h4>Resources</h4><a href="/client-deliverables-tracking">Client deliverables</a><a href="/agency-accountability-slack">Agency accountability</a><a href="/commitment-tracker">Commitment tracker</a><a href="/action-items-tracking">Action item tracking</a></div></div><div class="footer-bottom"><span>&copy; 2026 Commitment Crawler AI. All rights reserved.</span><span>Built for teams that keep their word.</span></div></footer>
+<script src="/static/js/landing-analytics.js"></script>
 </body>
 </html>

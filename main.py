@@ -48,14 +48,17 @@ if settings.logfire_token:
 async def lifespan(app: FastAPI):
     print("\n🚀 Commitment Crawler starting  [build: 2026-05-31-v20]")
     print(f"   Env           : {settings.app_env}")
-    print(f"   Groq model    : {settings.groq_model}")
-    print(f"   Groq key OK   : {bool(settings.groq_api_key)} ({settings.groq_api_key[:8]!r}...)")
-    if settings.openrouter_api_key:
-        print(f"   OpenRouter    : ✓ fallback active (router: {settings.openrouter_model})")
+    print(f"   Primary LLM   : {settings.active_llm_provider} ({settings.llm_base_url})")
+    print(f"   Primary model : {settings.groq_model}")
+    print(f"   Primary key   : {'✓ loaded' if settings.has_primary_llm_credentials else '✗ MISSING'}")
+    if settings.primary_uses_openrouter:
+        print(f"   OpenRouter    : ✓ primary active (fallbacks: {settings.fallback_model_list})")
+    elif settings.openrouter_api_key:
+        print(f"   OpenRouter    : ✓ backup active (router: {settings.openrouter_model})")
     else:
         print(f"   OpenRouter    : ✗ not configured (set OPENROUTER_API_KEY to enable)")
     if settings.together_api_key:
-        print(f"   Together AI   : ✓ fallback active (model: {settings.together_model})")
+        print(f"   Together AI   : ✓ backup active (model: {settings.together_model})")
     else:
         print(f"   Together AI   : ✗ not configured (set TOGETHER_API_KEY to enable)")
     print(f"   Slack secret  : {'✓' if settings.slack_signing_secret else '✗ MISSING'}")
@@ -75,8 +78,8 @@ async def lifespan(app: FastAPI):
         hard_missing = []
         if not jwt_ok:
             hard_missing.append("JWT_SECRET")
-        if not settings.groq_api_key:
-            hard_missing.append("GROQ_API_KEY")
+        if not settings.has_primary_llm_credentials:
+            hard_missing.append("Primary LLM API key (LLM_API_KEY or provider-specific key)")
         if not settings.supabase_url or not settings.supabase_service_key:
             hard_missing.append("SUPABASE_URL / SUPABASE_SERVICE_KEY")
         # db/client.py silently stores Google OAuth tokens in PLAINTEXT when

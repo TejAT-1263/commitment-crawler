@@ -960,7 +960,7 @@ async def slack_commands(request: Request):
             "text": (
                 "*Your privacy with Commitment Crawler:*\n\n"
                 "• I only see messages in channels I've been explicitly invited to\n"
-                "• Messages are analyzed by Groq AI (groq.com) — Groq does not train on API data\n"
+                "• Messages are analyzed by our AI extraction layer using OpenAI-compatible providers for reliability\n"
                 "• I store the commitment *summary* only — not your full message text\n"
                 "• Your data is isolated to this workspace — never shared with other organizations\n"
                 "• You can delete all your data at any time with `/cc delete`\n"

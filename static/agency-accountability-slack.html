@@ -54,22 +54,26 @@ footer{background:#0f172a;padding:64px 40px 40px;color:#94a3b8}.footer-grid{disp
 <link rel="stylesheet" href="/static/css/sc.css"/>
 </head>
 <body>
-<nav><a class="nav-logo" href="/"><img src="/static/logo.png" alt="Commitment Crawler"/></a><a class="nav-cta" href="/auth?mode=signup">Get started — Free</a></nav>
+<nav><a class="nav-logo" href="/"><img src="/static/logo.png" alt="Commitment Crawler"/></a><a class="nav-cta" href="/auth?mode=signup" data-cta-name="agency_nav_signup">Get started — Free</a></nav>
 <div class="container">
-  <div class="hero">
+  <div class="hero" data-section-name="hero">
     <div class="crumb">Agencies & client services</div>
     <h1>Agency accountability in Slack:<br/><span>track client promises before they slip</span></h1>
     <p>Agencies lose margin and trust when “I’ll send the revision,” “we’ll get approvals today,” and “I’ll reply to the client” live only in Slack threads.</p>
+    <div class="cta-actions" style="justify-content:center;margin-top:28px">
+      <a class="cta-btn" href="/auth?mode=signup" data-cta-name="agency_hero_signup">Add to Slack — Free</a>
+      <a class="btn btn-secondary" href="/#features" data-cta-name="agency_hero_features">See product features</a>
+    </div>
   </div>
 
-  <section style="padding-top:0">
+  <section style="padding-top:0" data-section-name="agency_problem">
     <span class="section-label">The agency problem</span>
     <h2>Client work breaks down in the gap between conversation and execution</h2>
     <p class="body-text">Agencies run on fast, informal coordination. Account managers, creatives, strategists, and operators promise things to each other all day in Slack: revised decks, status updates, invoice follow-ups, client replies, approval chases, and launch changes. The problem is rarely that nobody said they would do it. The problem is that the promise never became a tracked commitment.</p>
     <p class="body-text">That makes agencies especially vulnerable to hidden work loss. Missed follow-through is expensive because it shows up as delayed deliverables, client frustration, and team rework.</p>
   </section>
 
-  <section style="padding-top:0">
+  <section style="padding-top:0" data-section-name="high_performing_teams">
     <span class="section-label">What high-performing teams do</span>
     <h2>They reduce the number of promises that depend on memory</h2>
     <p class="body-text">The best agency workflows do not ask people to become better at remembering every promise made in conversation. They create a system that notices those promises and keeps them visible long enough to be completed.</p>
@@ -81,21 +85,32 @@ footer{background:#0f172a;padding:64px 40px 40px;color:#94a3b8}.footer-grid{disp
     </ul>
   </section>
 
-  <section style="padding-top:0">
+  <section style="padding-top:0" data-section-name="where_product_fits">
     <span class="section-label">Where Commitment Crawler fits</span>
     <h2>An accountability layer for agencies already living in Slack</h2>
     <p class="body-text"><a href="/about">Commitment Crawler</a> is built for teams that make real promises in Slack and need those promises to survive beyond the moment they were typed. For agencies, that usually means account leads promising client updates, delivery owners promising revisions, and internal teams committing to unblock a project before the next client touchpoint.</p>
     <p class="body-text">It works well alongside existing project tools because it solves a different problem: not project planning, but conversational follow-through. If your agency already has Asana, ClickUp, Monday, or Notion, this is the layer that catches what never makes it into those systems.</p>
     <p class="body-text">Related guides: <a href="/client-communication-tracking">client communication tracking</a>, <a href="/remote-team-accountability">remote team accountability</a>, <a href="/commitment-tracker">commitment tracker</a>.</p>
+    <div class="cta-inline">
+      <p>Need the higher-level product pitch for agency leaders? The homepage pulls together setup, pricing, and the main workflow in one place.</p>
+      <div class="cta-actions">
+        <a class="cta-btn" href="/" data-cta-name="agency_mid_homepage">Visit the main website</a>
+        <a class="btn btn-secondary" href="/#pricing" data-cta-name="agency_mid_pricing">View pricing</a>
+      </div>
+    </div>
   </section>
 
-  <div class="cta-box">
+  <div class="cta-box" data-section-name="final_cta">
     <h2>Keep client promises from disappearing into Slack</h2>
     <p>Give your agency a quiet accountability layer that tracks the “I’ll send that today” moments before they turn into churn-risking misses.</p>
-    <a class="cta-btn" href="/auth?mode=signup">Get started — Free</a>
+    <div class="cta-actions" style="justify-content:center">
+      <a class="cta-btn" href="/auth?mode=signup" data-cta-name="agency_bottom_signup">Get started — Free</a>
+      <a class="btn btn-secondary" href="/" data-cta-name="agency_bottom_homepage">Go to homepage</a>
+    </div>
   </div>
 </div>
 <div style="height:80px"></div>
 <footer><div class="footer-grid"><div><div class="footer-logo"><img src="/static/logo.png" alt="Commitment Crawler"/></div><p class="footer-brand-p">The AI accountability layer for teams that run on Slack. Never drop a ball again.</p></div><div class="footer-col"><h4>Product</h4><a href="/#how-it-works">How it works</a><a href="/#features">Features</a><a href="/#pricing">Pricing</a><a href="/#faq">FAQ</a></div><div class="footer-col"><h4>Company</h4><a href="/about">About</a><a href="/changelog">Changelog</a><a href="/security">Security</a><a href="/support">Support</a></div><div class="footer-col"><h4>Resources</h4><a href="/agency-accountability-slack">Agency accountability</a><a href="/sales-follow-up-tracking">Sales follow-up tracking</a><a href="/commitment-tracker">Commitment tracker</a><a href="/client-communication-tracking">Client communication tracking</a></div></div><div class="footer-bottom"><span>&copy; 2026 Commitment Crawler AI. All rights reserved.</span><span>Built for teams that keep their word.</span></div></footer>
+<script src="/static/js/landing-analytics.js"></script>
 </body>
 </html>

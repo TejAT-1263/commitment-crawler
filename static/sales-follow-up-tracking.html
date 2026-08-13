@@ -54,22 +54,26 @@ footer{background:#0f172a;padding:64px 40px 40px;color:#94a3b8}.footer-grid{disp
 <link rel="stylesheet" href="/static/css/sc.css"/>
 </head>
 <body>
-<nav><a class="nav-logo" href="/"><img src="/static/logo.png" alt="Commitment Crawler"/></a><a class="nav-cta" href="/auth?mode=signup">Get started — Free</a></nav>
+<nav><a class="nav-logo" href="/"><img src="/static/logo.png" alt="Commitment Crawler"/></a><a class="nav-cta" href="/auth?mode=signup" data-cta-name="sales_followup_nav_signup">Get started — Free</a></nav>
 <div class="container">
-  <div class="hero">
+  <div class="hero" data-section-name="hero">
     <div class="crumb">Sales teams</div>
     <h1>Sales follow-up tracking in Slack:<br/><span>keep revenue-critical promises visible</span></h1>
     <p>When reps promise a proposal, intro, recap, pricing revision, or next-step email in Slack, that follow-up should not depend on memory.</p>
+    <div class="cta-actions" style="justify-content:center;margin-top:28px">
+      <a class="cta-btn" href="/auth?mode=signup" data-cta-name="sales_followup_hero_signup">Add to Slack — Free</a>
+      <a class="btn btn-secondary" href="/#pricing" data-cta-name="sales_followup_hero_pricing">See pricing</a>
+    </div>
   </div>
 
-  <section style="padding-top:0">
+  <section style="padding-top:0" data-section-name="sales_problem">
     <span class="section-label">The sales problem</span>
     <h2>Deals slip when follow-ups live only in conversation</h2>
     <p class="body-text">A rep drops “I’ll send the revised pricing after the call” in a deal channel. An AE says “I’ll follow up with legal today.” An SDR promises “I’ll send the case study in an hour.” Those are not vague intentions. They are pipeline-critical commitments. And in many teams, they are tracked nowhere.</p>
     <p class="body-text">CRM tasks capture some of this, but only after someone deliberately enters them. Slack is where the promise is actually made. If the tracking system starts later, some follow-ups never make it in.</p>
   </section>
 
-  <section style="padding-top:0">
+  <section style="padding-top:0" data-section-name="what_works">
     <span class="section-label">What works</span>
     <h2>The best system catches follow-ups at the moment they are promised</h2>
     <p class="body-text">Sales teams need a lightweight accountability layer that works inside the deal conversation. That means detecting follow-up commitments in Slack, confirming ownership privately, and nudging the rep before the deadline becomes a missed promise to a buyer.</p>
@@ -85,21 +89,32 @@ footer{background:#0f172a;padding:64px 40px 40px;color:#94a3b8}.footer-grid{disp
     </table>
   </section>
 
-  <section style="padding-top:0">
+  <section style="padding-top:0" data-section-name="where_product_fits">
     <span class="section-label">Where Commitment Crawler fits</span>
     <h2>Private follow-through, not public micromanagement</h2>
     <p class="body-text"><a href="/about">Commitment Crawler</a> is useful for sales teams because it does not try to replace the CRM. It handles the missing layer before CRM hygiene ever begins: the conversational promise. When someone says they will send the quote, recap, intro, or pricing update, the system can capture it and follow up privately.</p>
     <p class="body-text">That makes it especially useful in deal channels, handoff channels, revenue standups, and customer escalation threads where follow-up speed matters directly to pipeline and trust.</p>
     <p class="body-text">Related guides: <a href="/commitment-tracker">commitment tracker</a>, <a href="/slack-task-management">Slack task management</a>, <a href="/action-items-tracking">action item tracking</a>.</p>
+    <div class="cta-inline">
+      <p>Want the full product story for revenue teams? Jump to the main site for the workflow, onboarding path, and pricing tiers.</p>
+      <div class="cta-actions">
+        <a class="cta-btn" href="/" data-cta-name="sales_followup_mid_homepage">Visit the main website</a>
+        <a class="btn btn-secondary" href="/#how-it-works" data-cta-name="sales_followup_mid_how_it_works">See how it works</a>
+      </div>
+    </div>
   </section>
 
-  <div class="cta-box">
+  <div class="cta-box" data-section-name="final_cta">
     <h2>Keep follow-up promises from slipping out of pipeline</h2>
     <p>Track the “I’ll send that today” moments your sales team makes in Slack before they turn into silent churn risk.</p>
-    <a class="cta-btn" href="/auth?mode=signup">Get started — Free</a>
+    <div class="cta-actions" style="justify-content:center">
+      <a class="cta-btn" href="/auth?mode=signup" data-cta-name="sales_followup_bottom_signup">Get started — Free</a>
+      <a class="btn btn-secondary" href="/" data-cta-name="sales_followup_bottom_homepage">Go to homepage</a>
+    </div>
   </div>
 </div>
 <div style="height:80px"></div>
 <footer><div class="footer-grid"><div><div class="footer-logo"><img src="/static/logo.png" alt="Commitment Crawler"/></div><p class="footer-brand-p">The AI accountability layer for teams that run on Slack. Never drop a ball again.</p></div><div class="footer-col"><h4>Product</h4><a href="/#how-it-works">How it works</a><a href="/#features">Features</a><a href="/#pricing">Pricing</a><a href="/#faq">FAQ</a></div><div class="footer-col"><h4>Company</h4><a href="/about">About</a><a href="/changelog">Changelog</a><a href="/security">Security</a><a href="/support">Support</a></div><div class="footer-col"><h4>Resources</h4><a href="/sales-follow-up-tracking">Sales follow-up tracking</a><a href="/agency-accountability-slack">Agency accountability</a><a href="/commitment-tracker">Commitment tracker</a><a href="/action-items-tracking">Action item tracking</a></div></div><div class="footer-bottom"><span>&copy; 2026 Commitment Crawler AI. All rights reserved.</span><span>Built for teams that keep their word.</span></div></footer>
+<script src="/static/js/landing-analytics.js"></script>
 </body>
 </html>

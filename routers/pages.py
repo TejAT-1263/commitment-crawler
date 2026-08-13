@@ -51,8 +51,10 @@ STATIC_ROUTE_FILES = {
     "/slack-productivity-tools-2026": "slack-productivity-tools-2026.html",
     "/commitment-tracker": "commitment-tracker.html",
     "/slack-lists-vs-commitment-crawler": "slack-lists-vs-commitment-crawler.html",
+    "/slack-ai-vs-commitment-crawler": "slack-ai-vs-commitment-crawler.html",
     "/sales-follow-up-tracking": "sales-follow-up-tracking.html",
     "/agency-accountability-slack": "agency-accountability-slack.html",
+    "/agency-accountability-roi": "agency-accountability-roi.html",
     "/client-deliverables-tracking": "client-deliverables-tracking.html",
     "/meeting-follow-up-accountability": "meeting-follow-up-accountability.html",
     "/slack-action-item-tracker": "slack-action-item-tracker.html",
@@ -63,6 +65,18 @@ BLOG_ROUTE_FILES = {
     "/blog/introducing-commitment-crawler": "blog-introducing-commitment-crawler.html",
     "/blog/how-ai-commitment-detection-works": "blog-how-ai-commitment-detection-works.html",
     "/blog/product-analytics-dashboard": "blog-product-analytics-dashboard.html",
+}
+
+SECONDARY_SITEMAP_ROUTES = {
+    "/commitment-tracker": "commitment-tracker.html",
+    "/slack-lists-vs-commitment-crawler": "slack-lists-vs-commitment-crawler.html",
+    "/slack-ai-vs-commitment-crawler": "slack-ai-vs-commitment-crawler.html",
+    "/sales-follow-up-tracking": "sales-follow-up-tracking.html",
+    "/agency-accountability-slack": "agency-accountability-slack.html",
+    "/agency-accountability-roi": "agency-accountability-roi.html",
+    "/client-deliverables-tracking": "client-deliverables-tracking.html",
+    "/meeting-follow-up-accountability": "meeting-follow-up-accountability.html",
+    "/slack-action-item-tracker": "slack-action-item-tracker.html",
 }
 
 
@@ -81,9 +95,10 @@ def _page_lastmod(filename: str) -> str | None:
     return stamp.date().isoformat()
 
 
-def _sitemap_xml() -> str:
+def _sitemap_xml(route_files: dict[str, str] | None = None) -> str:
+    routes = route_files or public_route_files()
     rows = []
-    for route, filename in public_route_files().items():
+    for route, filename in routes.items():
         lastmod = _page_lastmod(filename)
         parts = [f"    <loc>{BASE_URL}{route}</loc>"]
         if lastmod:
@@ -115,6 +130,14 @@ async def logo():
 @router.get("/sitemap.xml", include_in_schema=False)
 async def sitemap():
     return Response(content=_sitemap_xml(), media_type="application/xml")
+
+
+@router.get("/sitemap_1.xml", include_in_schema=False)
+async def sitemap_1():
+    return Response(
+        content=_sitemap_xml(SECONDARY_SITEMAP_ROUTES),
+        media_type="application/xml",
+    )
 
 @router.get("/robots.txt", include_in_schema=False)
 async def robots():
@@ -267,6 +290,9 @@ async def slack_productivity_tools_2026(): return _page("slack-productivity-tool
 
 @router.get("/slack-lists-vs-commitment-crawler", include_in_schema=False)
 async def slack_lists_vs_commitment_crawler(): return _page("slack-lists-vs-commitment-crawler.html")
+
+@router.get("/slack-ai-vs-commitment-crawler", include_in_schema=False)
+async def slack_ai_vs_commitment_crawler(): return _page("slack-ai-vs-commitment-crawler.html")
 
 @router.get("/sales-follow-up-tracking", include_in_schema=False)
 async def sales_follow_up_tracking(): return _page("sales-follow-up-tracking.html")

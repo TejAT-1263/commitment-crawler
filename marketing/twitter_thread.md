@@ -170,7 +170,7 @@
 > - FastAPI + Uvicorn (async, fast)
 > - Groq (Llama 3.3 70b) for inference — sub-second
 > - Supabase (multi-tenant, RLS)
-> - Composio for Google Calendar OAuth
+> - Direct Google Calendar OAuth
 > - APScheduler (no Redis/Celery needed)
 > - Railway for hosting
 >

@@ -20,7 +20,7 @@ Slack bot works in channels it's explicitly invited to. Each message runs throug
 - Multi-language support (our users mix Hindi+English heavily) requires no special handling — just don't hardcode language patterns and the LLM handles it.
 - The silent bug that took longest: `.is_("calendar_event_id", "not.null")` is wrong PostgREST syntax. `.not_.is_("calendar_event_id", "null")` is correct. Broke all accountability loops silently for weeks.
 
-Stack: FastAPI, Groq, Supabase, Composio (Google Calendar OAuth), APScheduler, Railway.
+Stack: FastAPI, Groq, Supabase, direct Google Calendar OAuth, APScheduler, Railway.
 
 20/20 on our accuracy test set including Hinglish and mixed-language messages.
 

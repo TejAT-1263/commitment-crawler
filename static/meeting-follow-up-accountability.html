@@ -53,32 +53,47 @@ footer{background:#0f172a;padding:64px 40px 40px;color:#94a3b8}.footer-grid{disp
 <link rel="stylesheet" href="/static/css/sc.css"/>
 </head>
 <body>
-<nav><a class="nav-logo" href="/"><img src="/static/logo.png" alt="Commitment Crawler"/></a><a class="nav-cta" href="/auth?mode=signup">Get started — Free</a></nav>
+<nav><a class="nav-logo" href="/"><img src="/static/logo.png" alt="Commitment Crawler"/></a><a class="nav-cta" href="/auth?mode=signup" data-cta-name="meeting_followup_nav_signup">Get started — Free</a></nav>
 <div class="container">
-  <div class="hero">
+  <div class="hero" data-section-name="hero">
     <div class="crumb">Use case</div>
     <h1>Meeting follow-up accountability:<br/><span>track what people said they’d do</span></h1>
     <p>Most meeting follow-ups are clear in the moment and invisible a day later. The missing layer is not discussion. It is reliable follow-through capture.</p>
+    <div class="cta-actions" style="justify-content:center;margin-top:28px">
+      <a class="cta-btn" href="/auth?mode=signup" data-cta-name="meeting_followup_hero_signup">Add to Slack — Free</a>
+      <a class="btn btn-secondary" href="/" data-cta-name="meeting_followup_hero_homepage">See the main site</a>
+    </div>
   </div>
-  <section style="padding-top:0">
+  <section style="padding-top:0" data-section-name="what_goes_wrong">
     <span class="section-label">What goes wrong</span>
     <h2>Meeting action items are usually repeated, not tracked</h2>
     <p class="body-text">A meeting ends. Someone posts “I’ll send the recap,” “I’ll talk to finance,” “I’ll update the timeline,” or “I’ll get the draft out tomorrow” in Slack. Everyone feels aligned. Then the week moves on, and the follow-up becomes dependent on memory.</p>
     <p class="body-text">That is why so many teams keep holding “alignment” meetings about things that were already decided once. The missing part is not agreement. It is accountability after the call.</p>
   </section>
-  <section style="padding-top:0">
+  <section style="padding-top:0" data-section-name="what_helps">
     <span class="section-label">What helps</span>
     <h2>Track the follow-up where it is actually stated</h2>
     <p class="body-text">If your team already uses Slack as the post-meeting coordination layer, it makes sense to catch follow-up commitments there instead of waiting for somebody to copy them into another system. <a href="/about">Commitment Crawler</a> is designed for that: it can detect the conversational promise and nudge the owner privately before the loop goes cold.</p>
     <p class="body-text">Related reading: <a href="/slack-meeting-follow-up">Slack meeting follow-up</a>, <a href="/action-items-tracking">action item tracking</a>, <a href="/commitment-tracker">commitment tracker</a>.</p>
+    <div class="cta-inline">
+      <p>If this is your team’s problem, the homepage is the fastest way to see the full workflow and decide whether the product fits your stack.</p>
+      <div class="cta-actions">
+        <a class="cta-btn" href="/#how-it-works" data-cta-name="meeting_followup_mid_how_it_works">See how it works</a>
+        <a class="btn btn-secondary" href="/#pricing" data-cta-name="meeting_followup_mid_pricing">View pricing</a>
+      </div>
+    </div>
   </section>
-  <div class="cta-box">
+  <div class="cta-box" data-section-name="final_cta">
     <h2>Make meeting follow-ups stick</h2>
     <p>Capture the “I’ll do it after the meeting” promises your team makes in Slack before they dissolve into status drift.</p>
-    <a class="cta-btn" href="/auth?mode=signup">Get started — Free</a>
+    <div class="cta-actions" style="justify-content:center">
+      <a class="cta-btn" href="/auth?mode=signup" data-cta-name="meeting_followup_bottom_signup">Get started — Free</a>
+      <a class="btn btn-secondary" href="/" data-cta-name="meeting_followup_bottom_homepage">Go to homepage</a>
+    </div>
   </div>
 </div>
 <div style="height:80px"></div>
 <footer><div class="footer-grid"><div><div class="footer-logo"><img src="/static/logo.png" alt="Commitment Crawler"/></div><p class="footer-brand-p">The AI accountability layer for teams that run on Slack. Never drop a ball again.</p></div><div class="footer-col"><h4>Product</h4><a href="/#how-it-works">How it works</a><a href="/#features">Features</a><a href="/#pricing">Pricing</a><a href="/#faq">FAQ</a></div><div class="footer-col"><h4>Company</h4><a href="/about">About</a><a href="/changelog">Changelog</a><a href="/security">Security</a><a href="/support">Support</a></div><div class="footer-col"><h4>Resources</h4><a href="/meeting-follow-up-accountability">Meeting follow-up</a><a href="/slack-meeting-follow-up">Slack meeting follow-up</a><a href="/action-items-tracking">Action item tracking</a><a href="/commitment-tracker">Commitment tracker</a></div></div><div class="footer-bottom"><span>&copy; 2026 Commitment Crawler AI. All rights reserved.</span><span>Built for teams that keep their word.</span></div></footer>
+<script src="/static/js/landing-analytics.js"></script>
 </body>
 </html>
