@@ -1382,6 +1382,19 @@ async def get_commitment_funnel_by_org() -> dict[str, dict]:
         return {}
 
 
+async def get_commitment_activity_admin() -> list[dict]:
+    """Superadmin: raw commitment activity needed for app-wide monitoring."""
+    client = _get_client()
+    try:
+        res = client.table("commitments").select(
+            "org_id,created_at,last_followup_at,reminder_sent_at"
+        ).execute()
+        return res.data or []
+    except Exception as exc:
+        print(f"[db] get_commitment_activity_admin FAILED: {exc}")
+        return []
+
+
 async def get_org_by_subscription_id(sub_id: str) -> Optional[dict]:
     """Find an org by its legacy subscription-id column if present."""
     client = _get_client()

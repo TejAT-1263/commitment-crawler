@@ -68,9 +68,9 @@ async def lifespan(app: FastAPI):
     print(f"   Paddle        : {'✓' if settings.paddle_webhook_secret else '✗ MISSING'}")
     _DEFAULT_JWT = "change-this-to-a-long-random-secret-in-production"
     jwt_ok     = settings.jwt_secret != _DEFAULT_JWT and len(settings.jwt_secret) >= 32
-    admin_ok   = bool(settings.admin_email_set)
+    admin_ok   = bool(settings.superadmin_email_set)
     print(f"   JWT secret    : {'✓ (custom)' if jwt_ok else '✗ USING DEFAULT'}")
-    print(f"   Admin emails  : {'✓ ' + str(settings.admin_email_set) if admin_ok else '✗ NOT SET — /admin will be inaccessible'}")
+    print(f"   Owner emails  : {'✓ ' + str(settings.superadmin_email_set) if admin_ok else '✗ NOT SET — /admin will be inaccessible'}")
     print(f"   BaseURL       : {settings.app_base_url}\n")
 
     if settings.is_production:
@@ -95,7 +95,7 @@ async def lifespan(app: FastAPI):
             )
         # Soft warnings — app starts but feature is degraded
         if not admin_ok:
-            print("⚠️  ADMIN_EMAILS not set — /admin login will reject everyone. Add it in Railway.")
+            print("⚠️  SUPERADMIN_EMAILS not set (and no ADMIN_EMAILS fallback) — /admin login will reject everyone. Add it in Railway.")
 
     start_scheduler()
 

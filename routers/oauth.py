@@ -254,7 +254,8 @@ async def connect_calendar_callback(request: Request, code: str = "", state: str
 async def admin_dashboard(request: Request, team_id: str):
     """
     HTML dashboard for org admins. Protected by the admin session cookie
-    (same login as /admin). Only super-admins listed in ADMIN_EMAILS can access.
+    (same login as /admin). Only platform owners listed in SUPERADMIN_EMAILS
+    (or legacy ADMIN_EMAILS) can access.
     """
     from routers.admin import _check_admin_cookie
     if not _check_admin_cookie(request):

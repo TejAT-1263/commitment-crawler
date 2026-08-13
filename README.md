@@ -262,10 +262,10 @@ Content-Security-Policy: default-src 'self'; ...
 Strict-Transport-Security: max-age=31536000; includeSubDomains
 ```
 
-### Admin access
+### Owner access
 `/admin` now uses a signed HttpOnly cookie session after email/password login.
 Access is gated by:
-- membership in `ADMIN_EMAILS`
+- membership in `SUPERADMIN_EMAILS` (or legacy `ADMIN_EMAILS`)
 - a valid `app_users` account password
 - an 8-hour signed admin session cookie scoped to `/admin`
 
@@ -435,6 +435,7 @@ All tables have Row-Level Security enabled. The service role key used by the app
 | Method | Path | Auth | Description |
 |---|---|---|---|
 | `GET` | `/admin` | Admin session cookie | Traffic + waitlist dashboard |
+| `GET` | `/admin/monitor` | Admin session cookie | App-wide operating metrics dashboard |
 | `GET` | `/admin/users` | Admin session cookie | All orgs + users + plans |
 | `GET` | `/admin/waitlist` | Admin session cookie | Waitlist table |
 | `GET` | `/admin/waitlist/csv` | Admin session cookie | CSV export |
@@ -513,7 +514,8 @@ Copy `.env.example` to `.env`. All variables with their setup instructions are d
 | `APP_ENV` | Yes | `development` or `production` |
 | `APP_BASE_URL` | Yes | ngrok URL locally, Railway URL in production |
 | `JWT_SECRET` | **Must change** | `python -c "import secrets; print(secrets.token_hex(32))"` |
-| `ADMIN_EMAILS` | Recommended | Comma-separated emails allowed to access `/admin` |
+| `SUPERADMIN_EMAILS` | Recommended | Comma-separated platform-owner emails allowed to access `/admin` |
+| `ADMIN_EMAILS` | Legacy fallback | Old alias for `SUPERADMIN_EMAILS`; keep only for backward compatibility |
 | `SLACK_SIGNING_SECRET` | Yes | From Slack app Basic Information |
 | `SLACK_CLIENT_ID` | Yes | From Slack app Basic Information |
 | `SLACK_CLIENT_SECRET` | Yes | From Slack app Basic Information |

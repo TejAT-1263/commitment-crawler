@@ -1,13 +1,14 @@
 """
 routers/admin.py — Unified admin dashboard.
 
-GET  /admin/login          — login form (email + password)
+GET  /admin/login          — owner login form (email + password)
 POST /admin/login          — verify credentials, set HttpOnly session cookie
 GET  /admin                — traffic + waitlist overview (cookie auth)
 GET  /admin/users          — all workspaces + users + plan breakdown (cookie auth)
 GET  /admin/logout         — clear session cookie
 
-Admin access is controlled by the ADMIN_EMAILS env var (comma-separated).
+Platform owner access is controlled by SUPERADMIN_EMAILS. ADMIN_EMAILS
+continues to work as a legacy fallback.
 No shared token — uses the same app_users credentials as the main app.
 """
 import hmac
@@ -39,15 +40,15 @@ def _make_session_value(email: str) -> str:
 
 
 def _check_admin_cookie(request: Request) -> bool:
-    """Return True if the cookie matches a valid admin session."""
+    """Return True if the cookie matches a valid platform-owner session."""
     from config import settings
     cookie = request.cookies.get(_ADMIN_COOKIE, "")
     if not cookie:
         return False
-    # Cookie is HMAC(jwt_secret, "admin:<email>") for each admin email
+    # Cookie is HMAC(jwt_secret, "admin:<email>") for each owner email
     return any(
         _hmac.compare_digest(cookie, _make_session_value(email))
-        for email in settings.admin_email_set
+        for email in settings.superadmin_email_set
     )
 
 
@@ -70,6 +71,7 @@ from db.client import (
     get_all_slack_users_admin,
     get_commitment_counts_by_org,
     get_commitment_funnel_by_org,
+    get_commitment_activity_admin,
     get_effective_plan,
     get_analytics_summary,
     create_promo_code,
@@ -79,6 +81,159 @@ from db.client import (
 from config import settings
 
 router = APIRouter()
+
+
+def _parse_iso_dt(raw: object) -> datetime | None:
+    if not raw:
+        return None
+    try:
+        value = datetime.fromisoformat(str(raw).replace("Z", "+00:00"))
+        if value.tzinfo is None:
+            return value.replace(tzinfo=timezone.utc)
+        return value
+    except ValueError:
+        return None
+
+
+def _build_monitor_metrics(
+    orgs: list[dict],
+    users: list[dict],
+    commitments: list[dict],
+    *,
+    now: datetime | None = None,
+) -> dict:
+    """Derive app-wide monitoring numbers from raw org, user, and commitment rows."""
+    now = now or datetime.now(timezone.utc)
+    since_7d = now - timedelta(days=7)
+    since_30d = now - timedelta(days=30)
+
+    users_by_org: dict[str, list[dict]] = {}
+    for user in users:
+        oid = str(user.get("org_id") or "")
+        users_by_org.setdefault(oid, []).append(user)
+
+    commitment_metrics: dict[str, dict] = {}
+    followups_7d = 0
+    followups_30d = 0
+    commitments_7d = 0
+    commitments_30d = 0
+    active_orgs_7d: set[str] = set()
+    active_orgs_30d: set[str] = set()
+
+    for row in commitments:
+        oid = str(row.get("org_id") or "")
+        if not oid:
+            continue
+
+        created_at = _parse_iso_dt(row.get("created_at"))
+        followup_at = _parse_iso_dt(row.get("last_followup_at")) or _parse_iso_dt(row.get("reminder_sent_at"))
+
+        item = commitment_metrics.setdefault(
+            oid,
+            {
+                "commit_count": 0,
+                "first_commitment_at": None,
+                "latest_commitment_at": None,
+                "had_followup": False,
+            },
+        )
+        item["commit_count"] += 1
+        if created_at and (item["first_commitment_at"] is None or created_at < item["first_commitment_at"]):
+            item["first_commitment_at"] = created_at
+        if created_at and (item["latest_commitment_at"] is None or created_at > item["latest_commitment_at"]):
+            item["latest_commitment_at"] = created_at
+        if followup_at:
+            item["had_followup"] = True
+
+        if created_at and created_at >= since_7d:
+            commitments_7d += 1
+            active_orgs_7d.add(oid)
+        if created_at and created_at >= since_30d:
+            commitments_30d += 1
+            active_orgs_30d.add(oid)
+
+        if followup_at and followup_at >= since_7d:
+            followups_7d += 1
+            active_orgs_7d.add(oid)
+        if followup_at and followup_at >= since_30d:
+            followups_30d += 1
+            active_orgs_30d.add(oid)
+
+    plan_counts: dict[str, int] = {"sandbox": 0, "professional": 0, "workspace": 0, "growth": 0}
+    total_installs_7d = 0
+    total_installs_30d = 0
+    paid_orgs = 0
+    calendar_connected_orgs = 0
+    calendar_connected_users = 0
+    captured_orgs = 0
+    followed_up_orgs = 0
+    retained_orgs = 0
+    retention_eligible_orgs = 0
+
+    for org in orgs:
+        oid = str(org.get("id") or "")
+        plan_key = get_effective_plan(org)
+        plan_counts[plan_key] = plan_counts.get(plan_key, 0) + 1
+        if plan_key != "sandbox":
+            paid_orgs += 1
+
+        installed_at = _parse_iso_dt(org.get("created_at"))
+        if installed_at and installed_at >= since_7d:
+            total_installs_7d += 1
+        if installed_at and installed_at >= since_30d:
+            total_installs_30d += 1
+
+        org_users = users_by_org.get(oid, [])
+        connected_here = sum(1 for user in org_users if user.get("calendar_connected"))
+        if connected_here:
+            calendar_connected_orgs += 1
+            calendar_connected_users += connected_here
+
+        funnel = commitment_metrics.get(oid, {})
+        if funnel.get("commit_count", 0) > 0:
+            captured_orgs += 1
+        if funnel.get("had_followup"):
+            followed_up_orgs += 1
+
+        latest_commitment_at = funnel.get("latest_commitment_at")
+        if installed_at and (now - installed_at).days >= 14:
+            retention_eligible_orgs += 1
+            if latest_commitment_at and latest_commitment_at >= (installed_at + timedelta(days=14)):
+                retained_orgs += 1
+
+    total_users = len(users)
+    users_7d = sum(1 for user in users if (_parse_iso_dt(user.get("created_at")) or now) >= since_7d)
+    users_30d = sum(1 for user in users if (_parse_iso_dt(user.get("created_at")) or now) >= since_30d)
+    total_orgs = len(orgs)
+
+    return {
+        "total_orgs": total_orgs,
+        "total_users": total_users,
+        "total_commitments": len(commitments),
+        "paid_orgs": paid_orgs,
+        "paid_org_pct": int((paid_orgs / total_orgs) * 100) if total_orgs else 0,
+        "plan_counts": plan_counts,
+        "calendar_connected_orgs": calendar_connected_orgs,
+        "calendar_connected_users": calendar_connected_users,
+        "calendar_org_pct": int((calendar_connected_orgs / total_orgs) * 100) if total_orgs else 0,
+        "captured_orgs": captured_orgs,
+        "captured_org_pct": int((captured_orgs / total_orgs) * 100) if total_orgs else 0,
+        "followed_up_orgs": followed_up_orgs,
+        "followed_up_org_pct": int((followed_up_orgs / total_orgs) * 100) if total_orgs else 0,
+        "retained_orgs": retained_orgs,
+        "retention_eligible_orgs": retention_eligible_orgs,
+        "retained_org_pct": int((retained_orgs / retention_eligible_orgs) * 100) if retention_eligible_orgs else 0,
+        "installs_7d": total_installs_7d,
+        "installs_30d": total_installs_30d,
+        "users_7d": users_7d,
+        "users_30d": users_30d,
+        "commitments_7d": commitments_7d,
+        "commitments_30d": commitments_30d,
+        "followups_7d": followups_7d,
+        "followups_30d": followups_30d,
+        "active_orgs_7d": len(active_orgs_7d),
+        "active_orgs_30d": len(active_orgs_30d),
+    }
 
 _LOGIN_HTML = """<!DOCTYPE html><html lang="en"><head>
 <meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
@@ -97,8 +252,8 @@ button:hover{{opacity:.9}}
 .err{{color:#f87171;font-size:.82rem;margin-top:12px}}
 </style></head><body>
 <div class="card">
-  <h1>Admin Access</h1>
-  <p>Sign in with your Commitment Crawler account.</p>
+  <h1>Owner Access</h1>
+  <p>Sign in with your platform owner account.</p>
   <form method="POST" action="/admin/login">
     <input type="hidden" name="csrf_token" value="{csrf_token}"/>
     <label for="e">Email</label>
@@ -137,7 +292,7 @@ async def admin_login_submit(request: Request):
 
     err = HTMLResponse(
         _LOGIN_HTML.format(csrf_token=_generate_csrf(),
-                           error='<p class="err">Incorrect credentials or not an admin account.</p>'),
+                           error='<p class="err">Incorrect credentials or not a platform owner account.</p>'),
         status_code=401,
     )
 
@@ -145,8 +300,8 @@ async def admin_login_submit(request: Request):
     if not csrf_form or not csrf_cookie or not hmac.compare_digest(csrf_form, csrf_cookie):
         return err
 
-    # Must be in the admin email list
-    if email not in settings.admin_email_set:
+    # Must be in the platform owner email list
+    if email not in settings.superadmin_email_set:
         return err
 
     # Must have a valid app_users account with correct password
@@ -303,6 +458,8 @@ tr:hover .td{{background:rgba(255,255,255,.015)}}
     </div>
     <div class="hd-right">
       <a class="btn-sm" href="/admin">Refresh</a>
+      <a class="btn-sm" href="/admin/monitor">Monitor</a>
+      <a class="btn-sm" href="/admin/users">Users</a>
       <a class="btn-sm" href="/admin/waitlist/csv">Export CSV</a>
     </div>
   </div>
@@ -430,9 +587,250 @@ tr:hover .td{{background:rgba(255,255,255,.015)}}
 
   <div class="export">
     <a href="/admin/waitlist/csv">Download CSV</a>
+    <a href="/admin/monitor" style="background:rgba(16,185,129,.12);border-color:rgba(16,185,129,.28);color:#34d399">View app monitor →</a>
     <a href="/admin/users" style="background:rgba(99,102,241,.12);border-color:rgba(99,102,241,.3);color:#818cf8">View installs & users →</a>
   </div>
 
+</div>
+</body>
+</html>"""
+
+    return HTMLResponse(html)
+
+
+@router.get("/admin/monitor", include_in_schema=False)
+async def admin_monitor(request: Request):
+    """Single-pane owner dashboard for app-wide operating metrics."""
+    if not _check_admin_cookie(request):
+        return RedirectResponse(url="/admin/login", status_code=303)
+
+    stats, signups, referrers, engagement, orgs, users, commitments = (
+        await get_page_view_stats(),
+        await get_waitlist_signups(),
+        await get_referrer_breakdown(),
+        await get_analytics_summary(days=14),
+        await get_all_organizations_admin(),
+        await get_all_slack_users_admin(),
+        await get_commitment_activity_admin(),
+    )
+    monitor = _build_monitor_metrics(orgs, users, commitments)
+    now = datetime.now(timezone.utc)
+
+    total_views = stats["total"]
+    week_views = stats["week"]
+    total_signups = len(signups)
+    conversion = f"{(total_signups / total_views * 100):.1f}%" if total_views else "—"
+    now_str = now.strftime("%d %b %Y, %H:%M UTC")
+
+    plan_pills = "".join(
+        f'<div class="pill"><strong>{count}</strong>{_h(PLAN_CONFIG.get(plan_key, PLAN_CONFIG["sandbox"])["display_name"])}</div>'
+        for plan_key, count in monitor["plan_counts"].items()
+        if count
+    )
+
+    referrer_rows = "".join(
+        f'<tr>'
+        f'<td class="td">{_h(item["source"])}</td>'
+        f'<td class="td"><strong style="color:#818cf8">{item["count"]}</strong></td>'
+        f'<td class="td tgray">{int(item["count"] / total_views * 100) if total_views else 0}%</td>'
+        f'</tr>'
+        for item in referrers[:8]
+    ) or '<tr><td class="td" colspan="3" style="text-align:center;color:#475569">No traffic data yet.</td></tr>'
+
+    html = f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>App Monitor — CommitmentCrawler</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+<style>
+*{{box-sizing:border-box;margin:0;padding:0}}
+body{{background:#05050f;color:#f8fafc;font-family:'Inter',sans-serif;min-height:100vh;-webkit-font-smoothing:antialiased}}
+.page{{max-width:1220px;margin:0 auto;padding:40px 32px}}
+.hd{{display:flex;align-items:center;justify-content:space-between;margin-bottom:32px;flex-wrap:wrap;gap:16px}}
+.hd-left h1{{font-size:1.65rem;font-weight:800;letter-spacing:-.04em}}
+.hd-left p{{font-size:.84rem;color:#64748b;margin-top:4px}}
+.hd-right{{display:flex;gap:10px;flex-wrap:wrap}}
+.btn-sm{{padding:7px 16px;border-radius:8px;font-size:.78rem;font-weight:600;text-decoration:none;border:1px solid rgba(255,255,255,.1);color:#94a3b8;background:rgba(255,255,255,.04)}}
+.btn-sm:hover{{background:rgba(255,255,255,.08)}}
+.section{{margin-bottom:28px}}
+.section-title{{font-size:.76rem;font-weight:800;text-transform:uppercase;letter-spacing:.13em;color:#64748b;margin-bottom:12px}}
+.stats{{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}}
+@media(max-width:980px){{.stats{{grid-template-columns:repeat(2,1fr)}}}}
+@media(max-width:560px){{.stats{{grid-template-columns:1fr}}}}
+.stat{{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.07);border-radius:14px;padding:18px 18px}}
+.stat-label{{font-size:.69rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:#64748b;margin-bottom:10px}}
+.stat-val{{font-size:2rem;font-weight:900;letter-spacing:-.05em;line-height:1}}
+.stat-sub{{font-size:.74rem;color:#94a3b8;margin-top:6px;line-height:1.45}}
+.funnel{{display:grid;grid-template-columns:repeat(5,1fr);gap:14px}}
+@media(max-width:980px){{.funnel{{grid-template-columns:repeat(2,1fr)}}}}
+@media(max-width:560px){{.funnel{{grid-template-columns:1fr}}}}
+.funnel-card{{background:linear-gradient(180deg,rgba(99,102,241,.08),rgba(15,23,42,.55));border:1px solid rgba(99,102,241,.18);border-radius:14px;padding:18px}}
+.step{{font-size:.68rem;font-weight:800;text-transform:uppercase;letter-spacing:.13em;color:#818cf8;margin-bottom:10px}}
+.num{{font-size:1.9rem;font-weight:900;letter-spacing:-.05em;line-height:1}}
+.meta{{font-size:.75rem;color:#94a3b8;margin-top:6px;line-height:1.45}}
+.two-col{{display:grid;grid-template-columns:1.3fr .9fr;gap:14px}}
+@media(max-width:980px){{.two-col{{grid-template-columns:1fr}}}}
+.card{{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.07);border-radius:14px;padding:18px}}
+.pill-row{{display:flex;gap:10px;flex-wrap:wrap}}
+.pill{{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:10px;padding:10px 14px;font-size:.82rem;display:flex;align-items:center;gap:8px}}
+.pill strong{{font-size:1rem;color:#f8fafc}}
+table{{width:100%;border-collapse:collapse}}
+th{{padding:11px 0;text-align:left;font-size:.68rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#475569;border-bottom:1px solid rgba(255,255,255,.05)}}
+.td{{padding:12px 0;font-size:.85rem;border-bottom:1px solid rgba(255,255,255,.04)}}
+tr:last-child .td{{border-bottom:none}}
+.tgray{{color:#64748b}}
+.c-blue{{color:#818cf8}}.c-green{{color:#34d399}}.c-violet{{color:#a78bfa}}.c-amber{{color:#fbbf24}}.c-sky{{color:#60a5fa}}.c-slate{{color:#94a3b8}}
+.note{{font-size:.78rem;color:#64748b;line-height:1.5}}
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="hd">
+    <div class="hd-left">
+      <h1>App Monitor</h1>
+      <p>Whole-product operating view · {now_str}</p>
+    </div>
+    <div class="hd-right">
+      <a class="btn-sm" href="/admin/monitor">Refresh</a>
+      <a class="btn-sm" href="/admin">Traffic</a>
+      <a class="btn-sm" href="/admin/users">Users</a>
+      <a class="btn-sm" href="/admin/promo">Promo</a>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">Scale Right Now</div>
+    <div class="stats">
+      <div class="stat">
+        <div class="stat-label">Workspaces</div>
+        <div class="stat-val c-blue">{monitor["total_orgs"]}</div>
+        <div class="stat-sub">{monitor["installs_30d"]} installs in the last 30 days</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Paid workspaces</div>
+        <div class="stat-val c-green">{monitor["paid_orgs"]}</div>
+        <div class="stat-sub">{monitor["paid_org_pct"]}% of all workspaces are on paid plans</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Slack users</div>
+        <div class="stat-val c-violet">{monitor["total_users"]}</div>
+        <div class="stat-sub">{monitor["users_30d"]} new users joined in the last 30 days</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Commitments</div>
+        <div class="stat-val c-amber">{monitor["total_commitments"]:,}</div>
+        <div class="stat-sub">{monitor["commitments_30d"]} commitments captured in the last 30 days</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">Product Funnel</div>
+    <div class="funnel">
+      <div class="funnel-card">
+        <div class="step">Install</div>
+        <div class="num c-blue">{monitor["total_orgs"]}</div>
+        <div class="meta">Slack workspaces that installed the app.</div>
+      </div>
+      <div class="funnel-card">
+        <div class="step">Calendar Connect</div>
+        <div class="num c-green">{monitor["calendar_connected_orgs"]}</div>
+        <div class="meta">{monitor["calendar_org_pct"]}% of installs have at least one connected calendar.</div>
+      </div>
+      <div class="funnel-card">
+        <div class="step">First Commitment</div>
+        <div class="num c-violet">{monitor["captured_orgs"]}</div>
+        <div class="meta">{monitor["captured_org_pct"]}% of installs have captured at least one commitment.</div>
+      </div>
+      <div class="funnel-card">
+        <div class="step">First Follow-up</div>
+        <div class="num c-amber">{monitor["followed_up_orgs"]}</div>
+        <div class="meta">{monitor["followed_up_org_pct"]}% of installs reached accountability follow-up.</div>
+      </div>
+      <div class="funnel-card">
+        <div class="step">Retained Org</div>
+        <div class="num c-sky">{monitor["retained_orgs"]}</div>
+        <div class="meta">{monitor["retained_org_pct"]}% of eligible installs were still active 14+ days later.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">Recent Operating Windows</div>
+    <div class="stats">
+      <div class="stat">
+        <div class="stat-label">Last 7 days</div>
+        <div class="stat-val c-blue">{monitor["installs_7d"]}</div>
+        <div class="stat-sub">new installs · {monitor["users_7d"]} new Slack users · {monitor["active_orgs_7d"]} active orgs</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">7-day execution</div>
+        <div class="stat-val c-green">{monitor["commitments_7d"]}</div>
+        <div class="stat-sub">commitments captured · {monitor["followups_7d"]} reminders or follow-ups sent</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Last 30 days</div>
+        <div class="stat-val c-violet">{monitor["installs_30d"]}</div>
+        <div class="stat-sub">new installs · {monitor["users_30d"]} new Slack users · {monitor["active_orgs_30d"]} active orgs</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">30-day execution</div>
+        <div class="stat-val c-amber">{monitor["commitments_30d"]}</div>
+        <div class="stat-sub">commitments captured · {monitor["followups_30d"]} reminders or follow-ups sent</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section two-col">
+    <div class="card">
+      <div class="section-title">Acquisition And Engagement</div>
+      <div class="stats" style="grid-template-columns:repeat(2,1fr);margin-bottom:14px">
+        <div class="stat">
+          <div class="stat-label">Page views</div>
+          <div class="stat-val c-blue">{total_views:,}</div>
+          <div class="stat-sub">{week_views} views in the last 7 days</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Sessions</div>
+          <div class="stat-val c-violet">{engagement["total_sessions"]:,}</div>
+          <div class="stat-sub">JavaScript-tracked sessions in the last 14 days</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">CTA click rate</div>
+          <div class="stat-val c-green">{engagement["cta_click_rate"]}</div>
+          <div class="stat-sub">share of tracked sessions that clicked a CTA</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Legacy waitlist conv.</div>
+          <div class="stat-val c-amber">{conversion}</div>
+          <div class="stat-sub">{total_signups} historical waitlist signups from {total_views:,} page views</div>
+        </div>
+      </div>
+      <div class="pill-row">
+        {''.join(f'<div class="pill"><strong>{item["count"]}</strong>{_h(item["name"])}</div>' for item in engagement["top_ctas"]) or '<div class="note">No CTA click events captured yet.</div>'}
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-title">Plan Mix</div>
+      <div class="pill-row">{plan_pills or '<div class="note">No installed workspaces yet.</div>'}</div>
+      <div class="section-title" style="margin-top:18px">Connected Calendars</div>
+      <div class="note">{monitor["calendar_connected_users"]} Slack users currently have Google Calendar connected across {monitor["calendar_connected_orgs"]} workspaces.</div>
+      <div class="section-title" style="margin-top:18px">Retention Definition</div>
+      <div class="note">A retained org is one installed at least 14 days ago that still shows commitment activity on or after day 14. Eligible pool: {monitor["retention_eligible_orgs"]} orgs.</div>
+    </div>
+  </div>
+
+  <div class="section card">
+    <div class="section-title">Top Traffic Sources</div>
+    <table>
+      <thead>
+        <tr><th>Source</th><th>Visits</th><th>Share</th></tr>
+      </thead>
+      <tbody>{referrer_rows}</tbody>
+    </table>
+  </div>
 </div>
 </body>
 </html>"""
@@ -487,7 +885,7 @@ async def admin_generate_promo(request: Request):
 
     # Determine which admin is generating this (from cookie → email match)
     admin_email = "admin"
-    for email in settings.admin_email_set:
+    for email in settings.superadmin_email_set:
         if _hmac.compare_digest(
             request.cookies.get(_ADMIN_COOKIE, ""),
             _make_session_value(email),
@@ -600,6 +998,7 @@ input::placeholder{{color:#334155}}
     <div style="display:flex;gap:10px">
       <a class="btn-sm" href="/admin/promo">Refresh</a>
       <a class="btn-sm" href="/admin">← Traffic</a>
+      <a class="btn-sm" href="/admin/monitor">Monitor</a>
       <a class="btn-sm" href="/admin/users">Users</a>
     </div>
   </div>
@@ -936,6 +1335,7 @@ tr:last-child .td{{border-bottom:none}}
     <div class="hd-right">
       <a class="btn-sm" href="/admin/users">Refresh</a>
       <a class="btn-sm" href="/admin">← Traffic</a>
+      <a class="btn-sm" href="/admin/monitor">Monitor</a>
     </div>
   </div>
 

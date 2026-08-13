@@ -224,7 +224,8 @@ class Settings(BaseSettings):
     # ── App ────────────────────────────────────────────────────────────────────
     app_env: str = "development"
     app_base_url: str = "http://localhost:8000"
-    admin_emails: str = ""   # Comma-separated list of emails that can access /admin
+    admin_emails: str = ""   # Legacy alias for SUPERADMIN_EMAILS
+    superadmin_emails: str = ""   # Comma-separated emails allowed to access /admin
     indexnow_key: str = ""
     indexnow_auto_submit: bool = False
 
@@ -241,8 +242,19 @@ class Settings(BaseSettings):
 
     @property
     def admin_email_set(self) -> set[str]:
-        """Return the set of lowercase admin emails."""
+        """Return the legacy admin email allowlist."""
         return {e.strip().lower() for e in self.admin_emails.split(",") if e.strip()}
+
+    @property
+    def superadmin_email_set(self) -> set[str]:
+        """Return the platform-owner allowlist for /admin access.
+
+        Falls back to ADMIN_EMAILS so existing deployments keep working until
+        they migrate to the clearer SUPERADMIN_EMAILS name.
+        """
+        if self.superadmin_emails.strip():
+            return {e.strip().lower() for e in self.superadmin_emails.split(",") if e.strip()}
+        return self.admin_email_set
 
 
 @lru_cache
