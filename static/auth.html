@@ -179,6 +179,14 @@ body{font-family:'Inter',system-ui,sans-serif;background:#f8faff;color:#0f172a;-
             </div>
             <div class="pwd-strength"><div class="pwd-strength-fill" id="pwd-fill"></div></div>
           </div>
+          <div class="field">
+            <label class="field-label">Promo code <span style="color:var(--text-3);font-weight:500;text-transform:none;letter-spacing:0">optional</span></label>
+            <div class="field-wrap">
+              <span class="field-icon"><svg viewBox="0 0 24 24"><path d="M4 7a2 2 0 0 1 2-2h7l7 7-8 8-7-7V7z"/><circle cx="9.5" cy="9.5" r="1.5"/></svg></span>
+              <input id="su-promo-code" type="text" class="field-input" placeholder="e.g. PARTNERCODE" autocomplete="off" oninput="this.value=this.value.toUpperCase()"/>
+            </div>
+            <p class="terms-note" style="margin-top:8px">If someone shared a beta code with you, enter it here before creating your account.</p>
+          </div>
           <button class="auth-btn" id="su-btn" onclick="doSignUp()">Create account →</button>
           <p class="terms-note">By creating an account you agree to our <a href="/terms">Terms</a> and <a href="/privacy">Privacy Policy</a>.</p>
         </div>
@@ -213,6 +221,7 @@ body{font-family:'Inter',system-ui,sans-serif;background:#f8faff;color:#0f172a;-
 const P = new URLSearchParams(location.search);
 const PLAN = P.get('plan') || '';
 const MODE = P.get('mode') || 'signin';
+const PROMO = (P.get('promo') || '').trim().toUpperCase();
 
 // ── Plan banner ───────────────────────────────────────────────────────────────
 const PLAN_INFO = {
@@ -226,6 +235,10 @@ if(PLAN && PLAN_INFO[PLAN]){
   b.classList.add('visible');
   document.getElementById('plan-title').textContent = PLAN_INFO[PLAN].title;
   document.getElementById('plan-desc').textContent  = PLAN_INFO[PLAN].desc;
+}
+if(PROMO){
+  const promoInput=document.getElementById('su-promo-code');
+  if(promoInput) promoInput.value = PROMO;
 }
 if(MODE==='signup') switchTab('signup');
 
@@ -324,12 +337,13 @@ async function doSignUp(){
   const name=(document.getElementById('su-name').value||'').trim();
   const email=(document.getElementById('su-email').value||'').trim().toLowerCase();
   const password=document.getElementById('su-password').value;
+  const promoCode=(document.getElementById('su-promo-code').value||'').trim().toUpperCase();
   if(!name){showMsg('Please enter your name.');shakeInput('su-name');return;}
   if(!EMAIL_RE.test(email)){showMsg('Please enter a valid email.');shakeInput('su-email');return;}
   if(password.length<8){showMsg('Password must be at least 8 characters.');shakeInput('su-password');return;}
   setLoading('su-btn',true,'Create account →'); clearMsg();
   try{
-    const res=await fetch('/api/auth/signup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({full_name:name,email,password})});
+    const res=await fetch('/api/auth/signup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({full_name:name,email,password,promo_code:promoCode})});
     const data=await res.json();
     if(!res.ok){showMsg(data.error||'Something went wrong.');setLoading('su-btn',false,'Create account →');return;}
     saveToken(data.token);
