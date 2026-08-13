@@ -518,7 +518,11 @@ async def _run_pipeline(
         if record_id:
             # Skip DM if the commitment was already acted on (confirmed OR dismissed)
             existing = await get_commitment(record_id)
-            if existing and (getattr(existing, "confirmed", False) or getattr(existing, "completed", False)):
+            if existing and (
+                getattr(existing, "confirmed", False)
+                or getattr(existing, "dismissed", False)
+                or (not getattr(existing, "confirmed", False) and getattr(existing, "completed", False))
+            ):
                 print(f"[pipeline] commitment already acted on (confirmed/dismissed) — skipping DM")
                 logfire.info("Skipped DM: commitment already acted on", record_id=record_id)
                 return
@@ -710,9 +714,9 @@ async def slack_interact(request: Request):
     if action_id == "confirm_commitment_free":
         asyncio.create_task(_handle_confirm(record_id=record_id, user_id=user_id, team_id=team_id, channel_id=channel_id))
     elif action_id == "dismiss_commitment":
-        asyncio.create_task(update_commitment_status(record_id=record_id, confirmed=False, completed=True, org_id=_org_id, user_id=user_id))
+        asyncio.create_task(update_commitment_status(record_id=record_id, confirmed=False, completed=False, dismissed=True, org_id=_org_id, user_id=user_id))
     elif action_id == "mark_completed":
-        asyncio.create_task(update_commitment_status(record_id=record_id, confirmed=True, completed=True, org_id=_org_id, user_id=user_id))
+        asyncio.create_task(update_commitment_status(record_id=record_id, confirmed=True, completed=True, dismissed=False, org_id=_org_id, user_id=user_id))
     elif action_id == "delay_commitment":
         asyncio.create_task(_handle_delay(record_id=record_id, user_id=user_id, team_id=team_id))
 

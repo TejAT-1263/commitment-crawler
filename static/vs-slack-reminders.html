@@ -111,7 +111,7 @@ footer{padding:32px 0;border-top:1px solid var(--border);text-align:center}
 
 <nav>
   <a class="nav-logo" href="/"><img src="/static/logo.png" alt="Commitment Crawler"/></a>
-  <a class="nav-cta" href="/#waitlist-bottom">Join the waitlist</a>
+  <a class="nav-cta" href="/auth?mode=signup">Get started — Free</a>
 </nav>
 
 <div class="container">
@@ -235,11 +235,10 @@ footer{padding:32px 0;border-top:1px solid var(--border);text-align:center}
   <div class="cta-box">
     <h2>See if Commitment Crawler solves your problem</h2>
     <p>Free to start. 30 seconds to install. Works from the first message in your Slack channels.</p>
-    <div class="wl-form">
-      <input class="wl-input" type="email" placeholder="your@email.com" id="email-vs" autocomplete="email"/>
-      <button class="wl-btn" onclick="submitWL()">Join the waitlist</button>
+    <div class="cta-actions" style="justify-content:center">
+      <a class="cta-btn" href="/auth?mode=signup" data-cta-name="vs_slack_reminders_bottom_signup">Get started — Free</a>
+      <a class="btn btn-secondary" href="/#pricing" data-cta-name="vs_slack_reminders_bottom_pricing">View pricing</a>
     </div>
-    <div class="wl-msg" id="msg-vs"></div>
     <p class="wl-note">No credit card · No setup for your team</p>
   </div>
 
@@ -277,21 +276,6 @@ footer{padding:32px 0;border-top:1px solid var(--border);text-align:center}
   </div>
 </footer>
 
-<script>
-async function submitWL(){
-  const input=document.getElementById('email-vs');
-  const msg=document.getElementById('msg-vs');
-  const email=(input.value||'').trim().toLowerCase();
-  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){msg.style.color='#f87171';msg.textContent='Please enter a valid email.';return;}
-  const btn=input.nextElementSibling;btn.disabled=true;btn.textContent='Joining...';
-  try{
-    const r=await fetch('/waitlist',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,source:'vs-slack-reminders'})});
-    if(r.ok){msg.style.color='#34d399';msg.textContent="You're on the list.";input.value='';}
-    else{msg.style.color='#f87171';msg.textContent='Something went wrong.';btn.disabled=false;btn.textContent='Join the waitlist';}
-  }catch{msg.style.color='#f87171';msg.textContent='Network error.';btn.disabled=false;btn.textContent='Join the waitlist';}
-}
-document.getElementById('email-vs').addEventListener('keydown',e=>{if(e.key==='Enter')submitWL();});
-</script>
 <script src="/static/js/landing-analytics.js"></script>
 </body>
 </html>

@@ -56,7 +56,7 @@ User types in Slack channel
             │  BackgroundTask
             ▼
 ┌─────────────────────────┐
-│  LLM Extractor          │  Groq (llama-3.3-70b-versatile)
+│  LLM Extractor          │  OpenRouter-first OpenAI-compatible chain
 │  + conversation context │  Fetches prior 5 lines if ≤15 words
 │  → CommitmentExtraction │  is_commitment, task, deadline, recipient...
 └───────────┬─────────────┘
@@ -119,7 +119,7 @@ commitment-crawler/
 │   ├── auth_api.py            POST /api/auth/signup|login|forgot-password · GET /api/me
 │   ├── billing.py             GET /api/billing/checkout-url · /status · POST /webhook · /update-seats
 │   ├── waitlist.py            POST /waitlist · GET /admin/waitlist[/csv]
-│   ├── admin.py               GET /admin · /admin/users (token-protected)
+│   ├── admin.py               GET /admin · /admin/users (cookie-session admin auth)
 │   ├── pages.py               Static page routes: /privacy, /terms, /security, /about
 │   ├── gmail.py               GET /connect-gmail · poll_all_gmail_accounts()
 │   ├── whatsapp.py            POST /webhooks/whatsapp/events
@@ -144,8 +144,8 @@ commitment-crawler/
 │       └── 002_add_auth_billing.sql   app_users, plan/billing columns
 │
 ├── static/                    All frontend pages (served as FileResponse)
-│   ├── waitlist.html          Public landing + waitlist signup (serves /)
-│   ├── index.html             Full product landing (/product?token=...)
+│   ├── waitlist.html          Legacy waitlist page asset (current /waitlist route redirects to signup)
+│   ├── index.html             Primary product landing (serves /)
 │   ├── auth.html              Sign in / Sign up (/auth)
 │   ├── app.html               Authenticated web dashboard (/app)
 │   ├── privacy.html, terms.html, security.html, about.html, changelog.html
@@ -165,7 +165,7 @@ commitment-crawler/
 | Layer | Technology | Notes |
 |---|---|---|
 | Web framework | FastAPI + Uvicorn | Async-native, auto-docs at `/docs` |
-| AI extraction | Groq (llama-3.3-70b-versatile) via Pydantic-AI | Sub-second structured output |
+| AI extraction | OpenRouter-first OpenAI-compatible chain via Pydantic-AI | `gpt-oss-120b` primary with provider fallbacks |
 | Calendar | Google OAuth + Calendar API | Per-user tokens stored in Supabase and refreshed directly |
 | Messaging | Slack SDK v3 (AsyncWebClient) | Block Kit, Events API v2, ephemeral DMs |
 | Database | Supabase (PostgreSQL) | Row-Level Security, service role key |
@@ -262,16 +262,19 @@ Content-Security-Policy: default-src 'self'; ...
 Strict-Transport-Security: max-age=31536000; includeSubDomains
 ```
 
-### Admin token delivery
-`/admin`, `/admin/users`, `/admin/waitlist` accept the dashboard token via:
-- `Authorization: Bearer TOKEN` header — preferred, does not appear in Railway logs
-- `?token=TOKEN` query string — accepted for backward compatibility
+### Admin access
+`/admin` now uses a signed HttpOnly cookie session after email/password login.
+Access is gated by:
+- membership in `ADMIN_EMAILS`
+- a valid `app_users` account password
+- an 8-hour signed admin session cookie scoped to `/admin`
 
 ### Production startup guard
 On `APP_ENV=production`, the server refuses to start if:
-- `JWT_SECRET` or `DASHBOARD_TOKEN` are still set to their placeholder defaults
-- `GROQ_API_KEY` is missing
+- `JWT_SECRET` is unsafe or still default-like
+- no primary LLM credentials are configured (`LLM_API_KEY` or provider-specific key)
 - `SUPABASE_URL` or `SUPABASE_SERVICE_KEY` are missing
+- `ENCRYPTION_KEY` is missing
 
 ---
 
@@ -428,13 +431,13 @@ All tables have Row-Level Security enabled. The service role key used by the app
 | `GET` | `/connect-calendar` | HMAC token | Google Calendar OAuth |
 | `GET` | `/connect-calendar/callback` | None | Post-OAuth callback |
 
-### Admin (token-protected)
+### Admin (cookie-session auth)
 | Method | Path | Auth | Description |
 |---|---|---|---|
-| `GET` | `/admin` | Token | Traffic + waitlist dashboard |
-| `GET` | `/admin/users` | Token | All orgs + users + plans |
-| `GET` | `/admin/waitlist` | Token | Waitlist table |
-| `GET` | `/admin/waitlist/csv` | Token | CSV export |
+| `GET` | `/admin` | Admin session cookie | Traffic + waitlist dashboard |
+| `GET` | `/admin/users` | Admin session cookie | All orgs + users + plans |
+| `GET` | `/admin/waitlist` | Admin session cookie | Waitlist table |
+| `GET` | `/admin/waitlist/csv` | Admin session cookie | CSV export |
 
 ---
 
@@ -510,22 +513,22 @@ Copy `.env.example` to `.env`. All variables with their setup instructions are d
 | `APP_ENV` | Yes | `development` or `production` |
 | `APP_BASE_URL` | Yes | ngrok URL locally, Railway URL in production |
 | `JWT_SECRET` | **Must change** | `python -c "import secrets; print(secrets.token_hex(32))"` |
-| `DASHBOARD_TOKEN` | **Must change** | Admin dashboard access token |
+| `ADMIN_EMAILS` | Recommended | Comma-separated emails allowed to access `/admin` |
 | `SLACK_SIGNING_SECRET` | Yes | From Slack app Basic Information |
 | `SLACK_CLIENT_ID` | Yes | From Slack app Basic Information |
 | `SLACK_CLIENT_SECRET` | Yes | From Slack app Basic Information |
 | `SLACK_BOT_TOKEN` | Dev only | Single-workspace fallback; production uses per-org tokens from DB |
-| `GROQ_API_KEY` | Yes | From console.groq.com |
-| `GROQ_MODEL` | Optional | Default: `llama-3.1-8b-instant` |
+| `LLM_API_KEY` | Yes (or provider-specific equivalent) | Primary LLM key for the configured `LLM_BASE_URL` |
+| `LLM_BASE_URL` | Recommended | Defaults to OpenRouter in current config |
+| `GROQ_API_KEY` | Optional backup | Used directly only if Groq is configured as primary or fallback |
+| `GROQ_MODEL` | Optional | Current default: `openai/gpt-oss-120b` |
 | `SUPABASE_URL` | Yes | Project Settings → API |
 | `SUPABASE_SERVICE_KEY` | Yes | Service role key — never expose publicly |
-| `COMPOSIO_API_KEY` | Yes (calendar) | From app.composio.dev |
-| `RAZORPAY_KEY_ID` | Yes (billing) | Public key — safe for frontend |
-| `RAZORPAY_KEY_SECRET` | Yes (billing) | Private — never expose |
+| `ENCRYPTION_KEY` | Yes in production | Fernet key for encrypting Google OAuth tokens at rest |
 | `PADDLE_WEBHOOK_SECRET` | Yes (billing) | From Paddle notifications settings |
 | `PADDLE_PRICE_PROFESSIONAL` | Yes (billing) | Price ID from Paddle catalog |
-| `RAZORPAY_PLAN_WORKSPACE` | Subscription billing | |
-| `RAZORPAY_PLAN_SELF_HOSTED` | Subscription billing | |
+| `PADDLE_PRICE_WORKSPACE` | Yes (billing) | Price ID from Paddle catalog |
+| `PADDLE_PRICE_GROWTH` | Yes (billing) | Price ID from Paddle catalog |
 | `LOGFIRE_TOKEN` | Optional | Pydantic Logfire observability |
 
 ---
@@ -541,7 +544,7 @@ pip install -r requirements.txt
 
 # 2. Set env vars
 cp .env.example .env
-# Fill in at minimum: SLACK_*, GROQ_API_KEY, SUPABASE_*
+# Fill in at minimum: SLACK_*, SUPABASE_*, JWT_SECRET, ENCRYPTION_KEY, and your primary LLM credentials
 
 # 3. Run database migrations
 # In Supabase SQL Editor, run in order:
@@ -621,8 +624,8 @@ Known coverage gaps (planned for v2): `db/client.py`, `services/calendar.py`, `s
 
 ## Key design decisions
 
-**Why Groq instead of OpenAI?**  
-Free tier covers MVP volume. `llama-3.3-70b-versatile` has high structured-output accuracy for short conversational text. Model is configurable via `GROQ_MODEL`.
+**Why OpenRouter-first instead of a single provider?**  
+OpenRouter removes single-provider quota dependence, keeps the app on the OpenAI-compatible API surface, and lets the extractor chain fail over across providers while keeping one code path.
 
 **Why direct Google Calendar integration?**  
 We now manage Google OAuth directly so the product can store encrypted per-user tokens in Supabase, control refresh behavior, and avoid an external middleware dependency in the core accountability loop.

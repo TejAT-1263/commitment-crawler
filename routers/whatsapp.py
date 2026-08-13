@@ -243,7 +243,7 @@ async def _handle_whatsapp_button(wa_id: str, button_id: str) -> None:
 
     elif button_id.startswith("dismiss_"):
         record_id = button_id[len("dismiss_"):]
-        await update_commitment_status(record_id, completed=True)
+        await update_commitment_status(record_id, confirmed=False, completed=False, dismissed=True)
         logfire.info("WhatsApp commitment dismissed", record_id=record_id, wa_id=wa_id)
         await _send_whatsapp_text(wa_id, "👍 Dismissed. I won't track this one.")
 

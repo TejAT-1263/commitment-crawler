@@ -130,6 +130,9 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+if settings.logfire_token:
+    logfire.instrument_fastapi(app, excluded_urls=["/health"])
+
 _cors_origins = (
     [settings.app_base_url, "https://commitmentcrawler.com", "https://www.commitmentcrawler.com"]
     if settings.is_production

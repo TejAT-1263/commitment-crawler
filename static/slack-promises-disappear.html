@@ -90,7 +90,7 @@ footer{padding:32px 0;border-top:1px solid var(--border);margin-top:80px}
 
 <nav>
   <a class="nav-logo" href="/"><img src="/static/logo.png" alt="Commitment Crawler"/></a>
-  <a class="nav-cta" href="/#waitlist-bottom">Join the waitlist</a>
+  <a class="nav-cta" href="/auth?mode=signup">Get started — Free</a>
 </nav>
 
 <div class="container">
@@ -169,12 +169,11 @@ footer{padding:32px 0;border-top:1px solid var(--border);margin-top:80px}
 
     <div class="inline-cta">
       <h3>Try Commitment Crawler for your team</h3>
-      <p>Free to start. Join the waitlist for early access.</p>
-      <div class="wl-form">
-        <input class="wl-input" type="email" placeholder="your@email.com" id="email-blog" autocomplete="email"/>
-        <button class="wl-btn" onclick="submitWL()">Join the waitlist</button>
+      <p>Free to start. Install it in Slack and see the workflow on real conversations.</p>
+      <div class="cta-actions" style="justify-content:center">
+        <a class="cta-btn" href="/auth?mode=signup" data-cta-name="blog_slack_promises_signup">Get started — Free</a>
+        <a class="btn btn-secondary" href="/#how-it-works" data-cta-name="blog_slack_promises_how_it_works">See how it works</a>
       </div>
-      <div class="wl-msg" id="msg-blog"></div>
       <p class="wl-note">No credit card · No setup for your team · Works in Hinglish too</p>
     </div>
 
@@ -231,21 +230,6 @@ footer{padding:32px 0;border-top:1px solid var(--border);margin-top:80px}
   </div>
 </footer>
 
-<script>
-async function submitWL(){
-  const input=document.getElementById('email-blog');
-  const msg=document.getElementById('msg-blog');
-  const email=(input.value||'').trim().toLowerCase();
-  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){msg.style.color='#f87171';msg.textContent='Please enter a valid email.';return;}
-  const btn=input.nextElementSibling;btn.disabled=true;btn.textContent='Joining...';
-  try{
-    const r=await fetch('/waitlist',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,source:'blog-slack-promises'})});
-    if(r.ok){msg.style.color='#34d399';msg.textContent="You're on the list.";input.value='';}
-    else{msg.style.color='#f87171';msg.textContent='Something went wrong.';btn.disabled=false;btn.textContent='Join the waitlist';}
-  }catch{msg.style.color='#f87171';msg.textContent='Network error.';btn.disabled=false;btn.textContent='Join the waitlist';}
-}
-document.getElementById('email-blog').addEventListener('keydown',e=>{if(e.key==='Enter')submitWL();});
-</script>
 <script src="/static/js/landing-analytics.js"></script>
 </body>
 </html>

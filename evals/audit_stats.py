@@ -63,23 +63,10 @@ async def _run() -> "tuple[int, dict]":
 
     # ── Pull every commitment ever recorded ───────────────────────────────────
     #
-    # There is no `dismissed` column. routers/slack.py encodes the four states
-    # across two booleans:
-    #
-    #   confirmed  completed   meaning
-    #   ---------  ---------   -------------------------------------------
-    #   False      False       detected, user never responded
-    #   False      True        DISMISSED  ("not a real commitment")
-    #   True       False       confirmed, still open
-    #   True       True        confirmed and done
-    #
-    # Overloading `completed=True` to mean "dismissed" is fragile — any future
-    # query that reads completed as "work finished" will silently count
-    # dismissals as successes. Worth a dedicated `dismissed` column.
     try:
         resp = (
             client.table("commitments")
-            .select("id, confirmed, completed, created_at, org_id")
+            .select("id, confirmed, completed, dismissed, created_at, org_id")
             .execute()
         )
         rows = resp.data or []
@@ -88,14 +75,18 @@ async def _run() -> "tuple[int, dict]":
         print("  Cannot audit. Check Supabase credentials and table name.")
         return 2, {"valid": False, "reason": "query_failed", "error": str(exc)[:300]}
 
-    def _state(r):
-        return bool(r.get("confirmed")), bool(r.get("completed"))
-
     total_detected = len(rows)
-    n_pending   = sum(1 for r in rows if _state(r) == (False, False))
-    n_dismissed = sum(1 for r in rows if _state(r) == (False, True))
-    n_open      = sum(1 for r in rows if _state(r) == (True, False))
-    n_done      = sum(1 for r in rows if _state(r) == (True, True))
+    def _is_dismissed(r):
+        # Backward compatibility for legacy rows created before the explicit
+        # dismissed column existed.
+        return bool(r.get("dismissed")) or (
+            not bool(r.get("confirmed")) and bool(r.get("completed"))
+        )
+
+    n_pending   = sum(1 for r in rows if not bool(r.get("confirmed")) and not bool(r.get("completed")) and not _is_dismissed(r))
+    n_dismissed = sum(1 for r in rows if _is_dismissed(r))
+    n_open      = sum(1 for r in rows if bool(r.get("confirmed")) and not bool(r.get("completed")) and not _is_dismissed(r))
+    n_done      = sum(1 for r in rows if bool(r.get("confirmed")) and bool(r.get("completed")) and not _is_dismissed(r))
     n_confirmed = n_open + n_done
 
     print(f"\n  commitments detected      {total_detected}")

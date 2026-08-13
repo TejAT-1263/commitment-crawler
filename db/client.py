@@ -318,14 +318,14 @@ async def insert_commitment(record: CommitmentRecord) -> Optional[str]:
     Returns the new UUID string, or None on failure.
     Silently ignores duplicate (platform, message_ts) pairs.
     On message edits, updates extraction fields only — never overwrites
-    confirmed/completed/calendar_event_id, which are set by user actions.
+    confirmed/completed/dismissed/calendar_event_id, which are set by user actions.
     """
     client = _get_client()
     # mode='json' makes Pydantic v2 serialize enums → string values, datetimes → ISO strings
     # Exclude user-action fields so a message edit never resets a confirmed commitment
     data = record.model_dump(
         mode="json",
-        exclude={"id", "created_at", "confirmed", "completed", "calendar_event_id", "task_owner"},
+        exclude={"id", "created_at", "confirmed", "completed", "dismissed", "calendar_event_id", "task_owner"},
     )
     # Remove any None org_id to avoid NOT NULL constraint errors (org_id is always set by pipeline)
     if data.get("org_id") is None:
@@ -366,6 +366,7 @@ async def update_commitment_status(
     record_id: str,
     confirmed: Optional[bool] = None,
     completed: Optional[bool] = None,
+    dismissed: Optional[bool] = None,
     calendar_event_id: Optional[str] = None,
     deadline: Optional[datetime] = None,
     org_id: Optional[str] = None,
@@ -377,6 +378,8 @@ async def update_commitment_status(
         updates["confirmed"] = confirmed
     if completed is not None:
         updates["completed"] = completed
+    if dismissed is not None:
+        updates["dismissed"] = dismissed
     if calendar_event_id is not None:
         updates["calendar_event_id"] = calendar_event_id
     if deadline is not None:
@@ -442,6 +445,7 @@ async def get_open_commitments_for_user(user_id: str, org_id: str) -> list[Commi
             .eq("org_id", org_id)
             .eq("confirmed", True)
             .eq("completed", False)
+            .eq("dismissed", False)
             .order("created_at", desc=False)
             .execute()
         )
@@ -463,6 +467,7 @@ async def get_unblocked_confirmed_commitments(user_id: str, org_id: str) -> list
             .eq("org_id", org_id)
             .eq("confirmed", True)
             .eq("completed", False)
+            .eq("dismissed", False)
             .is_("calendar_event_id", "null")
             .order("created_at", desc=False)
             .execute()
@@ -489,6 +494,7 @@ async def get_expired_unresolved_commitments() -> list[dict]:
             .select("id, user_id, org_id, task_summary, deadline")
             .eq("confirmed", True)
             .eq("completed", False)
+            .eq("dismissed", False)
             .lt("deadline", cutoff)
             .not_.is_("calendar_event_id", "null")
             .or_(f"last_followup_at.is.null,last_followup_at.lt.{followup_cutoff}")
@@ -527,6 +533,7 @@ async def get_upcoming_unreminded_commitments(hours_ahead: int = 4) -> list[dict
             .select("id, user_id, org_id, task_summary, deadline")
             .eq("confirmed", True)
             .eq("completed", False)
+            .eq("dismissed", False)
             .gt("deadline", now.isoformat())      # not yet due
             .lt("deadline", window_end)           # due soon
             .is_("reminder_sent_at", "null")      # not already reminded
@@ -567,10 +574,11 @@ async def get_weekly_stats(user_id: str, org_id: str) -> dict:
     try:
         response = (
             client.table("commitments")
-            .select("completed, confirmed, task_summary")
+            .select("completed, confirmed, dismissed, task_summary")
             .eq("user_id", user_id)
             .eq("org_id", org_id)
             .eq("confirmed", True)
+            .eq("dismissed", False)
             .gte("created_at", (datetime.now(timezone.utc) - timedelta(days=7)).isoformat())
             .execute()
         )
@@ -673,9 +681,10 @@ async def get_org_weekly_stats(org_id: str) -> list[dict]:
     try:
         res = (
             client.table("commitments")
-            .select("user_id, completed, confirmed, task_summary, deadline, recipient_identity")
+            .select("user_id, completed, confirmed, dismissed, task_summary, deadline, recipient_identity")
             .eq("org_id", org_id)
             .eq("confirmed", True)
+            .eq("dismissed", False)
             .gte("created_at", since)
             .execute()
         )

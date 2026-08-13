@@ -98,4 +98,5 @@ class CommitmentRecord(CommitmentExtraction):
     source_platform: str = Field(default="slack")
     confirmed: bool = Field(default=False, description="Has user tapped 👍 to confirm?")
     completed: bool = Field(default=False, description="Has user marked as done?")
+    dismissed: bool = Field(default=False, description="Has user dismissed this as not a real commitment?")
     created_at: Optional[datetime] = None
