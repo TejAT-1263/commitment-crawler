@@ -809,7 +809,7 @@ code{
 .sc-footer h4{font-family:var(--sans);font-size:.87rem;font-weight:500;color:#cbd5e1;margin-bottom:18px}
 .sc-footer-col a{display:block;font-size:.87rem;color:#64748b;text-decoration:none;margin-bottom:12px;transition:color .15s}
 .sc-footer-col a:hover{color:#e2e8f0}
-.sc-footer-bottom{border-top:1px solid #1e293b;margin-top:56px;padding-top:26px;display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;font-size:.8rem;color:#475569}
+.sc-footer-bottom{border-top:1px solid #1e293b;margin-top:56px;padding-top:26px;display:flex;justify-content:center;align-items:center;gap:24px;flex-wrap:wrap;font-size:.8rem;color:#475569}
 @media(max-width:1000px){.sc-footer-grid{grid-template-columns:1fr 1fr 1fr}}
 @media(max-width:640px){.sc-footer-grid{grid-template-columns:1fr 1fr;gap:32px}.sc-footer{padding:52px 0 28px}}
 
