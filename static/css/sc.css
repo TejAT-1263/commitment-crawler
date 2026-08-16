@@ -104,7 +104,7 @@ code{
 /* =========================================================================
    3. LAYOUT
    ========================================================================= */
-.sc-container{width:100%;max-width:var(--maxw);margin:0 auto;padding:0}
+.sc-container{width:100%;max-width:var(--maxw);margin:0 auto;padding:0 0 0 14px}
 .sc-narrow{max-width:1100px;margin:0 auto}
 .sc-section{padding:80px 0}
 .sc-section-tight{padding:52px 0}
