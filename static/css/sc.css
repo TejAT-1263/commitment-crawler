@@ -904,7 +904,7 @@ body:not(.sc-index) nav a:not(.nav-logo):not(.nav-cta){
   font-family:var(--sans)!important;font-size:.88rem!important;font-weight:500!important;
   color:var(--text-2)!important;text-decoration:none!important;
 }
-body:not(.sc-index) nav a:not(.nav-logo):hover{color:var(--text)!important;border-bottom:none!important}
+body:not(.sc-index) nav a:not(.nav-logo):not(.nav-cta):hover{color:var(--text)!important;border-bottom:none!important}
 body:not(.sc-index) .nav-logo img{height:70px!important}
 body:not(.sc-index) .nav-cta{
   background:var(--primary)!important;
