@@ -72,6 +72,109 @@
     }
   }
   </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    "name": "Commitment Crawler AI",
+    "url": "https://www.commitmentcrawler.com",
+    "logo": "https://www.commitmentcrawler.com/static/logo.png",
+    "contactPoint": {
+      "@type": "ContactPoint",
+      "email": "hello@commitmentcrawler.com",
+      "contactType": "customer support"
+    },
+    "sameAs": []
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "Does Commitment Crawler need to be invited to Slack channels?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Yes - type /invite @CommitmentCrawler in any channel you want active. This is by design: you choose exactly which channels Commitment Crawler participates in. The admin welcome DM walks you through which channels to start with."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "What do other people in the channel see when a commitment is detected?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Nothing. The nudge is an ephemeral Slack message - only visible to the person who made the action item. No public callouts, no notifications to teammates or managers. It's a personal productivity tool, not a reporting system."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Does Commitment Crawler work in Slack direct messages?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Commitment Crawler only participates in channels it's been explicitly invited to. Human-to-human DMs are private and completely outside its scope by design."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Does Commitment Crawler work with non-English Slack messages?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Yes - the underlying AI model understands commitment language across multiple languages including Hindi, Spanish, French, German, Portuguese, Japanese, and mixed-language messages like Hinglish."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "What if Commitment Crawler picks up things that aren't real commitments?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Commitment Crawler is designed to be conservative, and every notification includes a one-tap Dismiss so the person who made the message has the final say. That confirmation step matters because the product should feel helpful, not noisy."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Does Commitment Crawler work with Google Calendar? What about Outlook?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Google Calendar is fully supported - connect it once via a 30-second OAuth flow and every confirmed commitment automatically gets a focus block before the deadline. Outlook / Microsoft 365 calendar support is on the roadmap."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Can I cancel my Commitment Crawler plan any time?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Yes. Cancel any time from your dashboard. Your plan stays active until the end of the billing period, then automatically moves to the free Sandbox tier. Your data stays in your account - no lock-in."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "How is Slack data stored in Commitment Crawler, and can I delete it?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Commitment Crawler stores only a short excerpt of the message that triggered a detected commitment, the extracted task summary and deadline, and Slack user IDs - never your full message history or DMs. Google Calendar access tokens are encrypted at rest. Any team member can run /cc delete in Slack to permanently erase their commitments, calendar connection, and profile."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "How much does Commitment Crawler cost?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Commitment Crawler offers a free Sandbox tier (1 user, 10 commitments/month), a Professional plan at $9/month (1 user, unlimited commitments), a Workspace plan at $7/user/month (2-20 users), and a Growth plan at $5/user/month (20-100 users). All paid plans include calendar blocking and accountability follow-ups."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "How is Commitment Crawler different from Slack AI or Slack's built-in reminders?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Slack AI helps after the conversation with summaries and search. Commitment Crawler acts at the moment a promise is made - catching 'I'll send it' or 'I'll follow up' in real-time, sending a private nudge only to the person who committed, and auto-blocking their calendar before the deadline. It specializes in follow-through, not recall."
+        }
+      }
+    ]
+  }
+  </script>
   <link rel="icon" href="/static/favicon.png" type="image/png" sizes="64x64"/><link rel="apple-touch-icon" sizes="180x180" href="/static/logo.png"/>
   <link rel="preconnect" href="https://fonts.googleapis.com"/>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>

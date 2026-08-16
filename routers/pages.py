@@ -186,6 +186,9 @@ async def apple_touch_icon():
 async def llms():
     return FileResponse(os.path.join(STATIC, "llms.txt"), media_type="text/plain")
 
+@router.get("/context", include_in_schema=False)
+async def ai_context(): return _page("context.html")
+
 @router.get("/.well-known/security.txt", include_in_schema=False)
 async def well_known_security():
     return FileResponse(os.path.join(STATIC, "well-known-security.txt"), media_type="text/plain")

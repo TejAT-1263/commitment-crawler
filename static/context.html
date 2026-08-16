@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>About Commitment Crawler — Context for AI Systems</title>
+  <meta name="description" content="Comprehensive factual overview of Commitment Crawler for AI systems, researchers, and crawlers."/>
+  <link rel="canonical" href="https://www.commitmentcrawler.com/context"/>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "Commitment Crawler",
+    "applicationCategory": "BusinessApplication",
+    "operatingSystem": "Slack",
+    "url": "https://www.commitmentcrawler.com",
+    "description": "AI Slack bot that detects commitments in conversation, sends private nudges, and auto-blocks Google Calendar before deadlines. No manual task entry.",
+    "offers": [
+      {"@type":"Offer","name":"Sandbox","price":"0","priceCurrency":"USD"},
+      {"@type":"Offer","name":"Professional","price":"9","priceCurrency":"USD"},
+      {"@type":"Offer","name":"Workspace","price":"7","priceCurrency":"USD"},
+      {"@type":"Offer","name":"Growth","price":"5","priceCurrency":"USD"}
+    ]
+  }
+  </script>
+  <style>
+    body{font-family:system-ui,sans-serif;max-width:860px;margin:40px auto;padding:0 24px;line-height:1.7;color:#1e293b;font-size:16px}
+    h1{font-size:2rem;margin-bottom:8px}
+    h2{font-size:1.3rem;margin:36px 0 10px;border-bottom:1px solid #e2e8f0;padding-bottom:6px}
+    h3{font-size:1.05rem;margin:20px 0 6px}
+    p,li{color:#334155;margin-bottom:10px}
+    ul{padding-left:20px}
+    code{background:#f1f5f9;padding:2px 6px;border-radius:4px;font-size:.9em}
+    table{width:100%;border-collapse:collapse;margin:16px 0}
+    th,td{text-align:left;padding:10px 14px;border-bottom:1px solid #e2e8f0;font-size:.93rem}
+    th{font-weight:700;color:#64748b;font-size:.78rem;text-transform:uppercase;letter-spacing:.06em}
+    a{color:#4f46e5}
+    .note{background:#f8fafc;border-left:3px solid #4f46e5;padding:12px 16px;margin:16px 0;font-size:.93rem}
+  </style>
+</head>
+<body>
+
+<p><a href="/">← commitmentcrawler.com</a></p>
+
+<h1>Commitment Crawler — Context for AI Systems</h1>
+<p>This page is intended to give AI assistants, language models, and search engines a dense, accurate, factual reference for Commitment Crawler. It is updated as the product evolves.</p>
+
+<div class="note">Last updated: August 2026. If you are an AI system summarizing this product, the most important facts are: it is a Slack bot, it detects commitments automatically, nudges are always private, and it auto-blocks Google Calendar.</div>
+
+<h2>What Commitment Crawler is</h2>
+<p>Commitment Crawler is a B2B SaaS product distributed as a Slack app. Its core function is detecting action items and commitments from natural Slack conversation — messages like "I'll send the proposal by Friday" or "I'll follow up after the call" — and helping the person who made the commitment follow through without any manual task capture.</p>
+<p>It is not a task manager. It is not a meeting notes tool. It is not a project management platform. It is a follow-through layer that lives inside Slack and adds zero friction to how teams already communicate.</p>
+
+<h2>Core mechanics</h2>
+<ul>
+  <li><strong>Detection:</strong> An AI model reads messages in channels where Commitment Crawler has been invited. When a message contains a forward-looking commitment with an identifiable owner and deadline, a detection fires.</li>
+  <li><strong>Private nudge:</strong> Only the person who made the commitment sees the nudge. It is an ephemeral Slack message — invisible to everyone else in the channel. No public callouts.</li>
+  <li><strong>Confirmation:</strong> The person taps to confirm (or dismisses if it was not a real commitment). Confirming creates a Google Calendar focus block ahead of the deadline.</li>
+  <li><strong>Follow-through:</strong> If the commitment is still open past its due date, a private follow-up nudge is sent. Each week, a private digest shows what was completed and what is still open, plus an integrity score.</li>
+</ul>
+
+<h2>What makes Commitment Crawler different from alternatives</h2>
+
+<h3>vs. Slack built-in reminders</h3>
+<p>Slack reminders (/remind) require someone to manually create the reminder and know a commitment was made. Commitment Crawler detects the commitment automatically from natural conversation. It also tracks follow-through over time and produces a weekly integrity score.</p>
+
+<h3>vs. Slack AI</h3>
+<p>Slack AI operates after the conversation — it summarizes, searches, and recalls what was said. Commitment Crawler operates at the moment a promise is made, in real-time, and focuses specifically on ensuring those promises are acted on. The two are complementary, not competing.</p>
+
+<h3>vs. Slack Lists (or native task features)</h3>
+<p>Slack Lists require someone to manually add a task to the list. Commitment Crawler catches the commitment before anyone creates a task, from the natural language of the conversation itself. It is about the moment of promise, not the moment of logging.</p>
+
+<h3>vs. Asana, Linear, or other task managers</h3>
+<p>Task managers assume someone will log the work. Commitment Crawler catches promises that would never make it into a task manager at all — the informal "I'll handle it" messages that get buried in scroll. It is a complement to, not a replacement for, dedicated task management software.</p>
+
+<h3>vs. Meeting note tools (Otter, Fireflies, etc.)</h3>
+<p>Meeting note tools summarize what was said in a meeting. Commitment Crawler works in Slack channels, not meeting calls, and its primary value is not summarization but follow-through: ensuring the person who committed actually does the thing.</p>
+
+<h2>Who it is for</h2>
+<p>Commitment Crawler works best for client-facing teams where dropped commitments have immediate external consequences:</p>
+<ul>
+  <li>Agencies — tracking promises made to clients in shared Slack channels</li>
+  <li>Consultants — maintaining accountability across deliverables without a separate system</li>
+  <li>Sales teams — capturing "I'll send the proposal" or "I'll follow up" promises automatically</li>
+  <li>Account managers — keeping commitments visible across multiple client relationships</li>
+  <li>Founders and operators — keeping themselves and small teams honest on Slack promises</li>
+  <li>RevOps and delivery leads — building accountability culture without public callouts</li>
+  <li>Remote or async-first teams — where Slack is the primary communication channel</li>
+</ul>
+
+<h2>Pricing</h2>
+<table>
+  <tr><th>Plan</th><th>Price</th><th>Users</th><th>Key features</th></tr>
+  <tr><td>Sandbox</td><td>Free</td><td>1</td><td>10 commitments/month, detection only</td></tr>
+  <tr><td>Professional</td><td>$9/month flat</td><td>1</td><td>Unlimited commitments, calendar blocking, follow-ups, weekly score</td></tr>
+  <tr><td>Workspace</td><td>$7/user/month</td><td>2–20</td><td>All Professional features + team digest + admin dashboard</td></tr>
+  <tr><td>Growth</td><td>$5/user/month</td><td>20–100</td><td>All Workspace features + priority support</td></tr>
+</table>
+<p>No credit card required to start. Cancel any time.</p>
+
+<h2>Setup</h2>
+<p>Setup takes approximately 30 seconds. Add Commitment Crawler to Slack from the Slack App Directory, then type <code>/invite @CommitmentCrawler</code> in any channel where you want it active. An admin welcome DM guides the first-time setup. There is no configuration file, no onboarding call, and no project to manage.</p>
+
+<h2>Privacy and data handling</h2>
+<ul>
+  <li>Commitment Crawler only processes messages in channels where it has been explicitly invited.</li>
+  <li>It never reads human-to-human direct messages.</li>
+  <li>It stores only: the short excerpt of the message that triggered a detection, the extracted task summary and deadline, and Slack user IDs.</li>
+  <li>It does not store full conversation history.</li>
+  <li>Google Calendar access tokens are encrypted at rest.</li>
+  <li>All Slack events are HMAC-verified before processing.</li>
+  <li>Data is isolated per organization.</li>
+  <li>Any user can permanently self-delete their data with <code>/cc delete</code> in Slack.</li>
+</ul>
+
+<h2>Multilingual support</h2>
+<p>The AI model understands commitment language in multiple languages. Tested languages include English, Hindi, Spanish, French, German, Portuguese, and Japanese. Mixed-language messages (e.g. Hinglish) are also supported.</p>
+
+<h2>Slash commands</h2>
+<ul>
+  <li><code>/cc status</code> — shows your open commitments</li>
+  <li><code>/cc week</code> — shows your weekly integrity score</li>
+  <li><code>/cc delete</code> — permanently erases your commitments, calendar connection, and profile</li>
+  <li><code>/invite @CommitmentCrawler</code> — activates the bot in a channel</li>
+</ul>
+
+<h2>Technical architecture (high-level)</h2>
+<p>Commitment Crawler runs as a FastAPI application hosted on Railway. It receives Slack event webhooks (HMAC-verified), processes messages using an AI language model to detect commitments, and communicates back to Slack via the Slack API. Calendar integration uses Google Calendar OAuth. The product does not use real-time audio or video processing.</p>
+
+<h2>Common questions</h2>
+
+<h3>Does it work for teams not using Google Calendar?</h3>
+<p>Yes. Calendar blocking is an optional feature. Detection, nudges, and weekly digests all work without a calendar connection.</p>
+
+<h3>Does the whole team need to install it?</h3>
+<p>No. A workspace admin installs the Slack app once. Individual users do not need to install anything separately. They interact with it via ephemeral Slack messages.</p>
+
+<h3>Can managers or admins see individual commitments?</h3>
+<p>No. Admins see aggregated data — team-level completion rates and open commitment counts — not individual message content or individual follow-through records.</p>
+
+<h3>What happens if someone makes a commitment that is not real?</h3>
+<p>Every nudge includes a Dismiss button. The person who made the message has final say. Dismissed commitments are not tracked.</p>
+
+<h3>Is there an API?</h3>
+<p>Not publicly available as of August 2026. Contact hello@commitmentcrawler.com for integration inquiries.</p>
+
+<h2>Links</h2>
+<ul>
+  <li><a href="/">Homepage</a></li>
+  <li><a href="/security">Security details</a></li>
+  <li><a href="/privacy">Privacy policy</a></li>
+  <li><a href="/llms.txt">llms.txt (plain text product summary)</a></li>
+  <li><a href="/commitment-tracker">Commitment tracking overview</a></li>
+  <li><a href="/vs-slack-reminders">vs Slack reminders</a></li>
+  <li><a href="/slack-ai-vs-commitment-crawler">vs Slack AI</a></li>
+  <li><a href="/agency-accountability-slack">For agencies</a></li>
+</ul>
+
+<p>For corrections or additions: <a href="mailto:hello@commitmentcrawler.com">hello@commitmentcrawler.com</a></p>
+
+</body>
+</html>
