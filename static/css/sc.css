@@ -898,7 +898,7 @@ body:not(.sc-index) nav a:not(.nav-logo){
   color:var(--text-2)!important;text-decoration:none!important;
 }
 body:not(.sc-index) nav a:not(.nav-logo):hover{color:var(--text)!important;border-bottom:none!important}
-body:not(.sc-index) .nav-logo img{height:46px!important}
+body:not(.sc-index) .nav-logo img{height:72px!important}
 body:not(.sc-index) .nav-cta{
   background:var(--primary)!important;
   color:#fff!important;
