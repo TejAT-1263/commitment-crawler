@@ -106,16 +106,20 @@ code{
    ========================================================================= */
 .sc-container{width:100%;max-width:var(--maxw);margin:0 auto;padding:0 52px}
 .sc-narrow{max-width:1100px;margin:0 auto}
-.sc-section{padding:112px 0}
-.sc-section-tight{padding:72px 0}
+.sc-section{padding:80px 0}
+.sc-section-tight{padding:52px 0}
 .sc-rule{height:1px;background:var(--border);border:0}
 .sc-center{text-align:center}
 .sc-center .sc-eyebrow{text-align:center}
 
 @media(max-width:900px){
   .sc-container{padding:0 20px}
-  .sc-section{padding:72px 0}
-  .sc-section-tight{padding:52px 0}
+  .sc-section{padding:52px 0}
+  .sc-section-tight{padding:36px 0}
+}
+@media(max-width:480px){
+  .sc-section{padding:40px 0}
+  .sc-section-tight{padding:28px 0}
 }
 
 /* ---- Horizontal overflow guard -----------------------------------------
