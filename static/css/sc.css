@@ -959,7 +959,7 @@ body:not(.sc-index) .cta-btn{
 }
 body:not(.sc-index) .btn:hover,
 body:not(.sc-index) .button:hover,
-body:not(.sc-index) .cta-btn:hover{background:#4338ca!important;border-color:#4338ca!important;transform:none!important;transition:background .18s ease,border-color .18s ease!important}
+body:not(.sc-index) .cta-btn:hover{background:#4338ca!important;border-color:#4338ca!important;color:#fff!important;transform:none!important;transition:background .18s ease,border-color .18s ease!important}
 body:not(.sc-index) .btn-outline,
 body:not(.sc-index) .btn-secondary{background:#fff!important;color:var(--text)!important;border-color:var(--border)!important}
 body:not(.sc-index) .btn-outline:hover,
