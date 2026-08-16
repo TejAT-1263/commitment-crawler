@@ -195,3 +195,12 @@ footer{background:#0f172a;padding:64px 40px 40px;color:#94a3b8}
   .footer-grid{grid-template-columns:1fr}
   .hero h1{font-size:1.7rem}
 }
+
+/* Table cell qualifier — drops below the main value */
+.comp-table td .td-note{
+  display:block;
+  font-size:.8rem;
+  color:var(--text-3);
+  line-height:1.5;
+  margin-top:3px;
+}
