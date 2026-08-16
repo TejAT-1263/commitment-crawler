@@ -912,6 +912,7 @@ body:not(.sc-index) .nav-cta{
   border:1px solid var(--primary)!important;
   border-radius:8px!important;
   box-shadow:none!important;
+  transition:background .18s ease,border-color .18s ease!important;
 }
 body:not(.sc-index) .nav-cta:hover{
   background:#4338ca!important;
