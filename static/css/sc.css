@@ -81,9 +81,9 @@ img{max-width:100%;display:block}
 .sc-eyebrow{
   display:block;
   font-family:var(--sans);
-  font-size:.72rem;
+  font-size:.88rem;
   font-weight:600;
-  letter-spacing:.14em;
+  letter-spacing:.12em;
   text-transform:uppercase;
   color:var(--primary);
   margin-bottom:20px;
