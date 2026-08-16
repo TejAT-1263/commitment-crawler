@@ -169,12 +169,12 @@ h3{
 }
 .cta-btn{
   display:inline-block;padding:14px 28px;
-  background:linear-gradient(135deg,var(--primary),var(--violet));
+  background:var(--primary);
   color:#fff;border-radius:8px;
   font-size:.95rem;font-weight:700;text-decoration:none;
-  transition:opacity .15s;
+  transition:background .18s ease,border-color .18s ease;
 }
-.cta-btn:hover{opacity:.88;text-decoration:none}
+.cta-btn:hover{background:#4338ca;text-decoration:none}
 
 /* ---------- Footer ---------- */
 footer{background:#0f172a;padding:64px 40px 40px;color:#94a3b8}
