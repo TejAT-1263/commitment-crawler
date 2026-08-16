@@ -22,7 +22,7 @@
 
 <nav>
   <a class="nav-logo" href="/"><img src="/static/logo.png" alt="Commitment Crawler"/></a>
-  <a class="nav-cta" href="/auth?mode=signup">Get started — Free</a>
+  <a class="nav-cta" href="/auth?mode=signup">Get started - Free</a>
 </nav>
 
 <div class="container">
@@ -40,8 +40,8 @@
     <p class="body-text">For accountability, it has a structural weakness: there is no body language for "I committed to that."</p>
     <p class="body-text">In a co-located office, when someone says "I'll get that done by Thursday," there are social cues that reinforce the commitment. Eye contact. A nod from the person who asked. The physical proximity that means you will see each other tomorrow and the unfinished task will be implicitly present. None of those cues exist in Slack.</p>
     <p class="body-text">In an async environment, commitments face additional challenges:</p>
-    <p class="body-text"><strong>Timezone gaps.</strong> A team member in Berlin says "I'll send the updated specs by end of day." For a colleague in San Francisco, that message arrives at 8 AM — after the Berlin teammate's workday is already over. If the specs do not arrive, the San Francisco colleague may not realize it until the next overlap window, a full day later.</p>
-    <p class="body-text"><strong>Message volume.</strong> Remote-first teams tend to over-communicate (correctly — this is good practice). But high message volume means individual commitments are buried faster. A promise made in a busy channel at 10 AM is fifty messages deep by 2 PM.</p>
+    <p class="body-text"><strong>Timezone gaps.</strong> A team member in Berlin says "I'll send the updated specs by end of day." For a colleague in San Francisco, that message arrives at 8 AM - after the Berlin teammate's workday is already over. If the specs do not arrive, the San Francisco colleague may not realize it until the next overlap window, a full day later.</p>
+    <p class="body-text"><strong>Message volume.</strong> Remote-first teams tend to over-communicate (correctly - this is good practice). But high message volume means individual commitments are buried faster. A promise made in a busy channel at 10 AM is fifty messages deep by 2 PM.</p>
     <p class="body-text"><strong>Thread fragmentation.</strong> Commitments often happen deep in threads that not everyone follows. The person who made the commitment and the person who needs the output may be the only two people who saw the exchange. There is no ambient awareness.</p>
   </section>
 
@@ -53,10 +53,10 @@
     <p class="body-text">Many remote teams use standup bots (Geekbot, Standuply, Range) to run daily check-ins. Each team member answers "What did you do yesterday? What are you doing today? Any blockers?" This creates a written record of intentions and progress. It works well for planned work but misses the ad hoc commitments made in regular conversation throughout the day.</p>
 
     <h3>Weekly accountability meetings</h3>
-    <p class="body-text">Some teams hold a weekly sync specifically to review open commitments. A team lead goes through a shared document or board and asks for status updates. This is effective but expensive — it requires synchronous time from the whole team, which is the scarcest resource in a distributed company.</p>
+    <p class="body-text">Some teams hold a weekly sync specifically to review open commitments. A team lead goes through a shared document or board and asks for status updates. This is effective but expensive - it requires synchronous time from the whole team, which is the scarcest resource in a distributed company.</p>
 
     <h3>Shared task boards</h3>
-    <p class="body-text">Tools like Linear, Asana, or Notion boards give every task a visible owner and status. For project work, this is the gold standard. For <a href="/chat-responses-commitments">conversational commitments</a> — the "I'll handle it" and "on it" messages — these boards are only useful if someone manually creates the task entry, which rarely happens mid-conversation.</p>
+    <p class="body-text">Tools like Linear, Asana, or Notion boards give every task a visible owner and status. For project work, this is the gold standard. For <a href="/chat-responses-commitments">conversational commitments</a> - the "I'll handle it" and "on it" messages - these boards are only useful if someone manually creates the task entry, which rarely happens mid-conversation.</p>
 
     <table class="comp-table">
       <thead>
@@ -82,11 +82,11 @@
 
     <h3>Workflow 1: The commitment handoff across time zones</h3>
     <p class="body-text">In a team spanning UTC+1 (Europe) to UTC-8 (US West Coast), there is typically a 3-4 hour overlap window. Most cross-timezone commitments are made during this window or asynchronously outside it. The risk: a commitment made at the end of one person's day may not be seen by the other party until the next day.</p>
-    <p class="body-text">With an AI detection layer like <a href="/about">Commitment Crawler</a>, the commitment is captured the moment it is made. The person who made it gets a private nudge immediately — not when their colleague reads the message hours later. This means the commitment is tracked from minute one, regardless of when anyone else is online.</p>
+    <p class="body-text">With an AI detection layer like <a href="/about">Commitment Crawler</a>, the commitment is captured the moment it is made. The person who made it gets a private nudge immediately - not when their colleague reads the message hours later. This means the commitment is tracked from minute one, regardless of when anyone else is online.</p>
 
     <h3>Workflow 2: The async decision thread</h3>
     <p class="body-text">Remote teams frequently make decisions in long Slack threads. A thread might start with a question, generate twenty replies over six hours, and end with three different people volunteering to handle different pieces. In a synchronous meeting, someone would write these down. In an async thread, they just exist as messages buried in a long conversation.</p>
-    <p class="body-text">AI commitment detection scans the entire thread and identifies each commitment individually. Each person gets their own private nudge for the thing they said they would do. No one needs to manually extract action items from the thread — the system handles it.</p>
+    <p class="body-text">AI commitment detection scans the entire thread and identifies each commitment individually. Each person gets their own private nudge for the thing they said they would do. No one needs to manually extract action items from the thread - the system handles it.</p>
 
     <h3>Workflow 3: The startup sprint</h3>
     <p class="body-text">Remote startups move fast. Decisions are made in Slack, not in formal planning sessions. Someone says "I'll ship the landing page this week" in a channel, and that becomes the plan. There is no sprint board, no Jira ticket, no formal assignment. The commitment lives in the chat, and whether it gets done depends entirely on whether the person remembers it amid everything else happening that week.</p>
@@ -97,15 +97,15 @@
     <span class="section-label">Making It Work</span>
     <h2>Building an async accountability system</h2>
     <p class="body-text">The most effective remote teams combine multiple layers. Async standups for daily rhythm. A task board for project work. And a commitment detection layer for everything that falls between the cracks.</p>
-    <p class="body-text">The commitment detection layer is especially important for remote teams because the social reinforcement mechanisms that exist in offices — seeing someone at their desk, hallway check-ins, the ambient awareness of what people are working on — do not exist in a distributed environment. The private nudge from an AI tool is the closest digital equivalent: a gentle, non-public reminder that you said you would do something.</p>
-    <p class="body-text">If your remote team is struggling with follow-through, start by auditing where commitments are actually being made. If the answer is "mostly in Slack," then the solution needs to live in Slack too. Adding a <a href="/slack-task-management">task management layer</a> that operates inside your communication tool — rather than beside it — is the workflow efficiency gain that most distributed teams are missing.</p>
+    <p class="body-text">The commitment detection layer is especially important for remote teams because the social reinforcement mechanisms that exist in offices - seeing someone at their desk, hallway check-ins, the ambient awareness of what people are working on - do not exist in a distributed environment. The private nudge from an AI tool is the closest digital equivalent: a gentle, non-public reminder that you said you would do something.</p>
+    <p class="body-text">If your remote team is struggling with follow-through, start by auditing where commitments are actually being made. If the answer is "mostly in Slack," then the solution needs to live in Slack too. Adding a <a href="/slack-task-management">task management layer</a> that operates inside your communication tool - rather than beside it - is the workflow efficiency gain that most distributed teams are missing.</p>
     <p class="body-text">For more on how commitment detection handles message privacy and security in a remote context, see our <a href="/security">security overview</a> and <a href="/privacy">privacy policy</a>.</p>
   </section>
 
   <div class="cta-box">
     <h2>Keep your remote team accountable without adding meetings</h2>
-    <p>Commitment Crawler catches every promise in your Slack workspace — across every time zone. Private nudges, automatic calendar blocking, zero behavior change.</p>
-    <a class="cta-btn" href="/auth?mode=signup">Get started — Free</a>
+    <p>Commitment Crawler catches every promise in your Slack workspace - across every time zone. Private nudges, automatic calendar blocking, zero behavior change.</p>
+    <a class="cta-btn" href="/auth?mode=signup">Get started - Free</a>
   </div>
 
 </div>

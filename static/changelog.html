@@ -1,6 +1,6 @@
 <!DOCTYPE html><html lang="en"><head>
 <meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
-<title>Changelog — Commitment Crawler AI</title>
+<title>Changelog - Commitment Crawler AI</title>
 <link rel="canonical" href="https://www.commitmentcrawler.com/changelog"/>
 <link rel="icon" href="/static/favicon.png" type="image/png" sizes="64x64"/><link rel="apple-touch-icon" sizes="180x180" href="/static/logo.png"/><link rel="preconnect" href="https://fonts.googleapis.com"/><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
 <style>
@@ -80,14 +80,14 @@ footer a:hover{color:var(--text);border-bottom:1px solid var(--border)}
     <div class="change-group">
       <div class="change-group-label">New</div>
       <ul>
-        <li><span class="tag new">New</span>Multi-tenant architecture — each Slack workspace installs independently with isolated data</li>
-        <li><span class="tag new">New</span>Google Calendar integration — one tap confirms a commitment and blocks focus time automatically</li>
-        <li><span class="tag new">New</span>Weekly integrity scores — every Sunday, team members receive their personal follow-through rate</li>
-        <li><span class="tag new">New</span>Admin dashboard at <code>/dashboard/{team_id}</code> — team-wide commitment stats and member breakdown</li>
+        <li><span class="tag new">New</span>Multi-tenant architecture - each Slack workspace installs independently with isolated data</li>
+        <li><span class="tag new">New</span>Google Calendar integration - one tap confirms a commitment and blocks focus time automatically</li>
+        <li><span class="tag new">New</span>Weekly integrity scores - every Sunday, team members receive their personal follow-through rate</li>
+        <li><span class="tag new">New</span>Admin dashboard at <code>/dashboard/{team_id}</code> - team-wide commitment stats and member breakdown</li>
         <li><span class="tag new">New</span>Slash commands: <code>/cc status</code>, <code>/cc week</code>, <code>/cc connect</code>, <code>/cc help</code></li>
-        <li><span class="tag new">New</span>Accountability follow-ups — Commitment Crawler pings users when calendar blocks expire without completion</li>
-        <li><span class="tag new">New</span>Employee onboarding DM — first-time users get a contextual intro the moment their first commitment is detected</li>
-        <li><span class="tag new">New</span>Commitment editing support — re-runs pipeline when a user edits a message</li>
+        <li><span class="tag new">New</span>Accountability follow-ups - Commitment Crawler pings users when calendar blocks expire without completion</li>
+        <li><span class="tag new">New</span>Employee onboarding DM - first-time users get a contextual intro the moment their first commitment is detected</li>
+        <li><span class="tag new">New</span>Commitment editing support - re-runs pipeline when a user edits a message</li>
         <li><span class="tag new">New</span>Marketing landing page with pricing, demo, FAQ, and full legal pages</li>
       </ul>
     </div>
@@ -97,7 +97,7 @@ footer a:hover{color:var(--text);border-bottom:1px solid var(--border)}
       <ul>
         <li><span class="tag improved">Improved</span>LLM extraction with few-shot examples, confidence scoring, and stronger structured-output reliability</li>
         <li><span class="tag improved">Improved</span>Model fallback chain (Llama 3.1 → Mistral 7B → Gemma 2) for resilience against rate limits</li>
-        <li><span class="tag improved">Improved</span>Ephemeral confirmation popup replaces itself cleanly after button click — no stale buttons</li>
+        <li><span class="tag improved">Improved</span>Ephemeral confirmation popup replaces itself cleanly after button click - no stale buttons</li>
         <li><span class="tag improved">Improved</span>Calendar re-prompt throttled to once per week for users who haven't connected</li>
       </ul>
     </div>
@@ -106,7 +106,7 @@ footer a:hover{color:var(--text);border-bottom:1px solid var(--border)}
       <div class="change-group-label">Fixed</div>
       <ul>
         <li><span class="tag fix">Fix</span>Duplicate processing prevented via message_ts deduplication</li>
-        <li><span class="tag fix">Fix</span>Slack retry headers handled — second delivery of same event is silently ignored</li>
+        <li><span class="tag fix">Fix</span>Slack retry headers handled - second delivery of same event is silently ignored</li>
         <li><span class="tag fix">Fix</span>Retroactive calendar blocking for commitments confirmed before calendar was connected</li>
       </ul>
     </div>
@@ -119,10 +119,10 @@ footer a:hover{color:var(--text);border-bottom:1px solid var(--border)}
       <span class="release-date">May 15, 2026</span>
     </div>
     <h2>Initial prototype</h2>
-    <p class="release-desc">First working version — single-workspace proof of concept.</p>
+    <p class="release-desc">First working version - single-workspace proof of concept.</p>
     <div class="change-group">
       <ul>
-        <li><span class="tag new">New</span>Slack Events API integration — listens to messages in invited channels</li>
+        <li><span class="tag new">New</span>Slack Events API integration - listens to messages in invited channels</li>
         <li><span class="tag new">New</span>Basic LLM commitment extraction using OpenRouter</li>
         <li><span class="tag new">New</span>Ephemeral confirmation popup with Confirm / Dismiss buttons</li>
         <li><span class="tag new">New</span>Supabase database schema for commitments and users</li>

@@ -4,7 +4,7 @@
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
 <title>Automating Daily Standups in Slack: Tools and Techniques</title>
-<meta name="description" content="How to automate daily standups in Slack — from async bots that collect updates to catching the commitments buried inside them."/>
+<meta name="description" content="How to automate daily standups in Slack - from async bots that collect updates to catching the commitments buried inside them."/>
 <meta property="og:title" content="Automating Daily Standups in Slack: Tools and Techniques"/>
 <meta property="og:description" content="Standup bots are good at collecting updates. They're not great at making sure the commitments inside those updates actually happen."/>
 <meta property="og:image" content="/static/og-image.png"/>
@@ -44,7 +44,7 @@
 <body>
 <nav>
   <a class="nav-logo" href="/"><img src="/static/logo.png" alt="Commitment Crawler"/></a>
-  <a class="nav-cta" href="/auth?mode=signup">Get started — Free</a>
+  <a class="nav-cta" href="/auth?mode=signup">Get started - Free</a>
 </nav>
 
 <div class="container">
@@ -58,41 +58,41 @@
   <section style="padding-top:0">
     <span class="section-label">The Problem</span>
     <h2>Standups solved collection, not follow-through</h2>
-    <p class="body-text">Async standup bots — the kind that DM everyone each morning and post a compiled summary to the channel — solved a real problem. They killed the need for a synchronous meeting just to hear three sentences from each person, and they created a searchable record of daily progress.</p>
-    <p class="body-text">What they didn't solve is what happens to the commitments people state inside their updates. "Today I'll finish the API integration and follow up with design on the mockups" is a standup update, but it's also two separate commitments with two separate implicit deadlines — usually "today." Standup bots collect and display this text. They don't track it as structured, followed-up work.</p>
+    <p class="body-text">Async standup bots - the kind that DM everyone each morning and post a compiled summary to the channel - solved a real problem. They killed the need for a synchronous meeting just to hear three sentences from each person, and they created a searchable record of daily progress.</p>
+    <p class="body-text">What they didn't solve is what happens to the commitments people state inside their updates. "Today I'll finish the API integration and follow up with design on the mockups" is a standup update, but it's also two separate commitments with two separate implicit deadlines - usually "today." Standup bots collect and display this text. They don't track it as structured, followed-up work.</p>
   </section>
 
   <section style="padding-top:0">
     <span class="section-label">Common Approaches</span>
     <h2>How teams automate standups today</h2>
     <h3>Scheduled DM bots</h3>
-    <p class="body-text">Tools like Geekbot, Standuply, and Slack's own Workflow Builder send a scheduled prompt to each team member, collect their answers via DM, and post a compiled digest to the channel. This is the most common form of standup automation and works well for visibility — everyone can see what everyone else is working on without a meeting.</p>
+    <p class="body-text">Tools like Geekbot, Standuply, and Slack's own Workflow Builder send a scheduled prompt to each team member, collect their answers via DM, and post a compiled digest to the channel. This is the most common form of standup automation and works well for visibility - everyone can see what everyone else is working on without a meeting.</p>
     <h3>Threaded manual standups</h3>
     <p class="body-text">Simpler teams skip the bot entirely and just post their update in a dedicated channel thread each morning. Lower setup cost, but no structure, no reminders to post, and no way to search past updates efficiently.</p>
     <h3>Standup plus task sync</h3>
-    <p class="body-text">Some setups connect the standup bot to a project management tool, pulling in ticket status automatically. This solves visibility into existing tracked work but does nothing for the informal commitments people mention that were never a ticket to begin with — "I'll also check in with the client today" rarely gets filed anywhere.</p>
+    <p class="body-text">Some setups connect the standup bot to a project management tool, pulling in ticket status automatically. This solves visibility into existing tracked work but does nothing for the informal commitments people mention that were never a ticket to begin with - "I'll also check in with the client today" rarely gets filed anywhere.</p>
   </section>
 
   <section style="padding-top:0">
     <span class="section-label">The Gap</span>
     <h2>What standup automation still misses</h2>
     <p class="body-text">The recurring issue across all of these approaches is the same one that shows up everywhere in Slack task tracking: a standup update is text, not a task. Even a perfectly automated standup bot just displays what someone typed. It doesn't parse out the individual commitments inside that update, attach deadlines to them, or check back in when the day ends and something didn't get done.</p>
-    <p class="body-text">This is where AI commitment detection complements standup automation rather than replacing it. A tool like <a href="/about">Commitment Crawler</a> can read the same standup update — whether posted by a bot digest or typed directly into a thread — and extract the individual commitments inside it, tracking each one separately with its own follow-up. See our related piece on <a href="/remote-team-accountability">remote team accountability</a> for how this fits into distributed team workflows specifically.</p>
+    <p class="body-text">This is where AI commitment detection complements standup automation rather than replacing it. A tool like <a href="/about">Commitment Crawler</a> can read the same standup update - whether posted by a bot digest or typed directly into a thread - and extract the individual commitments inside it, tracking each one separately with its own follow-up. See our related piece on <a href="/remote-team-accountability">remote team accountability</a> for how this fits into distributed team workflows specifically.</p>
   </section>
 
   <section style="padding-top:0">
     <span class="section-label">Practical Advice</span>
     <h2>Getting more out of your standup process</h2>
-    <p class="body-text">Keep your standup bot for what it's good at — reducing meeting overhead and creating a daily rhythm of visibility. Don't expect it to double as a task tracker; that's not the problem it was built to solve.</p>
-    <p class="body-text">Encourage specific, first-person phrasing in updates ("I'll finish X by Y" rather than vague status notes) — this makes commitments easier to spot, whether by a teammate skimming the channel or an automated detection layer.</p>
-    <p class="body-text">If missed commitments from standups are a recurring pain point, that's a signal the gap is structural, not a discipline problem — and it's the exact gap automated commitment tracking is designed to close.</p>
+    <p class="body-text">Keep your standup bot for what it's good at - reducing meeting overhead and creating a daily rhythm of visibility. Don't expect it to double as a task tracker; that's not the problem it was built to solve.</p>
+    <p class="body-text">Encourage specific, first-person phrasing in updates ("I'll finish X by Y" rather than vague status notes) - this makes commitments easier to spot, whether by a teammate skimming the channel or an automated detection layer.</p>
+    <p class="body-text">If missed commitments from standups are a recurring pain point, that's a signal the gap is structural, not a discipline problem - and it's the exact gap automated commitment tracking is designed to close.</p>
   </section>
 
 
   <div class="cta-box">
     <h2>Catch the commitments hiding inside every standup update</h2>
-    <p>Commitment Crawler tracks the promises buried in daily standups — automatically, without changing your workflow.</p>
-    <a class="cta-btn" href="/auth?mode=signup">Get started — Free</a>
+    <p>Commitment Crawler tracks the promises buried in daily standups - automatically, without changing your workflow.</p>
+    <a class="cta-btn" href="/auth?mode=signup">Get started - Free</a>
   </div>
 
 </div>

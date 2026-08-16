@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
 <meta name="robots" content="noindex,nofollow"/>
-<title>Commitment Crawler — Sign in</title>
+<title>Commitment Crawler - Sign in</title>
 <link rel="icon" href="/static/favicon.png" type="image/png" sizes="64x64"/><link rel="apple-touch-icon" sizes="180x180" href="/static/logo.png"/>
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
@@ -194,7 +194,7 @@ body{font-family:'Inter',system-ui,sans-serif;background:#f8faff;color:#0f172a;-
 
       <!-- ── Forgot password ── -->
       <div id="form-forgot" style="display:none">
-        <p style="font-size:.875rem;color:var(--text-2);margin-bottom:18px;line-height:1.65">Enter your email and we've sent a reset link to that address — check your inbox (and spam).</p>
+        <p style="font-size:.875rem;color:var(--text-2);margin-bottom:18px;line-height:1.65">Enter your email and we've sent a reset link to that address - check your inbox (and spam).</p>
         <div class="auth-form">
           <div class="field">
             <label class="field-label">Email address</label>
@@ -225,10 +225,10 @@ const PROMO = (P.get('promo') || '').trim().toUpperCase();
 
 // ── Plan banner ───────────────────────────────────────────────────────────────
 const PLAN_INFO = {
-  sandbox:      {title:'Sandbox — Free',           desc:'1 user · 10 commitments/month · No credit card'},
-  professional: {title:'Professional — $9/mo flat', desc:'1 user · Calendar blocking · Unlimited commitments'},
-  workspace:    {title:'Workspace — $7/user/mo',     desc:'2–20 users · All features included'},
-  growth:       {title:'Growth — $5/user/mo',      desc:'20–100 users · All features + priority support'},
+  sandbox:      {title:'Sandbox - Free',           desc:'1 user · 10 commitments/month · No credit card'},
+  professional: {title:'Professional - $9/mo flat', desc:'1 user · Calendar blocking · Unlimited commitments'},
+  workspace:    {title:'Workspace - $7/user/mo',     desc:'2–20 users · All features included'},
+  growth:       {title:'Growth - $5/user/mo',      desc:'20–100 users · All features + priority support'},
 };
 if(PLAN && PLAN_INFO[PLAN]){
   const b=document.getElementById('plan-banner');
@@ -330,7 +330,7 @@ async function doSignIn(){
     saveToken(data.token);
     showMsg('Welcome back! Redirecting…','success');
     setTimeout(()=>window.location.href='/app'+(PLAN?'?plan='+PLAN:''),600);
-  }catch{showMsg('Network error — please try again.');setLoading('si-btn',false,'Sign in →');}
+  }catch{showMsg('Network error - please try again.');setLoading('si-btn',false,'Sign in →');}
 }
 
 async function doSignUp(){
@@ -349,7 +349,7 @@ async function doSignUp(){
     saveToken(data.token);
     showMsg('Account created! Setting up your dashboard…','success');
     setTimeout(()=>window.location.href='/app'+(PLAN?'?plan='+PLAN:''),800);
-  }catch{showMsg('Network error — please try again.');setLoading('su-btn',false,'Create account →');}
+  }catch{showMsg('Network error - please try again.');setLoading('su-btn',false,'Create account →');}
 }
 
 async function doForgot(){
@@ -367,7 +367,7 @@ async function doForgot(){
       return;
     }
   }catch{}
-  showMsg('Reset link sent — check your inbox (and spam folder).','success');
+  showMsg('Reset link sent - check your inbox (and spam folder).','success');
 }
 
 // Enter key support

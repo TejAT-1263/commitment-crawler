@@ -6,7 +6,7 @@
 <title>How AI Commitment Detection Works: From Chat Message to Tracked Promise</title>
 <meta name="description" content="A plain-language explanation of how AI commitment detection identifies promises in chat conversations and turns them into tracked, followed-up action items."/>
 <meta property="og:title" content="How AI Commitment Detection Works"/>
-<meta property="og:description" content="From a typed sentence to a tracked, followed-up action item — here's what actually happens under the hood."/>
+<meta property="og:description" content="From a typed sentence to a tracked, followed-up action item - here's what actually happens under the hood."/>
 <meta property="og:image" content="/static/og-image.png"/>
 <link rel="canonical" href="https://www.commitmentcrawler.com/ai-commitment-detection"/>
 <link rel="icon" href="/static/favicon.png" type="image/png" sizes="64x64"/><link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png"/>
@@ -44,7 +44,7 @@
 <body>
 <nav>
   <a class="nav-logo" href="/"><img src="/static/logo.png" alt="Commitment Crawler"/></a>
-  <a class="nav-cta" href="/auth?mode=signup">Get started — Free</a>
+  <a class="nav-cta" href="/auth?mode=signup">Get started - Free</a>
 </nav>
 
 <div class="container">
@@ -58,36 +58,36 @@
   <section style="padding-top:0">
     <span class="section-label">The Idea</span>
     <h2>Reading conversation the way a person would</h2>
-    <p class="body-text">AI commitment detection is built on a simple observation: most commitments in a workplace are never formally logged anywhere. They're said in conversation — "I'll handle it," "let me get back to you by Thursday," "on it, will send tonight." A human reading that sentence instantly understands it as a promise, with an implied owner and often a rough deadline. Commitment detection tools try to replicate that understanding automatically, at the scale of an entire workspace.</p>
-    <p class="body-text">The goal is not to flag every message that mentions a task. It's to distinguish an actual commitment — a first-person statement of intent to do something — from a passing mention, a question, or a statement about someone else's work.</p>
+    <p class="body-text">AI commitment detection is built on a simple observation: most commitments in a workplace are never formally logged anywhere. They're said in conversation - "I'll handle it," "let me get back to you by Thursday," "on it, will send tonight." A human reading that sentence instantly understands it as a promise, with an implied owner and often a rough deadline. Commitment detection tools try to replicate that understanding automatically, at the scale of an entire workspace.</p>
+    <p class="body-text">The goal is not to flag every message that mentions a task. It's to distinguish an actual commitment - a first-person statement of intent to do something - from a passing mention, a question, or a statement about someone else's work.</p>
   </section>
 
   <section style="padding-top:0">
     <span class="section-label">How It Works</span>
     <h2>From message to structured action item</h2>
     <h3>1. Language understanding, not keyword matching</h3>
-    <p class="body-text">Early attempts at this kind of automation relied on keyword spotting — flagging any message containing words like "will" or "by." That approach produces far too many false positives, since most sentences with those words aren't commitments at all. Modern systems use natural language understanding to interpret intent and structure — who is speaking, what they're committing to, and whether the phrasing genuinely implies a promise rather than a hypothetical or a question.</p>
+    <p class="body-text">Early attempts at this kind of automation relied on keyword spotting - flagging any message containing words like "will" or "by." That approach produces far too many false positives, since most sentences with those words aren't commitments at all. Modern systems use natural language understanding to interpret intent and structure - who is speaking, what they're committing to, and whether the phrasing genuinely implies a promise rather than a hypothetical or a question.</p>
     <h3>2. Extracting the owner and the deadline</h3>
-    <p class="body-text">Once a message is identified as a likely commitment, the system pulls out the structured pieces: who made it (usually the sender, but sometimes someone they're speaking on behalf of), what the task actually is, and any time reference — a specific date, a relative phrase like "by end of week," or none at all, in which case a default follow-up window applies.</p>
+    <p class="body-text">Once a message is identified as a likely commitment, the system pulls out the structured pieces: who made it (usually the sender, but sometimes someone they're speaking on behalf of), what the task actually is, and any time reference - a specific date, a relative phrase like "by end of week," or none at all, in which case a default follow-up window applies.</p>
     <h3>3. Private confirmation</h3>
-    <p class="body-text">Rather than silently logging the item and surprising the person later, well-designed systems send a private nudge to the person who made the commitment, asking them to confirm, adjust, or dismiss it. This step matters — it keeps false positives from cluttering someone's task list, and it respects that the person who made the promise should have the final say on how it's tracked.</p>
+    <p class="body-text">Rather than silently logging the item and surprising the person later, well-designed systems send a private nudge to the person who made the commitment, asking them to confirm, adjust, or dismiss it. This step matters - it keeps false positives from cluttering someone's task list, and it respects that the person who made the promise should have the final say on how it's tracked.</p>
     <h3>4. Follow-up if the deadline passes</h3>
-    <p class="body-text">If the commitment is confirmed and the deadline arrives without the item being marked done, the system sends a follow-up reminder — again privately, to the person responsible, not broadcast to the channel. This is the step that actually closes the loop that manual tracking usually leaves open.</p>
+    <p class="body-text">If the commitment is confirmed and the deadline arrives without the item being marked done, the system sends a follow-up reminder - again privately, to the person responsible, not broadcast to the channel. This is the step that actually closes the loop that manual tracking usually leaves open.</p>
   </section>
 
   <section style="padding-top:0">
     <span class="section-label">Why It's Different From a Reminder Bot</span>
     <h2>Detection vs. instruction</h2>
-    <p class="body-text">A traditional reminder tool requires a human to explicitly set it up — you tell the bot what to remind you about and when. Commitment detection inverts this: it observes conversation that was going to happen anyway and extracts the reminder-worthy content from it, without anyone needing to stop and issue an instruction.</p>
-    <p class="body-text">This is the same distinction explored in our comparison of <a href="/vs-slack-reminders">Commitment Crawler vs Slack's built-in reminders</a> — the difference between a tool that requires setup and one that requires none. Because it reads conversation directly, detection also catches promises made to other people, not just to yourself, which native reminder tools generally can't do.</p>
-    <p class="body-text">Privacy is a common concern with this category of tool, and it's worth addressing directly: a well-built system surfaces only the extracted commitment to the person who made it — not the surrounding message content to managers or teammates — so it functions as personal accountability support rather than surveillance.</p>
+    <p class="body-text">A traditional reminder tool requires a human to explicitly set it up - you tell the bot what to remind you about and when. Commitment detection inverts this: it observes conversation that was going to happen anyway and extracts the reminder-worthy content from it, without anyone needing to stop and issue an instruction.</p>
+    <p class="body-text">This is the same distinction explored in our comparison of <a href="/vs-slack-reminders">Commitment Crawler vs Slack's built-in reminders</a> - the difference between a tool that requires setup and one that requires none. Because it reads conversation directly, detection also catches promises made to other people, not just to yourself, which native reminder tools generally can't do.</p>
+    <p class="body-text">Privacy is a common concern with this category of tool, and it's worth addressing directly: a well-built system surfaces only the extracted commitment to the person who made it - not the surrounding message content to managers or teammates - so it functions as personal accountability support rather than surveillance.</p>
   </section>
 
 
   <div class="cta-box">
     <h2>See commitment detection in action</h2>
-    <p>Commitment Crawler reads your team's Slack conversations and turns spoken promises into tracked, followed-up commitments — automatically.</p>
-    <a class="cta-btn" href="/auth?mode=signup">Get started — Free</a>
+    <p>Commitment Crawler reads your team's Slack conversations and turns spoken promises into tracked, followed-up commitments - automatically.</p>
+    <a class="cta-btn" href="/auth?mode=signup">Get started - Free</a>
   </div>
 
 </div>

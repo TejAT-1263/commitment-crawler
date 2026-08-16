@@ -22,7 +22,7 @@
 
 <nav>
   <a class="nav-logo" href="/"><img src="/static/logo.png" alt="Commitment Crawler"/></a>
-  <a class="nav-cta" href="/auth?mode=signup">Get started — Free</a>
+  <a class="nav-cta" href="/auth?mode=signup">Get started - Free</a>
 </nav>
 
 <div class="container">
@@ -30,14 +30,14 @@
   <div class="hero">
     <div class="crumb">Guide</div>
     <h1>Slack Surveys and Feedback:<br/><span>Collect Team Input Without Leaving Chat</span></h1>
-    <p>Your team already shares opinions in Slack every day. The trick is capturing that feedback in a structured way — without forcing everyone into an external form.</p>
+    <p>Your team already shares opinions in Slack every day. The trick is capturing that feedback in a structured way - without forcing everyone into an external form.</p>
   </div>
 
   <section style="padding-top:0">
     <span class="section-label">The Problem</span>
     <h2>Why traditional surveys fail inside fast-moving teams</h2>
     <p class="body-text">Every quarter, someone on the team sends out a Google Form or Typeform survey. Participation hovers around 40%. The results arrive two weeks late, by which time the issues they surface have either resolved themselves or metastasized. The feedback loop is too slow and too disconnected from where work actually happens.</p>
-    <p class="body-text">The fundamental problem is context switching. When your team lives in Slack eight hours a day, asking them to open a separate tab, log in to a survey tool, and answer questions about their work experience feels like homework. The friction is small in isolation but lethal at scale. Every click between Slack and the survey tool is a moment where someone decides "I'll do it later" — and never does.</p>
+    <p class="body-text">The fundamental problem is context switching. When your team lives in Slack eight hours a day, asking them to open a separate tab, log in to a survey tool, and answer questions about their work experience feels like homework. The friction is small in isolation but lethal at scale. Every click between Slack and the survey tool is a moment where someone decides "I'll do it later" - and never does.</p>
     <p class="body-text">Chat-based feedback solves this by meeting people where they already are. Instead of pulling them out of their workflow, you embed the feedback mechanism directly into the conversation. The response rates jump because the effort required drops to near zero.</p>
   </section>
 
@@ -47,13 +47,13 @@
     <p class="body-text">Before installing any third-party app, Slack itself offers several lightweight ways to collect team input. Each has trade-offs worth understanding.</p>
 
     <h3>Emoji reactions as quick polls</h3>
-    <p class="body-text">The simplest polling method in Slack requires zero setup. Post a question, add two or three emoji reactions as options, and ask people to click one. This works surprisingly well for binary or small-option-set decisions: "Should we move standup to 10am? Thumbs up for yes, thumbs down for no." The results are visible instantly and everyone can see the count. The downside is obvious — you cannot ask open-ended questions, and there is no way to prevent people from voting multiple times or to track who voted what.</p>
+    <p class="body-text">The simplest polling method in Slack requires zero setup. Post a question, add two or three emoji reactions as options, and ask people to click one. This works surprisingly well for binary or small-option-set decisions: "Should we move standup to 10am? Thumbs up for yes, thumbs down for no." The results are visible instantly and everyone can see the count. The downside is obvious - you cannot ask open-ended questions, and there is no way to prevent people from voting multiple times or to track who voted what.</p>
 
     <h3>Slack Workflow Builder surveys</h3>
-    <p class="body-text">Workflow Builder lets you create multi-step forms triggered by a slash command, a channel action, or a schedule. You can build a proper survey with text fields, dropdowns, and multi-select options — all rendered natively inside Slack. Responses can be routed to a specific channel or a Google Sheet. This is the closest thing Slack offers to a real survey tool. The limitation is that building complex branching logic or scoring systems requires workarounds, and analytics are minimal.</p>
+    <p class="body-text">Workflow Builder lets you create multi-step forms triggered by a slash command, a channel action, or a schedule. You can build a proper survey with text fields, dropdowns, and multi-select options - all rendered natively inside Slack. Responses can be routed to a specific channel or a Google Sheet. This is the closest thing Slack offers to a real survey tool. The limitation is that building complex branching logic or scoring systems requires workarounds, and analytics are minimal.</p>
 
     <h3>Channel-based feedback threads</h3>
-    <p class="body-text">Some teams create dedicated feedback channels — #retro-feedback, #product-ideas, #team-pulse — and encourage open-ended posting. This works culturally in high-trust teams but often devolves into silence or performative positivity in others. Threading helps organize responses, but there is no structured data to analyze afterward.</p>
+    <p class="body-text">Some teams create dedicated feedback channels - #retro-feedback, #product-ideas, #team-pulse - and encourage open-ended posting. This works culturally in high-trust teams but often devolves into silence or performative positivity in others. Threading helps organize responses, but there is no structured data to analyze afterward.</p>
   </section>
 
   <section style="padding-top:0">
@@ -62,14 +62,14 @@
     <p class="body-text">The Slack App Directory includes dozens of polling and survey tools. The most popular ones fall into two categories: lightweight poll apps and full survey platforms with Slack integrations.</p>
 
     <h3>Poll apps: Polly, Simple Poll, and others</h3>
-    <p class="body-text">Polly is the dominant player in Slack-native polling. It supports multiple choice, open-ended, rating scale, and recurring polls. You can schedule weekly pulse surveys, run anonymous feedback rounds, and export results to dashboards. Simple Poll offers a more stripped-down experience — quick polls with emoji-style voting, minimal configuration. Both integrate directly into the Slack message flow, so respondents never leave the chat platform.</p>
+    <p class="body-text">Polly is the dominant player in Slack-native polling. It supports multiple choice, open-ended, rating scale, and recurring polls. You can schedule weekly pulse surveys, run anonymous feedback rounds, and export results to dashboards. Simple Poll offers a more stripped-down experience - quick polls with emoji-style voting, minimal configuration. Both integrate directly into the Slack message flow, so respondents never leave the chat platform.</p>
     <p class="body-text">The key advantage of these tools is that they reduce the feedback loop from days to minutes. Post a poll at 9am, have results by lunch. For team sentiment, sprint retrospectives, and quick prioritization decisions, they are hard to beat.</p>
 
     <h3>Full survey platforms with Slack integration</h3>
-    <p class="body-text">Tools like SurveyMonkey, Typeform, and Lattice offer Slack integrations that push notifications when surveys are available and pull responses back into channels. These are better for formal, longer-form surveys — engagement surveys, 360 reviews, customer research. The trade-off is that respondents typically click through to an external interface to complete the survey, which brings back the context-switching problem.</p>
+    <p class="body-text">Tools like SurveyMonkey, Typeform, and Lattice offer Slack integrations that push notifications when surveys are available and pull responses back into channels. These are better for formal, longer-form surveys - engagement surveys, 360 reviews, customer research. The trade-off is that respondents typically click through to an external interface to complete the survey, which brings back the context-switching problem.</p>
 
     <h3>Choosing the right tool for your chat SDK</h3>
-    <p class="body-text">If you are building custom feedback workflows, Slack's chat SDK (Bolt framework) lets you create interactive messages with buttons, dropdowns, and modals programmatically. This is the most flexible approach — you can build exactly the survey experience you want, including conditional logic, real-time scoring, and custom data routing. The trade-off is engineering time. For most teams, an off-the-shelf poll app covers 90% of use cases.</p>
+    <p class="body-text">If you are building custom feedback workflows, Slack's chat SDK (Bolt framework) lets you create interactive messages with buttons, dropdowns, and modals programmatically. This is the most flexible approach - you can build exactly the survey experience you want, including conditional logic, real-time scoring, and custom data routing. The trade-off is engineering time. For most teams, an off-the-shelf poll app covers 90% of use cases.</p>
   </section>
 
   <section style="padding-top:0">
@@ -100,10 +100,10 @@
   <section style="padding-top:0">
     <span class="section-label">Implicit Feedback</span>
     <h2>Commitment tracking as a feedback signal</h2>
-    <p class="body-text">Most teams think of feedback as something people explicitly provide — answering a question, filling out a form, clicking a rating. But there is a second category of feedback that is far more honest: behavioral data.</p>
+    <p class="body-text">Most teams think of feedback as something people explicitly provide - answering a question, filling out a form, clicking a rating. But there is a second category of feedback that is far more honest: behavioral data.</p>
     <p class="body-text">When your team uses a commitment tracking tool like <a href="/about">Commitment Crawler</a>, every detected promise generates data. Who made the commitment, when it was due, and whether it was completed on time. Aggregated over weeks and months, this data tells you things no survey ever could. Which teams consistently deliver on promises? Where do commitments stall? Is follow-through improving or declining?</p>
-    <p class="body-text">This is implicit feedback — it does not require anyone to stop and answer questions. It emerges naturally from how the team works. Follow-through rates are arguably the most honest measure of team health because they reflect what people actually do, not what they say they do in a survey.</p>
-    <p class="body-text">The best feedback systems combine both explicit and implicit signals. Run your weekly pulse surveys for subjective sentiment. Let commitment tracking handle the objective, behavioral layer. Together, they give you a complete picture of how your team is functioning — without survey fatigue.</p>
+    <p class="body-text">This is implicit feedback - it does not require anyone to stop and answer questions. It emerges naturally from how the team works. Follow-through rates are arguably the most honest measure of team health because they reflect what people actually do, not what they say they do in a survey.</p>
+    <p class="body-text">The best feedback systems combine both explicit and implicit signals. Run your weekly pulse surveys for subjective sentiment. Let commitment tracking handle the objective, behavioral layer. Together, they give you a complete picture of how your team is functioning - without survey fatigue.</p>
   </section>
 
   <section style="padding-top:0">
@@ -118,8 +118,8 @@
 
   <div class="cta-box">
     <h2>Get feedback without asking for it</h2>
-    <p>Commitment Crawler turns your team's follow-through data into implicit feedback — no surveys required. Free to start.</p>
-    <a class="cta-btn" href="/auth?mode=signup">Get started — Free</a>
+    <p>Commitment Crawler turns your team's follow-through data into implicit feedback - no surveys required. Free to start.</p>
+    <a class="cta-btn" href="/auth?mode=signup">Get started - Free</a>
   </div>
 
 </div>

@@ -23,7 +23,7 @@
 
 <nav>
   <a class="nav-logo" href="/"><img src="/static/logo.png" alt="Commitment Crawler"/></a>
-  <a class="nav-cta" href="/auth?mode=signup">Get started — Free</a>
+  <a class="nav-cta" href="/auth?mode=signup">Get started - Free</a>
 </nav>
 
 <div class="container">
@@ -31,38 +31,38 @@
   <div class="hero">
     <div class="crumb">Guide</div>
     <h1>Slack Calendar Integration:<br/><span>Sync Commitments with Google Calendar</span></h1>
-    <p>Your team makes promises in Slack all day. But unless those commitments land on a calendar, they compete with meetings for time that was never blocked — and lose every time.</p>
+    <p>Your team makes promises in Slack all day. But unless those commitments land on a calendar, they compete with meetings for time that was never blocked - and lose every time.</p>
   </div>
 
   <section style="padding-top:0">
     <span class="section-label">The Default Experience</span>
     <h2>What the native Slack-Google Calendar integration actually does</h2>
     <p class="body-text">Slack ships with a first-party Google Calendar app. Once installed, it does a few useful things: it updates your Slack status when you are in a meeting, it posts a morning summary of your upcoming events, and it lets you RSVP to invitations from within Slack. For people who live in both tools, these features reduce context-switching.</p>
-    <p class="body-text">But the native integration is fundamentally a read-only window into your calendar. It shows you what is already scheduled. It does not create new events. It does not look at your Slack conversations, detect that you just promised to "send the deck by Thursday," and block time on your calendar to actually do it. That gap — between the commitment made in chat and the focus time needed to fulfill it — is where most deadlines slip.</p>
+    <p class="body-text">But the native integration is fundamentally a read-only window into your calendar. It shows you what is already scheduled. It does not create new events. It does not look at your Slack conversations, detect that you just promised to "send the deck by Thursday," and block time on your calendar to actually do it. That gap - between the commitment made in chat and the focus time needed to fulfill it - is where most deadlines slip.</p>
     <p class="body-text">The calendar integration also does nothing for team-level visibility. Your manager cannot see which commitments you have stacked up this week unless they are already calendar events. And since most ad hoc promises never become calendar events, the workload picture is always incomplete.</p>
   </section>
 
   <section style="padding-top:0">
     <span class="section-label">The Real Problem</span>
     <h2>Commitments need calendar blocks, not just reminders</h2>
-    <p class="body-text">There is a meaningful difference between a reminder and a calendar block. A reminder pings you at a specific time — "hey, remember that thing." A calendar block reserves actual time in your schedule to do the work. The first is a notification. The second is a plan.</p>
+    <p class="body-text">There is a meaningful difference between a reminder and a calendar block. A reminder pings you at a specific time - "hey, remember that thing." A calendar block reserves actual time in your schedule to do the work. The first is a notification. The second is a plan.</p>
     <p class="body-text">When someone says "I'll review the PR this afternoon" in Slack, that commitment needs 30-60 minutes of focused time. If that time is not blocked on the calendar, it will be eaten by the next meeting that gets scheduled, or it will be pushed to the end of the day when energy is lowest, or it will simply be forgotten until someone asks about it tomorrow.</p>
     <p class="body-text">Manual calendar blocking works in theory. In practice, people do not stop mid-conversation to open Google Calendar, find a free slot, create an event, title it properly, and set the right duration. The friction is too high. Studies on productivity tools consistently show that any step requiring a context switch from the primary workspace drops adoption rates dramatically.</p>
 
     <h3>The Slack reminder workaround</h3>
-    <p class="body-text">Many teams use <code>/remind</code> as a substitute for calendar blocking. This is better than nothing — at least you get a ping. But reminders do not protect time. You can have a reminder fire at 2pm to review the PR, but if your calendar shows 2pm as free, someone will book a meeting over it. The reminder becomes a guilt notification rather than an actionable plan.</p>
+    <p class="body-text">Many teams use <code>/remind</code> as a substitute for calendar blocking. This is better than nothing - at least you get a ping. But reminders do not protect time. You can have a reminder fire at 2pm to review the PR, but if your calendar shows 2pm as free, someone will book a meeting over it. The reminder becomes a guilt notification rather than an actionable plan.</p>
     <p class="body-text">Slack's scheduled messages feature is another partial solution. You can schedule a message to yourself as a future nudge. But again, this does not interact with your calendar in any way. It is a note in a bottle that arrives at a time you hope will be convenient.</p>
   </section>
 
   <section style="padding-top:0">
     <span class="section-label">Third-Party Options</span>
     <h2>Connecting Slack to Google Calendar with automation tools</h2>
-    <p class="body-text">Tools like Zapier and Make let you build custom automations between Slack and Google Calendar. For example, you could create a Zap that triggers when a message is added to a specific Slack channel and creates a corresponding Google Calendar event. This works for structured workflows — "every time a message is posted in #deploy-requests, create a 30-minute review block."</p>
+    <p class="body-text">Tools like Zapier and Make let you build custom automations between Slack and Google Calendar. For example, you could create a Zap that triggers when a message is added to a specific Slack channel and creates a corresponding Google Calendar event. This works for structured workflows - "every time a message is posted in #deploy-requests, create a 30-minute review block."</p>
     <p class="body-text">The limitation is that these tools operate on explicit triggers, not natural language understanding. They cannot distinguish between "I'll handle the deploy" (a commitment that needs calendar time) and "the deploy looks good" (an observation that does not). You end up either over-creating calendar events for every message or building increasingly complex filter logic that still misses edge cases.</p>
-    <p class="body-text">Zapier and Make also require someone to set up and maintain the automation. When workflows change — new channels, different naming conventions, team reorganizations — the Zaps break silently. The person who built them has usually moved on to other things.</p>
+    <p class="body-text">Zapier and Make also require someone to set up and maintain the automation. When workflows change - new channels, different naming conventions, team reorganizations - the Zaps break silently. The person who built them has usually moved on to other things.</p>
 
     <h3>Calendar API integrations</h3>
-    <p class="body-text">For engineering teams, the Google Calendar API offers full programmatic control. You can build internal tools that create, modify, and query calendar events based on any logic you want. Some teams build Slack bots that parse specific message formats — "TASK: [description] DUE: [date]" — and create calendar blocks automatically.</p>
+    <p class="body-text">For engineering teams, the Google Calendar API offers full programmatic control. You can build internal tools that create, modify, and query calendar events based on any logic you want. Some teams build Slack bots that parse specific message formats - "TASK: [description] DUE: [date]" - and create calendar blocks automatically.</p>
     <p class="body-text">This works but requires ongoing maintenance, and it forces people to use an unnatural message format. The moment someone writes "I'll get that done by Friday" instead of the bot's expected syntax, the commitment goes untracked. You have traded one manual process for another.</p>
   </section>
 
@@ -70,11 +70,11 @@
     <span class="section-label">The AI Approach</span>
     <h2>Auto-blocking focus time from natural conversation</h2>
     <p class="body-text">AI-powered tools like <a href="/about">Commitment Crawler</a> take a fundamentally different approach. Instead of requiring structured input or explicit triggers, they read natural Slack conversations and detect commitments using language understanding. "I'll send the report by Thursday" is recognized as a commitment with an owner (the speaker), a deliverable (the report), and a deadline (Thursday).</p>
-    <p class="body-text">Once detected, the commitment is confirmed with the person via a private DM — a quick tap to accept, adjust, or dismiss. If confirmed, the tool checks the person's Google Calendar for available time before the deadline and creates a focus block automatically. The event title describes the commitment, so when you look at your calendar, you see exactly what the time is reserved for.</p>
+    <p class="body-text">Once detected, the commitment is confirmed with the person via a private DM - a quick tap to accept, adjust, or dismiss. If confirmed, the tool checks the person's Google Calendar for available time before the deadline and creates a focus block automatically. The event title describes the commitment, so when you look at your calendar, you see exactly what the time is reserved for.</p>
     <p class="body-text">This approach solves both sides of the problem. The commitment is tracked (so it will not be forgotten), and the time to complete it is protected (so it will not be squeezed out by meetings). The person who made the commitment does not need to do anything beyond their normal Slack conversation.</p>
 
     <h3>How the calendar sync works in practice</h3>
-    <p class="body-text">When Commitment Crawler detects a commitment with a deadline, it uses the Google Calendar API to find the best available slot. It avoids scheduling over existing meetings, respects working hours, and picks a slot with enough buffer before the deadline. The created event is a regular Google Calendar event — it shows up on mobile, desktop, and any calendar app that syncs with Google.</p>
+    <p class="body-text">When Commitment Crawler detects a commitment with a deadline, it uses the Google Calendar API to find the best available slot. It avoids scheduling over existing meetings, respects working hours, and picks a slot with enough buffer before the deadline. The created event is a regular Google Calendar event - it shows up on mobile, desktop, and any calendar app that syncs with Google.</p>
     <p class="body-text">If the person's calendar is completely packed before the deadline, the tool flags this as a scheduling conflict. This is actually one of the most valuable signals: it surfaces the fact that someone has committed to something they literally do not have time to do, before anyone misses a deadline.</p>
     <p class="body-text">The calendar events are also editable. If you want to move the focus block to a different time, just drag it in Google Calendar like any other event. The commitment tracking continues regardless of when the work is scheduled.</p>
   </section>
@@ -92,7 +92,7 @@
   <div class="cta-box">
     <h2>Every Slack commitment, auto-blocked on your calendar</h2>
     <p>Commitment Crawler detects promises in Slack and creates Google Calendar focus blocks automatically. Free to start.</p>
-    <a class="cta-btn" href="/auth?mode=signup">Get started — Free</a>
+    <a class="cta-btn" href="/auth?mode=signup">Get started - Free</a>
   </div>
 
 </div>

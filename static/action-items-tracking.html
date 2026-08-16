@@ -23,7 +23,7 @@
 
 <nav>
   <a class="nav-logo" href="/"><img src="/static/logo.png" alt="Commitment Crawler"/></a>
-  <a class="nav-cta" href="/auth?mode=signup">Get started — Free</a>
+  <a class="nav-cta" href="/auth?mode=signup">Get started - Free</a>
 </nav>
 
 <div class="container">
@@ -37,13 +37,13 @@
   <section style="padding-top:0">
     <span class="section-label">The Lifecycle</span>
     <h2>Where action items go to die</h2>
-    <p class="body-text">The lifecycle of a typical action item looks like this: someone volunteers for a task during a meeting. The meeting organizer writes it in the notes — maybe in a Google Doc, maybe in Notion, maybe in the meeting summary email. The action item now exists in a document that most attendees will never revisit.</p>
+    <p class="body-text">The lifecycle of a typical action item looks like this: someone volunteers for a task during a meeting. The meeting organizer writes it in the notes - maybe in a Google Doc, maybe in Notion, maybe in the meeting summary email. The action item now exists in a document that most attendees will never revisit.</p>
     <p class="body-text">A week later, someone asks "did we ever finish that thing from last Tuesday's meeting?" Nobody remembers. Someone digs up the notes, finds the action item, and discovers it was never started. The person it was assigned to had forgotten about it by the time they walked back to their desk.</p>
-    <p class="body-text">This is not a failure of individuals. It is a failure of systems. Meeting notes are write-only artifacts. They serve the person taking them — organizing their thoughts in real time — but they do not serve the people who need to act on them. There is no notification when an action item is assigned to you in a Google Doc. There is no follow-up when the deadline passes. There is no integration with your actual workflow.</p>
+    <p class="body-text">This is not a failure of individuals. It is a failure of systems. Meeting notes are write-only artifacts. They serve the person taking them - organizing their thoughts in real time - but they do not serve the people who need to act on them. There is no notification when an action item is assigned to you in a Google Doc. There is no follow-up when the deadline passes. There is no integration with your actual workflow.</p>
 
     <h3>The action item graveyard</h3>
-    <p class="body-text">Research on meeting effectiveness consistently finds that 50-70% of action items from meetings are either completed late or not completed at all. The number one reason is not laziness or incompetence — it is that the action item was never surfaced to the responsible person in a place they actually look. Meeting notes are not that place.</p>
-    <p class="body-text">Consider where you actually manage your work: your Slack channels, your calendar, your task management tool. Meeting notes exist outside all of these systems. An action item in meeting notes is like a task written on a napkin left at the restaurant — technically it exists, but it is not part of anyone's workflow.</p>
+    <p class="body-text">Research on meeting effectiveness consistently finds that 50-70% of action items from meetings are either completed late or not completed at all. The number one reason is not laziness or incompetence - it is that the action item was never surfaced to the responsible person in a place they actually look. Meeting notes are not that place.</p>
+    <p class="body-text">Consider where you actually manage your work: your Slack channels, your calendar, your task management tool. Meeting notes exist outside all of these systems. An action item in meeting notes is like a task written on a napkin left at the restaurant - technically it exists, but it is not part of anyone's workflow.</p>
   </section>
 
   <section style="padding-top:0">
@@ -51,11 +51,11 @@
     <h2>How teams try to solve action item tracking</h2>
 
     <h3>The project management tool approach</h3>
-    <p class="body-text">Many teams create tickets in Jira, Asana, or Linear for each meeting action item. This works well when it happens. The problem is that creating a ticket requires context-switching during or after the meeting — opening the tool, selecting the project, writing a description, setting a due date, assigning it. For a meeting with five action items, this is 10-15 minutes of administrative work that rarely gets done consistently.</p>
+    <p class="body-text">Many teams create tickets in Jira, Asana, or Linear for each meeting action item. This works well when it happens. The problem is that creating a ticket requires context-switching during or after the meeting - opening the tool, selecting the project, writing a description, setting a due date, assigning it. For a meeting with five action items, this is 10-15 minutes of administrative work that rarely gets done consistently.</p>
     <p class="body-text">Teams that do this religiously tend to have a dedicated project manager or team lead who owns the process. When that person goes on vacation or changes roles, the system collapses.</p>
 
     <h3>The follow-up email approach</h3>
-    <p class="body-text">Some teams send a follow-up email after every meeting listing the action items. This is better than nothing — at least the items reach people's inboxes. But email is its own graveyard. The follow-up email gets read once, maybe starred, and then buried under the next 50 messages. There is no mechanism for tracking completion or sending reminders.</p>
+    <p class="body-text">Some teams send a follow-up email after every meeting listing the action items. This is better than nothing - at least the items reach people's inboxes. But email is its own graveyard. The follow-up email gets read once, maybe starred, and then buried under the next 50 messages. There is no mechanism for tracking completion or sending reminders.</p>
 
     <h3>The Slack channel approach</h3>
     <p class="body-text">The most pragmatic teams post action items directly to Slack after each meeting. "From today's standup: @alex will fix the login bug, @priya will draft the Q3 roadmap, @jordan will schedule the client call." This is a significant improvement because the action items now live where people actually work. The person gets a notification. The context is visible to the team.</p>
@@ -65,17 +65,17 @@
   <section style="padding-top:0">
     <span class="section-label">The Fix</span>
     <h2>Piping action items into an AI tracking layer</h2>
-    <p class="body-text">The Slack channel approach has the right idea — put action items where people work. The missing piece is automated tracking. This is where AI commitment detection closes the loop.</p>
-    <p class="body-text">When action items are posted to a Slack channel — whether typed manually, pasted from meeting notes, or generated by a meeting bot — tools like <a href="/about">Commitment Crawler</a> detect them automatically. "Alex will fix the login bug by Thursday" is parsed as a commitment with an owner (Alex), a deliverable (fix the login bug), and a deadline (Thursday).</p>
-    <p class="body-text">Alex gets a private DM to confirm the commitment. Once confirmed, the system tracks it through to completion. If Thursday arrives and the commitment is still open, Alex gets a nudge. The person who assigned the action item does not need to chase anyone — the AI handles the follow-through.</p>
+    <p class="body-text">The Slack channel approach has the right idea - put action items where people work. The missing piece is automated tracking. This is where AI commitment detection closes the loop.</p>
+    <p class="body-text">When action items are posted to a Slack channel - whether typed manually, pasted from meeting notes, or generated by a meeting bot - tools like <a href="/about">Commitment Crawler</a> detect them automatically. "Alex will fix the login bug by Thursday" is parsed as a commitment with an owner (Alex), a deliverable (fix the login bug), and a deadline (Thursday).</p>
+    <p class="body-text">Alex gets a private DM to confirm the commitment. Once confirmed, the system tracks it through to completion. If Thursday arrives and the commitment is still open, Alex gets a nudge. The person who assigned the action item does not need to chase anyone - the AI handles the follow-through.</p>
 
     <h3>From meeting notes to Slack to calendar</h3>
-    <p class="body-text">The full pipeline looks like this: meeting happens, action items are summarized and posted to the relevant Slack channel, AI detects each commitment, confirms with the assignee, and <a href="/slack-calendar-integration">blocks calendar time</a> to complete the work. The action item has gone from a line in meeting notes to a tracked commitment with a calendar block — without anyone creating a ticket, setting a reminder, or filing anything.</p>
+    <p class="body-text">The full pipeline looks like this: meeting happens, action items are summarized and posted to the relevant Slack channel, AI detects each commitment, confirms with the assignee, and <a href="/slack-calendar-integration">blocks calendar time</a> to complete the work. The action item has gone from a line in meeting notes to a tracked commitment with a calendar block - without anyone creating a ticket, setting a reminder, or filing anything.</p>
     <p class="body-text">This works with any meeting format. If you use an AI meeting note-taker that posts summaries to Slack, the commitment detection picks up those action items automatically. If you prefer to type action items manually after the meeting, that works too. The key is that once the action item hits Slack, it enters a tracking system with follow-through built in.</p>
 
     <h3>The accountability loop</h3>
-    <p class="body-text">The most important part of action item tracking is not the initial capture — it is the follow-up. Anyone can write a list. The value is in what happens when items on that list are not completed on time.</p>
-    <p class="body-text">With AI-powered tracking, the follow-up is automatic and private. The assignee gets a DM: "This commitment was due yesterday — is it done, in progress, or blocked?" This is not a public call-out. It is not a manager checking in. It is a system-level nudge that normalizes accountability without creating social friction.</p>
+    <p class="body-text">The most important part of action item tracking is not the initial capture - it is the follow-up. Anyone can write a list. The value is in what happens when items on that list are not completed on time.</p>
+    <p class="body-text">With AI-powered tracking, the follow-up is automatic and private. The assignee gets a DM: "This commitment was due yesterday - is it done, in progress, or blocked?" This is not a public call-out. It is not a manager checking in. It is a system-level nudge that normalizes accountability without creating social friction.</p>
     <p class="body-text">Over time, this changes team culture. People start treating verbal commitments more seriously because they know the system will track them. Deadlines become more realistic because people see the follow-up coming. And managers spend less time chasing updates because the AI does it for them.</p>
   </section>
 
@@ -83,7 +83,7 @@
     <span class="section-label">Getting Started</span>
     <h2>Set up action item tracking in five minutes</h2>
     <p class="body-text"><strong>1. Establish a meeting action item habit.</strong> After every meeting, post the action items to the relevant Slack channel. Keep the format simple: "@person will do X by Y." This can be done by the meeting organizer, a note-taker, or an AI meeting assistant.</p>
-    <p class="body-text"><strong>2. Install AI commitment tracking.</strong> Add <a href="/auth?mode=signup">Commitment Crawler</a> to your Slack workspace. It will automatically detect action items in the channels it monitors — no configuration needed for message format.</p>
+    <p class="body-text"><strong>2. Install AI commitment tracking.</strong> Add <a href="/auth?mode=signup">Commitment Crawler</a> to your Slack workspace. It will automatically detect action items in the channels it monitors - no configuration needed for message format.</p>
     <p class="body-text"><strong>3. Let the system handle follow-through.</strong> Once action items are detected and confirmed, the AI tracks deadlines and sends private follow-ups. You do not need to check in manually, schedule reminder messages, or maintain a separate tracking spreadsheet.</p>
     <p class="body-text">The result: action items from meetings actually get done, because they are tracked in the place where work happens, with automated follow-through that does not depend on any single person remembering to check.</p>
   </section>
@@ -96,16 +96,16 @@
     <p class="body-text">The most effective approach combines two things: posting action items where your team already works (Slack), and automating the follow-up so nothing depends on someone manually checking. Writing action items to a project management tool works in theory but has a low compliance rate because it requires context-switching out of the conversation. Posting to Slack and letting AI detect and track them is faster, gets broader adoption, and doesn't require a dedicated process owner.</p>
 
     <h3>How do you make sure action items from meetings actually get completed?</h3>
-    <p class="body-text">The key variable is automatic follow-up. Most teams write action items down and then rely on social pressure or memory to ensure completion — neither scales. Automated accountability, where a system privately nudges the assignee when a deadline is approaching or has passed, consistently outperforms manual follow-up. The nudge doesn't need to come from a person; it just needs to come reliably.</p>
+    <p class="body-text">The key variable is automatic follow-up. Most teams write action items down and then rely on social pressure or memory to ensure completion - neither scales. Automated accountability, where a system privately nudges the assignee when a deadline is approaching or has passed, consistently outperforms manual follow-up. The nudge doesn't need to come from a person; it just needs to come reliably.</p>
 
     <h3>What's the difference between an action item and a task?</h3>
-    <p class="body-text">In practice, an action item is a commitment made in a meeting or conversation — "I'll have the draft ready by Thursday." A task is something created in a project management tool with a formal record. Action items are informal and conversational; tasks are formal and logged. The problem is that most action items never become tasks because the logging step gets skipped. AI commitment detection bridges this by tracking action items automatically, without requiring a formal task creation step.</p>
+    <p class="body-text">In practice, an action item is a commitment made in a meeting or conversation - "I'll have the draft ready by Thursday." A task is something created in a project management tool with a formal record. Action items are informal and conversational; tasks are formal and logged. The problem is that most action items never become tasks because the logging step gets skipped. AI commitment detection bridges this by tracking action items automatically, without requiring a formal task creation step.</p>
 
     <h3>Can Commitment Crawler track action items that weren't made by me?</h3>
-    <p class="body-text">Yes. If you post action items to a Slack channel where Commitment Crawler is active — "Alex will fix the bug by Thursday" — it detects the commitment and sends a private confirmation to Alex, not to you. Each person's commitments are tracked separately and privately. You don't need to manage follow-up for anyone else once the action items are in the channel.</p>
+    <p class="body-text">Yes. If you post action items to a Slack channel where Commitment Crawler is active - "Alex will fix the bug by Thursday" - it detects the commitment and sends a private confirmation to Alex, not to you. Each person's commitments are tracked separately and privately. You don't need to manage follow-up for anyone else once the action items are in the channel.</p>
 
     <h3>Does Commitment Crawler integrate with Asana, Jira, or Linear?</h3>
-    <p class="body-text">Commitment Crawler works natively in Slack and Google Calendar. It's designed to be the tracking layer for commitments that are too informal for a formal ticket — the ones that would never make it into Asana in the first place. For formal project tasks that already have tickets, your existing PM tool is the right place. Commitment Crawler handles the large volume of verbal commitments that happen between the formal work.</p>
+    <p class="body-text">Commitment Crawler works natively in Slack and Google Calendar. It's designed to be the tracking layer for commitments that are too informal for a formal ticket - the ones that would never make it into Asana in the first place. For formal project tasks that already have tickets, your existing PM tool is the right place. Commitment Crawler handles the large volume of verbal commitments that happen between the formal work.</p>
 
     <h3>How many action items can Commitment Crawler track?</h3>
     <p class="body-text">The Sandbox (free) plan tracks up to 10 commitments per month. Paid plans starting at $9/month for individuals or $7/user/month for teams include unlimited commitment tracking. Most active Slack workspaces see 20–60 trackable commitments per person per month.</p>
@@ -138,7 +138,7 @@
   <div class="cta-box">
     <h2>Action items that actually get done</h2>
     <p>Commitment Crawler tracks every action item from meeting notes to completion. Automatic detection, private follow-ups, zero manual tracking.</p>
-    <a class="cta-btn" href="/auth?mode=signup">Get started — Free</a>
+    <a class="cta-btn" href="/auth?mode=signup">Get started - Free</a>
   </div>
 
 </div>

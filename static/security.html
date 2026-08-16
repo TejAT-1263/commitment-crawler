@@ -1,6 +1,6 @@
 <!DOCTYPE html><html lang="en"><head>
 <meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
-<title>Security — Commitment Crawler AI</title>
+<title>Security - Commitment Crawler AI</title>
 <link rel="canonical" href="https://www.commitmentcrawler.com/security"/>
 <link rel="icon" href="/static/favicon.png" type="image/png" sizes="64x64"/><link rel="apple-touch-icon" sizes="180x180" href="/static/logo.png"/><link rel="preconnect" href="https://fonts.googleapis.com"/><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
 <style>
@@ -79,7 +79,7 @@ footer a:hover{color:var(--text);border-bottom:1px solid var(--border)}
   <div class="status-row"><div class="status-dot green"></div><div class="status-label">Environment-variable secret management</div><div class="status-note">No secrets in code</div></div>
   <div class="status-row"><div class="status-dot green"></div><div class="status-label">Ephemeral-only user notifications</div><div class="status-note">Private to commitment author</div></div>
   <div class="status-row"><div class="status-dot green"></div><div class="status-label">Self-serve data deletion</div><div class="status-note"><code>/cc delete</code> wipes commitments, calendar tokens & profile</div></div>
-  <div class="status-row"><div class="status-dot amber"></div><div class="status-label">SOC 2 Type II</div><div class="status-note">In progress — Q4 2026</div></div>
+  <div class="status-row"><div class="status-dot amber"></div><div class="status-label">SOC 2 Type II</div><div class="status-note">In progress - Q4 2026</div></div>
 
   <h2>Infrastructure</h2>
   <div class="security-grid">
@@ -96,7 +96,7 @@ footer a:hover{color:var(--text);border-bottom:1px solid var(--border)}
     <div class="security-card">
       <div class="sc-icon">🔑</div>
       <div class="sc-title">Secrets management</div>
-      <p class="sc-body">All secrets (Slack access tokens, API keys, signing secrets) are stored as environment variables — never in source code or logs.</p>
+      <p class="sc-body">All secrets (Slack access tokens, API keys, signing secrets) are stored as environment variables - never in source code or logs.</p>
     </div>
     <div class="security-card">
       <div class="sc-icon">🌐</div>
@@ -109,15 +109,15 @@ footer a:hover{color:var(--text);border-bottom:1px solid var(--border)}
   <ul>
     <li>Commitment Crawler only reads messages in channels it has been explicitly invited to</li>
     <li>Human-to-human DMs are never accessible to Commitment Crawler</li>
-    <li>Commitment notifications are sent only to the person who made the commitment — never to managers, admins, or teammates</li>
-    <li>The admin dashboard requires a verified admin login (hashed password + signed session cookie) and is scoped strictly to your team's data — no cross-tenant access is possible</li>
+    <li>Commitment notifications are sent only to the person who made the commitment - never to managers, admins, or teammates</li>
+    <li>The admin dashboard requires a verified admin login (hashed password + signed session cookie) and is scoped strictly to your team's data - no cross-tenant access is possible</li>
     <li>Each workspace's Slack access token is stored separately and used only for that workspace's requests</li>
   </ul>
 
   <h2>What we don't store</h2>
   <ul>
-    <li>Full conversations or message history — only a short excerpt of the specific message that triggered a detected commitment</li>
-    <li>Your Google Calendar's contents or event details — only an encrypted access token used to create focus blocks</li>
+    <li>Full conversations or message history - only a short excerpt of the specific message that triggered a detected commitment</li>
+    <li>Your Google Calendar's contents or event details - only an encrypted access token used to create focus blocks</li>
     <li>Payment details (handled entirely by Paddle)</li>
     <li>Messages from channels Commitment Crawler hasn't been invited to</li>
   </ul>
