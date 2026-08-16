@@ -100,6 +100,22 @@ h3{
 }
 
 /* ---------- Body text — justified, hyphenated, comfortable size ---------- */
+/* Broad justify: covers all prose inside .container except hero/cta */
+.container p,
+.container li{
+  text-align:justify;
+  hyphens:auto;
+  -webkit-hyphens:auto;
+  -ms-hyphens:auto;
+  word-break:break-word;
+}
+/* Re-center hero and CTA paragraphs */
+.hero p,
+.cta-box p{
+  text-align:center;
+  hyphens:none;
+  -webkit-hyphens:none;
+}
 .body-text{
   font-size:1.01rem;
   color:var(--text-2);
