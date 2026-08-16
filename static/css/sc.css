@@ -188,7 +188,7 @@ code{
 }
 .sc-nav-inner{width:100%;max-width:var(--maxw);margin:0 auto;padding:0 52px;display:flex;align-items:center;justify-content:space-between;gap:24px}
 .sc-nav-logo{display:flex;align-items:center;text-decoration:none;flex:none}
-.sc-nav-logo img{height:60px;width:auto}
+.sc-nav-logo img{height:70px;width:auto}
 .sc-nav-right{display:flex;align-items:center;gap:10px}
 .sc-nav-pill{
   display:flex;align-items:center;gap:4px;
@@ -217,7 +217,7 @@ code{
   .sc-resource-grid{grid-template-columns:1fr}
   .sc-nav{height:68px}
   .sc-nav-inner{padding:0 16px;gap:10px}
-  .sc-nav-logo img{height:46px}
+  .sc-nav-logo img{height:64px}
   .sc-nav-right{gap:8px}
   /* The sign-in icon is already the last item of the burger panel, so on
      mobile it is a duplicate costing 42px + gap in the tightest row on the
@@ -229,7 +229,7 @@ code{
    burger. Drop the suffix rather than shrinking the tap target. */
 @media(max-width:430px){
   .sc-btn-suffix{display:none}
-  .sc-nav-logo img{height:40px}
+  .sc-nav-logo img{height:60px}
   .sc-nav-right .sc-btn-primary{padding:9px 14px;font-size:.85rem}
 }
 
@@ -898,7 +898,7 @@ body:not(.sc-index) nav a:not(.nav-logo){
   color:var(--text-2)!important;text-decoration:none!important;
 }
 body:not(.sc-index) nav a:not(.nav-logo):hover{color:var(--text)!important;border-bottom:none!important}
-body:not(.sc-index) .nav-logo img{height:72px!important}
+body:not(.sc-index) .nav-logo img{height:70px!important}
 body:not(.sc-index) .nav-cta{
   background:var(--primary)!important;
   color:#fff!important;
