@@ -1,25 +1,18 @@
 #!/usr/bin/env python3
 """
-make_favicons.py — Generate search-ready favicons from static/favicon.png.
+make_favicons.py — Generate search-ready favicons from static/n_favicon.png.
 
     pip install pillow
     python3 make_favicons.py
 
-WHY THE CURRENT ONE LOOKS FAINT IN GOOGLE RESULTS
+WHY THIS USES n_favicon.png
 
-static/favicon.png is a 1000x1000 spider mark, but roughly a quarter of the
-canvas is empty margin and the legs are thin strokes. Google renders favicons
-at about 16x16 inside a circular mask. At that size:
+The site now has a dedicated brand mark in static/n_favicon.png. Search engines
+and browsers still need the asset re-exported into square favicon sizes and a
+legacy .ico file, so this script uses that source and generates the files they
+actually probe for.
 
-  - the empty margin shrinks the mark to ~11px of actual artwork
-  - the legs fall below one pixel wide and grey out into the background
-  - the circular crop clips whatever does reach the edges
-
-So the file is right; the framing is not. This script trims the dead margin so
-the spider fills the frame, then exports the sizes Google and iOS expect.
-
-It writes NEW files and never overwrites favicon.png, so the original stays
-available if a size looks wrong.
+It writes the derived favicon files while leaving the source artwork untouched.
 
 OUTPUT
     static/favicon-48.png          48x48    Google minimum
@@ -33,9 +26,8 @@ OUTPUT
 import os
 import sys
 
-SRC = os.path.join("static", "favicon.png")
-BRAND = (139, 74, 245)          # the mark's own purple
-PAD_RATIO = 0.06                # breathing room after trimming, as % of side
+SRC = os.path.join("static", "n_favicon.png")
+PAD_RATIO = 0.04                # slight breathing room after trimming
 
 
 def main() -> int:
@@ -52,9 +44,9 @@ def main() -> int:
     im = Image.open(SRC).convert("RGBA")
     print(f"source: {im.size[0]}x{im.size[1]} {im.mode}")
 
-    # ── Trim the dead margin ─────────────────────────────────────────────────
-    # Works for both a transparent canvas and a flat white one: build a mask of
-    # "pixels that differ from the corner pixel" and take its bounding box.
+    # ── Trim obvious empty margin ────────────────────────────────────────────
+    # Works for both transparent art and flat-background images: build a mask
+    # of pixels that differ from the corner pixel and take its bounding box.
     alpha = im.getchannel("A")
     if alpha.getextrema()[0] < 255:            # genuinely transparent areas
         bbox = alpha.getbbox()
@@ -90,9 +82,8 @@ def main() -> int:
         out.save(path)
         print(f"wrote {path}  ({size}x{size})")
 
-    # Google resizes whatever it fetches; supplying 48-multiple squares avoids
-    # any resampling surprises. Transparent background so it sits on Google's
-    # white card and on dark browser chrome alike.
+    # Google/Bing resize whatever they fetch; shipping the common square sizes
+    # avoids resampling surprises.
     for s in (48, 96, 192, 512):
         save(s, f"favicon-{s}.png")
 

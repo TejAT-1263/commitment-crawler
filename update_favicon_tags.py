@@ -29,10 +29,11 @@ OLD_PATTERN = re.compile(
 )
 
 NEW_BLOCK = (
-    '<link rel="icon" href="/static/favicon.ico" sizes="48x48"/>'
+    '<link rel="icon" href="/favicon.ico" sizes="any"/>'
+    '<link rel="icon" type="image/png" sizes="48x48" href="/static/favicon-48.png"/>'
     '<link rel="icon" type="image/png" sizes="96x96" href="/static/favicon-96.png"/>'
     '<link rel="icon" type="image/png" sizes="192x192" href="/static/favicon-192.png"/>'
-    '<link rel="apple-touch-icon" sizes="180x180" href="/static/apple-touch-icon.png"/>'
+    '<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png"/>'
 )
 
 MARKER = "favicon-192.png"
@@ -43,8 +44,8 @@ def main() -> int:
         print(f"Run from the project root — no {STATIC}/ here.")
         return 2
 
-    required = ["favicon-96.png", "favicon-192.png", "apple-touch-icon.png",
-                "favicon.ico"]
+    required = ["favicon-48.png", "favicon-96.png", "favicon-192.png",
+                "apple-touch-icon.png", "favicon.ico"]
     missing = [f for f in required if not os.path.exists(os.path.join(STATIC, f))]
     if missing:
         print("Missing generated images: " + ", ".join(missing))

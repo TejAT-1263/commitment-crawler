@@ -162,6 +162,7 @@ async def indexnow_key_file(indexnow_key: str):
 @router.get("/favicon.ico", include_in_schema=False)
 async def favicon_ico():
     for name, mime in (("favicon.ico", "image/x-icon"),
+                       ("n_favicon.png", "image/png"),
                        ("favicon-48.png", "image/png"),
                        ("favicon.png", "image/png")):
         path = os.path.join(STATIC, name)
@@ -175,7 +176,7 @@ async def favicon_ico():
 @router.get("/apple-touch-icon-precomposed.png", include_in_schema=False)
 async def apple_touch_icon():
     """iOS probes both of these at the root before reading any link tag."""
-    for name in ("apple-touch-icon.png", "favicon-192.png", "favicon.png"):
+    for name in ("apple-touch-icon.png", "favicon-192.png", "n_favicon.png", "favicon.png"):
         path = os.path.join(STATIC, name)
         if os.path.exists(path):
             return FileResponse(path, media_type="image/png",

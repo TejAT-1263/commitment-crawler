@@ -276,7 +276,11 @@ def _install_rejected_page(reason: str) -> str:
     return f"""<!DOCTYPE html><html lang="en"><head>
 <meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
 <title>Sign in required — Commitment Crawler</title>
-<link rel="icon" href="/static/favicon.png" type="image/png" sizes="64x64"/>
+<link rel="icon" href="/favicon.ico" sizes="any"/>
+<link rel="icon" type="image/png" sizes="48x48" href="/static/favicon-48.png"/>
+<link rel="icon" type="image/png" sizes="96x96" href="/static/favicon-96.png"/>
+<link rel="icon" type="image/png" sizes="192x192" href="/static/favicon-192.png"/>
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png"/>
 <style>
 *{{box-sizing:border-box;margin:0;padding:0}}
 body{{background:#f8faff;font-family:'Inter',system-ui,sans-serif;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;color:#0f172a;-webkit-font-smoothing:antialiased;text-align:center}}
@@ -307,7 +311,11 @@ def _success_page(team_name: str, plan: str = "sandbox") -> str:
     return f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
 <title>Commitment Crawler — Installation complete</title>
-<link rel="icon" href="/static/favicon.png" type="image/png" sizes="64x64"/>
+<link rel="icon" href="/favicon.ico" sizes="any"/>
+<link rel="icon" type="image/png" sizes="48x48" href="/static/favicon-48.png"/>
+<link rel="icon" type="image/png" sizes="96x96" href="/static/favicon-96.png"/>
+<link rel="icon" type="image/png" sizes="192x192" href="/static/favicon-192.png"/>
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png"/>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet"/>
 <style>
 *{{box-sizing:border-box;margin:0;padding:0}}
@@ -353,7 +361,11 @@ def _calendar_success_page() -> str:
     return """<!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
 <title>Calendar Connected — Commitment Crawler</title>
-<link rel="icon" href="/static/favicon.png" type="image/png" sizes="64x64"/>
+<link rel="icon" href="/favicon.ico" sizes="any"/>
+<link rel="icon" type="image/png" sizes="48x48" href="/static/favicon-48.png"/>
+<link rel="icon" type="image/png" sizes="96x96" href="/static/favicon-96.png"/>
+<link rel="icon" type="image/png" sizes="192x192" href="/static/favicon-192.png"/>
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png"/>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet"/>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}

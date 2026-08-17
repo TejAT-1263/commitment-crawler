@@ -140,7 +140,11 @@ async def reset_password_page(token: str = ""):
 <head>
 <meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
 <title>Reset Password — Commitment Crawler</title>
-<link rel="icon" href="/static/favicon.png"/>
+<link rel="icon" href="/favicon.ico" sizes="any"/>
+<link rel="icon" type="image/png" sizes="48x48" href="/static/favicon-48.png"/>
+<link rel="icon" type="image/png" sizes="96x96" href="/static/favicon-96.png"/>
+<link rel="icon" type="image/png" sizes="192x192" href="/static/favicon-192.png"/>
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png"/>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
 <style>
 *{{box-sizing:border-box;margin:0;padding:0}}
