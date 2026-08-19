@@ -58,6 +58,8 @@ STATIC_ROUTE_FILES = {
     "/client-deliverables-tracking": "client-deliverables-tracking.html",
     "/meeting-follow-up-accountability": "meeting-follow-up-accountability.html",
     "/slack-action-item-tracker": "slack-action-item-tracker.html",
+    "/slack-accountability-bot": "slack-accountability-bot.html",
+    "/track-slack-tasks": "track-slack-tasks.html",
     "/blog": "blog.html",
 }
 
@@ -312,6 +314,12 @@ async def meeting_follow_up_accountability(): return _page("meeting-follow-up-ac
 
 @router.get("/slack-action-item-tracker", include_in_schema=False)
 async def slack_action_item_tracker(): return _page("slack-action-item-tracker.html")
+
+@router.get("/slack-accountability-bot", include_in_schema=False)
+async def slack_accountability_bot(): return _page("slack-accountability-bot.html")
+
+@router.get("/track-slack-tasks", include_in_schema=False)
+async def track_slack_tasks(): return _page("track-slack-tasks.html")
 
 # ── Blog ───────────────────────────────────────────────────────────────────────
 @router.get("/blog", include_in_schema=False)

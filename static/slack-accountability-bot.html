@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Slack Accountability Bot: Auto-Track Commitments Without Manual Entry</title>
+<meta name="description" content="Commitment Crawler is a Slack accountability bot that detects promises made in conversation, privately nudges the person who made them, and auto-blocks Google Calendar. No manual logging."/>
+<meta property="og:title" content="Slack Accountability Bot: Auto-Track Commitments Without Manual Entry"/>
+<meta property="og:description" content="The Slack bot that catches 'I'll send it Friday' before it disappears into scroll. Private nudges. Calendar blocking. Zero manual entry."/>
+<meta property="og:image" content="/static/og-image.png"/>
+<link rel="canonical" href="https://www.commitmentcrawler.com/slack-accountability-bot"/>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "Commitment Crawler",
+  "applicationCategory": "BusinessApplication",
+  "operatingSystem": "Slack",
+  "url": "https://www.commitmentcrawler.com",
+  "description": "Slack accountability bot that auto-detects commitments from conversation, sends private nudges, and blocks Google Calendar before deadlines.",
+  "offers": [
+    {"@type":"Offer","name":"Free","price":"0","priceCurrency":"USD"},
+    {"@type":"Offer","name":"Professional","price":"9","priceCurrency":"USD"}
+  ]
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "What is a Slack accountability bot?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "A Slack accountability bot monitors channel messages for commitments — phrases like 'I'll send it by Friday' or 'I'll follow up after the call' — and ensures those promises are tracked and followed through without any manual task entry."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Does Commitment Crawler send public callouts or embarrass people?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. Every nudge is ephemeral — only visible to the person who made the commitment. No one else in the channel sees anything. It is designed to feel assistive, not surveillance."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "How is this different from a Slack reminder?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Slack reminders require someone to manually type /remind and remember to create it. Commitment Crawler automatically detects commitments from natural conversation. There is nothing to remember to create."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Do all team members need to install the bot?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. A workspace admin installs it once. Individual members interact with it via private Slack messages — no separate install needed."
+      }
+    }
+  ]
+}
+</script>
+<link rel="icon" href="/favicon.ico" sizes="any"/><link rel="icon" type="image/png" sizes="48x48" href="/static/favicon-48.png"/><link rel="icon" type="image/png" sizes="96x96" href="/static/favicon-96.png"/><link rel="icon" type="image/png" sizes="192x192" href="/static/favicon-192.png"/><link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Platypi:ital,wght@0,300..800;1,300..800&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="/static/css/seo.css"/>
+<link rel="stylesheet" href="/static/css/sc.css?v=2"/>
+</head>
+<body>
+
+<nav>
+  <a class="nav-logo" href="/"><img src="/static/logo.png" alt="Commitment Crawler"/></a>
+  <a class="nav-cta" href="/auth?mode=signup" data-cta-name="accountability_bot_nav_signup">Get started - Free</a>
+</nav>
+
+<div class="container">
+
+  <div class="hero" data-section-name="hero">
+    <div class="crumb">Slack Accountability Bot</div>
+    <h1>The Slack bot that catches<br/><span>"I'll handle it" before it disappears</span></h1>
+    <p>Commitment Crawler reads your Slack channels, detects when someone makes a promise, privately nudges only them, and auto-blocks their Google Calendar before the deadline. No manual task entry. No public shaming.</p>
+    <div class="cta-actions" style="justify-content:center;margin-top:28px">
+      <a class="cta-btn" href="/auth?mode=signup" data-cta-name="accountability_bot_hero_signup">Add to Slack — Free</a>
+      <a class="btn btn-secondary" href="/#how-it-works" data-cta-name="accountability_bot_hero_how">See how it works</a>
+    </div>
+  </div>
+
+  <section style="padding-top:0" data-section-name="problem">
+    <span class="section-label">The problem</span>
+    <h2>Slack is where commitments go to die</h2>
+    <p class="body-text">Someone says "I'll send that over by end of day." Three days later the client is chasing you. The commitment was made — in writing, in a channel — and it still fell through. This happens because Slack has no native mechanism to catch a promise and ensure it lands.</p>
+    <p class="body-text">The standard workaround is to manually log the commitment somewhere else: a task manager, a sticky note, a reminder. But most people don't do that. They assume they'll remember. They don't.</p>
+    <p class="body-text">An accountability bot solves this at the moment of the promise — before anyone has to remember anything.</p>
+  </section>
+
+  <section data-section-name="how_it_works">
+    <span class="section-label">How it works</span>
+    <h2>Four steps from promise to follow-through</h2>
+    <div class="steps-grid">
+      <div class="step-card">
+        <div class="step-num">1</div>
+        <h3>Detect</h3>
+        <p>Commitment Crawler monitors channels it's been invited to. When it spots "I'll send it by Friday" or "I'll follow up next week," it fires — in real time, from natural conversation.</p>
+      </div>
+      <div class="step-card">
+        <div class="step-num">2</div>
+        <h3>Nudge privately</h3>
+        <p>Only the person who made the commitment sees the message. It's ephemeral — invisible to everyone else. No public callouts, no embarrassment.</p>
+      </div>
+      <div class="step-card">
+        <div class="step-num">3</div>
+        <h3>Block the calendar</h3>
+        <p>One tap confirms the commitment and auto-creates a Google Calendar focus block before the deadline. The work gets time reserved before the deadline.</p>
+      </div>
+      <div class="step-card">
+        <div class="step-num">4</div>
+        <h3>Follow through</h3>
+        <p>If the commitment passes its due date without resolution, a private follow-up nudge goes out. A weekly digest shows your integrity score — what you completed and what's still open.</p>
+      </div>
+    </div>
+  </section>
+
+  <section style="background:var(--surface-subtle);border-radius:16px;padding:40px 32px;margin:32px 0" data-section-name="mid_cta">
+    <h2 style="margin-top:0">Try it in 30 seconds</h2>
+    <p class="body-text">Add Commitment Crawler to Slack, then type <code>/invite @CommitmentCrawler</code> in any channel where promises get made. That's it. The bot activates immediately with no configuration required.</p>
+    <div class="cta-actions" style="margin-top:20px">
+      <a class="cta-btn" href="/auth?mode=signup" data-cta-name="accountability_bot_mid_signup">Add to Slack — Free</a>
+    </div>
+  </section>
+
+  <section data-section-name="who_needs_this">
+    <span class="section-label">Who it's for</span>
+    <h2>Built for teams where dropped commitments cost money</h2>
+    <p class="body-text">Any team that makes promises in Slack and needs those promises to land — without adding a new app, a new login, or a new process:</p>
+    <div class="use-case-grid">
+      <div class="use-case-card">
+        <h3>Agencies</h3>
+        <p>Client promises made in shared Slack channels. A missed deliverable is a client relationship at risk. Commitment Crawler catches every "I'll have that ready by Thursday."</p>
+      </div>
+      <div class="use-case-card">
+        <h3>Sales teams</h3>
+        <p>"I'll send the proposal tomorrow." "I'll follow up after the call." These are revenue-critical commitments. Missing one is a lost deal. The bot catches them automatically.</p>
+      </div>
+      <div class="use-case-card">
+        <h3>Consultants</h3>
+        <p>Managing multiple clients means managing multiple sets of expectations. One missed follow-up erodes trust. Commitment Crawler keeps your word even when your calendar is full.</p>
+      </div>
+      <div class="use-case-card">
+        <h3>Remote teams</h3>
+        <p>When Slack is the primary workplace, commitments live in channels. Accountability can't depend on someone remembering to follow up asynchronously.</p>
+      </div>
+    </div>
+  </section>
+
+  <section data-section-name="comparison">
+    <span class="section-label">vs. alternatives</span>
+    <h2>How Commitment Crawler compares</h2>
+    <table class="comp-table">
+      <thead>
+        <tr>
+          <th>Feature</th>
+          <th>Commitment Crawler</th>
+          <th>Slack /remind</th>
+          <th>Task managers</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Detects commitments automatically</td>
+          <td class="yes">Yes</td>
+          <td class="no">No — manual</td>
+          <td class="no">No — manual</td>
+        </tr>
+        <tr>
+          <td>Works from natural conversation</td>
+          <td class="yes">Yes</td>
+          <td class="no">No</td>
+          <td class="no">No</td>
+        </tr>
+        <tr>
+          <td>Nudges only the person who committed</td>
+          <td class="yes">Yes — private</td>
+          <td class="partial">Only if you set it</td>
+          <td class="no">No</td>
+        </tr>
+        <tr>
+          <td>Auto-blocks Google Calendar</td>
+          <td class="yes">Yes</td>
+          <td class="no">No</td>
+          <td class="partial">Some, with setup</td>
+        </tr>
+        <tr>
+          <td>Weekly integrity score</td>
+          <td class="yes">Yes</td>
+          <td class="no">No</td>
+          <td class="partial">Limited</td>
+        </tr>
+        <tr>
+          <td>Requires leaving Slack</td>
+          <td class="yes">Never</td>
+          <td class="yes">Never</td>
+          <td class="no">Always</td>
+        </tr>
+        <tr>
+          <td>Setup time</td>
+          <td class="yes">30 seconds</td>
+          <td class="yes">Instant</td>
+          <td class="no">Hours</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section data-section-name="privacy">
+    <span class="section-label">Privacy</span>
+    <h2>Not surveillance. The opposite.</h2>
+    <p class="body-text">Every nudge is ephemeral — only visible to the person who made the commitment. No one else in the channel sees anything. The bot never reads human-to-human DMs. It stores only the short excerpt that triggered a detection, the extracted task, and the deadline — nothing more.</p>
+    <p class="body-text">Admins see aggregated team metrics (completion rates, open commitments) — not individual messages or individual follow-through records. Any user can permanently erase their data with <code>/cc delete</code>.</p>
+    <p class="body-text">Commitment Crawler is built to feel like a personal assistant to each individual, not a monitoring tool for management.</p>
+  </section>
+
+  <section data-section-name="pricing">
+    <span class="section-label">Pricing</span>
+    <h2>Start free. Upgrade when you see the value.</h2>
+    <table class="comp-table">
+      <thead>
+        <tr><th>Plan</th><th>Price</th><th>Users</th><th>What you get</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Sandbox</strong></td>
+          <td>Free</td>
+          <td>1</td>
+          <td>10 commitments/month, detection + nudges</td>
+        </tr>
+        <tr>
+          <td><strong>Professional</strong></td>
+          <td>$9/month</td>
+          <td>1</td>
+          <td>Unlimited commitments, calendar blocking, follow-ups, weekly score</td>
+        </tr>
+        <tr>
+          <td><strong>Workspace</strong></td>
+          <td>$7/user/month</td>
+          <td>2–20</td>
+          <td>All Professional + team digest + admin dashboard</td>
+        </tr>
+        <tr>
+          <td><strong>Growth</strong></td>
+          <td>$5/user/month</td>
+          <td>20–100</td>
+          <td>All Workspace + priority support</td>
+        </tr>
+      </tbody>
+    </table>
+    <p class="body-text" style="margin-top:16px">No credit card required to start. Cancel any time.</p>
+  </section>
+
+  <section data-section-name="faq">
+    <span class="section-label">FAQ</span>
+    <h2>Common questions</h2>
+
+    <div class="faq-item">
+      <h3>Does the whole team need to sign up?</h3>
+      <p>No. A workspace admin installs the Slack app once. Team members interact with it via private Slack messages — no separate signup or download required.</p>
+    </div>
+
+    <div class="faq-item">
+      <h3>What if the bot fires on something that wasn't a real commitment?</h3>
+      <p>Every nudge has a Dismiss button. The person who made the message has final say. Dismissed commitments are not tracked and don't affect the integrity score.</p>
+    </div>
+
+    <div class="faq-item">
+      <h3>Does it work for languages other than English?</h3>
+      <p>Yes. Tested in English, Hindi, Spanish, French, German, Portuguese, Japanese, and mixed-language messages like Hinglish.</p>
+    </div>
+
+    <div class="faq-item">
+      <h3>What if we don't use Google Calendar?</h3>
+      <p>Calendar blocking is optional. Detection, nudges, and the weekly digest all work without a calendar connection.</p>
+    </div>
+
+    <div class="faq-item">
+      <h3>Is there a team trial?</h3>
+      <p>The Sandbox plan is free with no credit card required. Install it, add it to a channel, and see it work — no sales call needed.</p>
+    </div>
+  </section>
+
+  <section style="text-align:center;padding:48px 0 32px" data-section-name="bottom_cta">
+    <h2>Your next dropped commitment is happening right now</h2>
+    <p class="body-text" style="max-width:540px;margin:0 auto 28px">Someone on your team just typed "I'll handle it." Without a bot, that promise depends on them remembering. With Commitment Crawler, it doesn't.</p>
+    <div class="cta-actions" style="justify-content:center">
+      <a class="cta-btn" href="/auth?mode=signup" data-cta-name="accountability_bot_bottom_signup">Add to Slack — Free</a>
+    </div>
+    <p style="font-size:13px;color:var(--text-muted);margin-top:16px">30-second setup. No credit card. Cancel any time.</p>
+  </section>
+
+</div>
+
+<footer>
+  <div class="footer-inner">
+    <div class="footer-logo"><a href="/"><img src="/static/logo.png" alt="Commitment Crawler"/></a></div>
+    <div class="footer-links">
+      <a href="/privacy">Privacy</a>
+      <a href="/terms">Terms</a>
+      <a href="/security">Security</a>
+      <a href="/support">Support</a>
+      <a href="/blog">Blog</a>
+    </div>
+    <p class="footer-copy">© 2026 Commitment Crawler AI. All rights reserved.</p>
+  </div>
+</footer>
+
+</body>
+</html>
