@@ -31,6 +31,43 @@ _name_cache:     dict[str, tuple[float, str]]   = {}   # user_id   → display_n
 _tz_cache:       dict[str, tuple[float, str]]   = {}   # user_id   → tz string
 _channel_cache:  dict[str, tuple[float, str]]   = {}   # channel_id → channel_name
 
+# ── Slash command rate limiter ─────────────────────────────────────────────────
+# In-memory, per user_id. Resets on dyno restart — good enough for abuse
+# prevention without needing Redis.  Limits:
+#   General:  10 commands per 60 seconds per user
+#   Delete:    2 per 300 seconds per user (prevents accidental rapid deletions)
+_CMD_WINDOW   = 60    # seconds
+_CMD_LIMIT    = 10    # max commands per window
+_DEL_WINDOW   = 300   # seconds
+_DEL_LIMIT    = 2     # max delete commands per window
+
+_cmd_timestamps: dict[str, list[float]] = {}   # user_id → list of call times
+_del_timestamps: dict[str, list[float]] = {}   # user_id → list of delete times
+
+
+def _check_rate_limit(user_id: str, is_delete: bool = False) -> bool:
+    """Return True if the command is allowed, False if rate-limited."""
+    now = time.monotonic()
+
+    # General limit
+    history = _cmd_timestamps.get(user_id, [])
+    history = [t for t in history if now - t < _CMD_WINDOW]
+    if len(history) >= _CMD_LIMIT:
+        return False
+    history.append(now)
+    _cmd_timestamps[user_id] = history
+
+    # Extra tight limit for destructive delete command
+    if is_delete:
+        del_history = _del_timestamps.get(user_id, [])
+        del_history = [t for t in del_history if now - t < _DEL_WINDOW]
+        if len(del_history) >= _DEL_LIMIT:
+            return False
+        del_history.append(now)
+        _del_timestamps[user_id] = del_history
+
+    return True
+
 
 def _cache_get(store: dict, key: str):
     entry = store.get(key)
@@ -96,6 +133,10 @@ def _require_valid_signature(request: Request, body: bytes) -> None:
     timestamp = request.headers.get("X-Slack-Request-Timestamp", "")
     signature = request.headers.get("X-Slack-Signature", "")
     if not _verify_slack_signature(body, timestamp, signature):
+        client_ip = request.headers.get("X-Forwarded-For", request.client.host if request.client else "unknown")
+        endpoint = request.url.path
+        print(f"[security] INVALID_SLACK_SIGNATURE ip={client_ip} endpoint={endpoint} ts={timestamp!r} sig_present={bool(signature)}")
+        logfire.warn("Invalid Slack signature", ip=client_ip, endpoint=endpoint)
         raise HTTPException(status_code=403, detail="Invalid Slack signature")
 
 
@@ -754,6 +795,15 @@ async def slack_commands(request: Request):
 
     if command != "/cc":
         return {"text": "Unknown command."}
+
+    # Rate limit before any DB work
+    is_delete_cmd = text in ("delete", "delete confirm")
+    if not _check_rate_limit(user_id, is_delete=is_delete_cmd):
+        print(f"[commands] RATE_LIMITED user={user_id} cmd={text!r}")
+        return {
+            "response_type": "ephemeral",
+            "text": "⏳ You're sending commands too quickly. Please wait a moment and try again.",
+        }
 
     org = await get_org_by_team_id(team_id)
     if not org:

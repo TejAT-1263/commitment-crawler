@@ -66,7 +66,7 @@ STATIC_ROUTE_FILES = {
 BLOG_ROUTE_FILES = {
     "/blog/introducing-commitment-crawler": "blog-introducing-commitment-crawler.html",
     "/blog/how-ai-commitment-detection-works": "blog-how-ai-commitment-detection-works.html",
-    "/blog/product-analytics-dashboard": "blog-product-analytics-dashboard.html",
+    "/blog/why-slack-teams-drop-the-ball": "blog-why-slack-teams-drop-the-ball.html",
 }
 
 SECONDARY_SITEMAP_ROUTES = {

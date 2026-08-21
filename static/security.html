@@ -67,7 +67,7 @@ footer a:hover{color:var(--text);border-bottom:1px solid var(--border)}
 <div class="page">
   <div class="page-label">Trust &amp; Safety</div>
   <h1>Security</h1>
-  <p class="updated">Last updated: June 12, 2026</p>
+  <p class="updated">Last updated: August 2026</p>
 
   <p>We take security seriously. Here's exactly how we protect your data and what we're working toward.</p>
 
@@ -79,6 +79,8 @@ footer a:hover{color:var(--text);border-bottom:1px solid var(--border)}
   <div class="status-row"><div class="status-dot green"></div><div class="status-label">Environment-variable secret management</div><div class="status-note">No secrets in code</div></div>
   <div class="status-row"><div class="status-dot green"></div><div class="status-label">Ephemeral-only user notifications</div><div class="status-note">Private to commitment author</div></div>
   <div class="status-row"><div class="status-dot green"></div><div class="status-label">Self-serve data deletion</div><div class="status-note"><code>/cc delete</code> wipes commitments, calendar tokens & profile</div></div>
+  <div class="status-row"><div class="status-dot green"></div><div class="status-label">Instant access revocation</div><div class="status-note">Remove app from Slack to cut access immediately</div></div>
+  <div class="status-row"><div class="status-dot green"></div><div class="status-label">No AI training on your data</div><div class="status-note">Message content not used to train any model</div></div>
   <div class="status-row"><div class="status-dot amber"></div><div class="status-label">SOC 2 Type II</div><div class="status-note">In progress - Q4 2026</div></div>
 
   <h2>Infrastructure</h2>
@@ -114,12 +116,35 @@ footer a:hover{color:var(--text);border-bottom:1px solid var(--border)}
     <li>Each workspace's Slack access token is stored separately and used only for that workspace's requests</li>
   </ul>
 
+  <h2>Slack access token security</h2>
+  <ul>
+    <li>Your workspace's Slack access token is encrypted at rest using AES-256 (Fernet) and stored in an isolated record for your workspace only - no cross-tenant access is architecturally possible</li>
+    <li>Tokens are never written to logs, error traces, or application output</li>
+    <li>To revoke access immediately: remove Commitment Crawler from your Slack workspace via <strong>Settings &rarr; Integrations &rarr; Installed Apps</strong>. Revocation takes effect instantly - the bot loses all channel access the moment the app is removed</li>
+    <li>Individual users can permanently delete their commitments, calendar token, and profile at any time with <code>/cc delete</code> without requiring admin involvement</li>
+  </ul>
+
+  <h2>AI processing and data flow</h2>
+  <p>When a message is detected as a potential commitment, a short excerpt of that message is sent to an AI language model via <a href="https://openrouter.ai/privacy" target="_blank" rel="noopener">OpenRouter</a> for classification. A few things are true about that process:</p>
+  <ul>
+    <li>Only the specific message excerpt is sent - not surrounding context, thread history, or any other messages</li>
+    <li>Message content is not used to train any AI model</li>
+    <li>Data training is explicitly disabled on our OpenRouter account — message content is not used to train any AI model</li>
+    <li>The extracted commitment (task summary + deadline) is what gets stored in our database, not the raw message text</li>
+  </ul>
+
+  <h2>Regulated industries</h2>
+  <p>Commitment Crawler is designed for business coordination in channels where work gets planned and delegated. It is not designed for channels where protected health information (PHI), payment card data (PCI), or other regulated data is routinely shared in conversation.</p>
+  <p>If your team works in healthcare, financial services, or another regulated environment, we recommend restricting Commitment Crawler to operational and coordination channels rather than clinical, client, or transaction channels.</p>
+  <p>Have specific compliance requirements? <a href="mailto:commitmentcrawler@gmail.com">Email us to discuss</a> — we're happy to answer security questionnaires and discuss your environment before you install.</p>
+
   <h2>What we don't store</h2>
   <ul>
     <li>Full conversations or message history - only a short excerpt of the specific message that triggered a detected commitment</li>
     <li>Your Google Calendar's contents or event details - only an encrypted access token used to create focus blocks</li>
     <li>Payment details (handled entirely by Paddle)</li>
     <li>Messages from channels Commitment Crawler hasn't been invited to</li>
+    <li>Human-to-human DMs</li>
   </ul>
 
   <h2>Incident response</h2>

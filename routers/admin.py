@@ -296,19 +296,25 @@ async def admin_login_submit(request: Request):
         status_code=401,
     )
 
+    client_ip = request.headers.get("X-Forwarded-For", request.client.host if request.client else "unknown")
+
     # CSRF check — form token must match the cookie set on GET
     if not csrf_form or not csrf_cookie or not hmac.compare_digest(csrf_form, csrf_cookie):
+        print(f"[admin-login] CSRF_FAIL ip={client_ip} email={email!r}")
         return err
 
     # Must be in the platform owner email list
     if email not in settings.superadmin_email_set:
+        print(f"[admin-login] NOT_OWNER ip={client_ip} email={email!r}")
         return err
 
     # Must have a valid app_users account with correct password
     user = await get_app_user_by_email(email)
     if not user or not _verify_password(password, user["hashed_password"]):
+        print(f"[admin-login] BAD_PASSWORD ip={client_ip} email={email!r}")
         return err
 
+    print(f"[admin-login] SUCCESS ip={client_ip} email={email!r} at={datetime.now(timezone.utc).isoformat()}")
     resp = RedirectResponse(url="/admin", status_code=303)
     _set_admin_cookie(resp, email)
     resp.delete_cookie("admin_csrf")   # consume the CSRF token
