@@ -607,6 +607,23 @@ groups:history  groups:read  im:history  im:read  im:write
 mpim:history  mpim:read  mpim:write  users:read  users:read.email  commands
 ```
 
+## Slack agent compatibility
+
+Slack's new Agent messaging experience, announced on June 30, 2026, expects agent-style apps to use `features.agent_view`, the App Home `Messages` tab, and events such as `app_home_opened` and `message.im`.
+
+Commitment Crawler is compatible with that model:
+- The backend already handles DM traffic through Slack's generic `message` event path, which covers `message.im`.
+- The events router now handles `app_home_opened` with `tab == "messages"` so the app can seed suggested prompts in the new Messages tab experience.
+- A ready-to-import manifest template is included at [slack-app-manifest.example.yaml](/Users/tejthakar/Documents/Claude/Projects/Commitment%20Crawler/commitment-crawler/slack-app-manifest.example.yaml).
+
+Recommended Slack event subscriptions for this app are:
+```
+app_home_opened  app_context_changed
+message.channels  message.groups  message.im  message.mpim
+```
+
+The agent-view events support the new DM experience, while the channel and group-DM events remain necessary because Commitment Crawler listens for commitments across workspace conversations, not only inside the app DM.
+
 ---
 
 ## Tests

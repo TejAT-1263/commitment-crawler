@@ -1,0 +1,65 @@
+_metadata:
+  major_version: 1
+display_information:
+  name: Commitment Crawler
+  description: AI accountability for Slack teams.
+  long_description: Commitment Crawler detects commitments in Slack, confirms them privately, blocks calendar time, and follows up until the work is done.
+  background_color: "#4A154B"
+features:
+  app_home:
+    home_tab_enabled: true
+    messages_tab_enabled: true
+    messages_tab_read_only_enabled: false
+  bot_user:
+    display_name: Commitment Crawler
+    always_online: false
+  slash_commands:
+    - command: /cc
+      url: https://example.com/webhooks/slack/commands
+      description: View tracked commitments and stats
+      should_escape: false
+  agent_view:
+    agent_description: Tracks commitments, confirms them privately, and follows up until the work is done.
+    suggested_prompts:
+      - title: Track my commitments
+        message: Show me the commitments you are tracking for me right now.
+      - title: How this works
+        message: Explain how Commitment Crawler detects commitments and reminds me.
+      - title: Connect calendar
+        message: Help me connect my calendar so you can block time automatically.
+oauth_config:
+  redirect_urls:
+    - https://example.com/oauth/callback
+  scopes:
+    bot:
+      - app_mentions:read
+      - channels:history
+      - channels:read
+      - chat:write
+      - commands
+      - groups:history
+      - groups:read
+      - im:history
+      - im:read
+      - im:write
+      - mpim:history
+      - mpim:read
+      - mpim:write
+      - users:read
+      - users:read.email
+settings:
+  event_subscriptions:
+    request_url: https://example.com/webhooks/slack/events
+    bot_events:
+      - app_context_changed
+      - app_home_opened
+      - message.channels
+      - message.groups
+      - message.im
+      - message.mpim
+  interactivity:
+    is_enabled: true
+    request_url: https://example.com/webhooks/slack/interact
+  org_deploy_enabled: false
+  socket_mode_enabled: false
+  token_rotation_enabled: false

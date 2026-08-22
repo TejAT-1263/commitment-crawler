@@ -49,6 +49,7 @@ Go to **OAuth & Permissions → Scopes → Bot Token Scopes**, add:
 - `channels:history` — read public channel messages
 - `groups:history` — read private channel messages
 - `im:history` — read DMs
+- `mpim:history` — read multi-person DMs
 - `chat:write` — send DMs
 - `users:read` — resolve user display names
 
@@ -66,10 +67,18 @@ SLACK_SIGNING_SECRET=xxxx
 ### ✅ 7. Subscribe to events (do this after ngrok is running — Day 3)
 **Event Subscriptions → Enable Events**
 - Request URL: `https://YOUR-NGROK.ngrok-free.app/webhooks/slack/events`
-- Subscribe to bot events: `message.channels`, `message.groups`, `message.im`
+- Subscribe to bot events: `app_home_opened`, `app_context_changed`, `message.channels`, `message.groups`, `message.im`, `message.mpim`
 
 **Interactivity & Shortcuts → Enable**
 - Request URL: `https://YOUR-NGROK.ngrok-free.app/webhooks/slack/interact`
+
+### ✅ 7a. Turn on the new Agent messaging experience
+In **Agents**:
+- Turn the feature on
+- Choose the **Agent messaging experience** in the app's **Messages** tab flow
+- Keep the **Messages tab** enabled in **App Home**
+
+If you want to import a manifest instead of configuring the dashboard manually, start from [slack-app-manifest.example.yaml](/Users/tejthakar/Documents/Claude/Projects/Commitment%20Crawler/commitment-crawler/slack-app-manifest.example.yaml).
 
 ---
 

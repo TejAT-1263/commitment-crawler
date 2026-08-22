@@ -31,6 +31,21 @@ _name_cache:     dict[str, tuple[float, str]]   = {}   # user_id   → display_n
 _tz_cache:       dict[str, tuple[float, str]]   = {}   # user_id   → tz string
 _channel_cache:  dict[str, tuple[float, str]]   = {}   # channel_id → channel_name
 
+_AGENT_SUGGESTED_PROMPTS = [
+    {
+        "title": "Track my commitments",
+        "message": "Show me the commitments you are tracking for me right now.",
+    },
+    {
+        "title": "How this works",
+        "message": "Explain how Commitment Crawler detects commitments and reminds me.",
+    },
+    {
+        "title": "Connect calendar",
+        "message": "Help me connect my calendar so you can block time automatically.",
+    },
+]
+
 # ── Slash command rate limiter ─────────────────────────────────────────────────
 # In-memory, per user_id. Resets on dyno restart — good enough for abuse
 # prevention without needing Redis.  Limits:
@@ -296,6 +311,36 @@ async def _resolve_channel_name(channel_id: str, bot_token: str) -> str:
         return name
     except Exception:  # noqa: BLE001
         return channel_id
+
+
+async def _set_agent_suggested_prompts(team_id: str, channel_id: str) -> None:
+    """
+    Seed suggested prompts in Slack's agent_view Messages tab.
+    This is a safe no-op for workspaces that have not migrated yet.
+    """
+    if not team_id or not channel_id:
+        return
+
+    org = _cache_get(_org_cache, team_id)
+    if org is None:
+        org = await get_org_by_team_id(team_id)
+        if org:
+            _cache_set(_org_cache, team_id, org)
+    if not org:
+        return
+
+    try:
+        client = AsyncWebClient(token=org["bot_token"])
+        await client.api_call(
+            "assistant.threads.setSuggestedPrompts",
+            json={
+                "channel_id": channel_id,
+                "title": "Try Commitment Crawler",
+                "prompts": _AGENT_SUGGESTED_PROMPTS,
+            },
+        )
+    except Exception as exc:  # noqa: BLE001
+        print(f"[agent-view] suggested prompts skipped: {exc}")
 
 
 # ── Core message pipeline ──────────────────────────────────────────────────────
@@ -602,6 +647,12 @@ async def slack_events(request: Request, background_tasks: BackgroundTasks):
 
     event = payload.get("event", {})
     team_id = payload.get("team_id", "")
+
+    if event.get("type") == "app_home_opened" and event.get("tab") == "messages":
+        channel_id = event.get("channel", "")
+        if team_id and channel_id:
+            background_tasks.add_task(_set_agent_suggested_prompts, team_id, channel_id)
+        return Response(status_code=200)
 
     if event.get("type") == "message" and not event.get("bot_id"):
         subtype = event.get("subtype")
