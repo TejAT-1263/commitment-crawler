@@ -201,6 +201,9 @@ async def well_known_security():
 @router.get("/privacy",  include_in_schema=False)
 async def privacy():  return _page("privacy.html")
 
+@router.get("/subprocessors", include_in_schema=False)
+async def subprocessors(): return _page("subprocessors.html")
+
 @router.get("/terms",    include_in_schema=False)
 async def terms():    return _page("terms.html")
 
