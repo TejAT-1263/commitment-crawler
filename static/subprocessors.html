@@ -1,0 +1,161 @@
+<!DOCTYPE html><html lang="en"><head>
+<meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Sub-processors - Commitment Crawler</title>
+<meta name="description" content="Public list of Commitment Crawler sub-processors, their purpose, the data they handle, and relevant policy links."/>
+<link rel="canonical" href="https://www.commitmentcrawler.com/subprocessors"/>
+<link rel="icon" href="/favicon.ico" sizes="any"/><link rel="icon" type="image/png" sizes="48x48" href="/static/favicon-48.png"/><link rel="icon" type="image/png" sizes="96x96" href="/static/favicon-96.png"/><link rel="icon" type="image/png" sizes="192x192" href="/static/favicon-192.png"/><link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Platypi:ital,wght@0,300..800;1,300..800&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="/static/css/sc.css?v=2"/>
+<style>
+body{font-family:'Inter',system-ui,sans-serif!important}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#ffffff;--surface:#f8faff;--surface-2:#f1f5f9;--border:#e2e8f0;--indigo:#6366f1;--indigo-light:#818cf8;--text:#0f172a;--text-2:#475569;--text-3:#94a3b8}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);line-height:1.7;-webkit-font-smoothing:antialiased}
+nav{display:flex;align-items:center;justify-content:space-between;padding:16px 48px;background:#fff;border-bottom:1px solid var(--border);position:sticky;top:0;z-index:100}
+.nav-logo{display:flex;align-items:center;text-decoration:none}
+.nav-logo img{height:60px;width:auto;display:block}
+.nav-back{font-size:.88rem;color:var(--text-3);text-decoration:none;transition:color .15s}
+.nav-back:hover{color:var(--text)}
+.page{max-width:1080px;margin:0 auto;padding:64px 24px 96px}
+.page-label{font-size:.72rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--indigo-light);margin-bottom:12px;display:flex;align-items:center;gap:8px}
+.page-label::before{content:'';width:18px;height:1.5px;background:var(--indigo-light)}
+h1{font-size:clamp(2rem,4vw,2.9rem);font-weight:800;letter-spacing:-.03em;margin-bottom:10px;line-height:1.08}
+.lede{max-width:70ch;color:var(--text-2);font-size:1rem;margin-bottom:18px}
+.updated{font-size:.85rem;color:var(--text-3);margin-bottom:40px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:24px 24px 22px;margin-bottom:28px}
+.card p{color:var(--text-2);font-size:.95rem}
+h2{font-size:1.35rem;font-weight:800;letter-spacing:-.02em;margin:32px 0 14px}
+table{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--border);border-radius:18px;overflow:hidden}
+th,td{padding:18px 16px;text-align:left;vertical-align:top;border-bottom:1px solid var(--border)}
+th{font-size:.76rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--text-3);background:var(--surface-2)}
+td{font-size:.94rem;color:var(--text-2)}
+tr:last-child td{border-bottom:0}
+strong{color:var(--text)}
+a{color:var(--indigo-light);text-decoration:none}
+a:hover{text-decoration:underline}
+ul{margin:14px 0 0 20px;color:var(--text-2)}
+li{margin-bottom:8px}
+footer{background:#0f172a;padding:64px 40px 40px;color:#94a3b8}
+.footer-grid{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:48px;margin-bottom:48px}
+@media(max-width:900px){.footer-grid{grid-template-columns:1fr 1fr}nav{padding:14px 20px}.page{padding:48px 20px 80px}}
+@media(max-width:600px){.footer-grid{grid-template-columns:1fr}table,thead,tbody,th,td,tr{display:block}thead{display:none}tr{border-bottom:1px solid var(--border)}td{padding:14px 16px 14px 16px}td::before{content:attr(data-label);display:block;font-size:.74rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--text-3);margin-bottom:4px}}
+.footer-logo{display:flex;align-items:center;margin-bottom:14px}
+.footer-logo img{height:64px;width:auto;filter:brightness(0) invert(1);opacity:.85}
+.footer-brand-p{font-size:.86rem;color:#64748b;line-height:1.65;max-width:240px}
+.footer-col h4{font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:#475569;margin-bottom:14px}
+.footer-col a{display:block;font-size:.86rem;color:#64748b;text-decoration:none;margin-bottom:10px;transition:color .15s}
+.footer-col a:hover{color:#e2e8f0}
+.footer-bottom{border-top:1px solid #1e293b;padding-top:24px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;font-size:.78rem;color:#475569}
+</style>
+</head><body>
+<nav>
+  <a class="nav-logo" href="/"><img src="/static/logo.png" alt="Commitment Crawler"/></a>
+  <a class="nav-back" href="/privacy">← Privacy policy</a>
+</nav>
+<div class="page">
+  <div class="page-label">Trust</div>
+  <h1>Sub-processors</h1>
+  <p class="lede">Commitment Crawler uses a limited number of trusted third-party sub-processors to provide application hosting, data storage, billing, optional calendar integrations, and AI-powered commitment detection. Each sub-processor receives access only to the minimum data needed to perform its service.</p>
+  <p class="updated">Last updated: August 22, 2026</p>
+
+  <div class="card">
+    <p>This page supplements our <a href="/privacy">Privacy Policy</a> and <a href="/security">Security</a> page. We update this list when we add, remove, or materially change a sub-processor that handles customer data.</p>
+  </div>
+
+  <h2>Current sub-processors</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Sub-processor</th>
+        <th>Purpose</th>
+        <th>Customer data involved</th>
+        <th>Region</th>
+        <th>Policy</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td data-label="Sub-processor"><strong>Supabase</strong></td>
+        <td data-label="Purpose">Managed PostgreSQL database hosting and storage.</td>
+        <td data-label="Customer data involved">Workspace metadata, user identifiers, extracted commitment records, short trigger excerpts, and encrypted OAuth tokens.</td>
+        <td data-label="Region">United States</td>
+        <td data-label="Policy"><a href="https://supabase.com/privacy" target="_blank" rel="noopener">supabase.com/privacy</a></td>
+      </tr>
+      <tr>
+        <td data-label="Sub-processor"><strong>Railway</strong></td>
+        <td data-label="Purpose">Application hosting and runtime infrastructure.</td>
+        <td data-label="Customer data involved">Application-level processing of Slack events, authenticated requests, and service logs needed to operate the app.</td>
+        <td data-label="Region">United States</td>
+        <td data-label="Policy"><a href="https://railway.com/legal/privacy" target="_blank" rel="noopener">railway.com/legal/privacy</a></td>
+      </tr>
+      <tr>
+        <td data-label="Sub-processor"><strong>OpenAI-compatible inference providers</strong></td>
+        <td data-label="Purpose">Commitment detection, structured extraction, and natural-language processing.</td>
+        <td data-label="Customer data involved">Slack message content sent only for commitment detection and extraction; no customer data is used by Commitment Crawler to train models.</td>
+        <td data-label="Region">Primarily United States</td>
+        <td data-label="Policy"><a href="https://openai.com/policies/api-data-usage-policies" target="_blank" rel="noopener">OpenAI API data policies</a></td>
+      </tr>
+      <tr>
+        <td data-label="Sub-processor"><strong>Google</strong></td>
+        <td data-label="Purpose">Optional Google Calendar OAuth and calendar event creation for confirmed commitments.</td>
+        <td data-label="Customer data involved">Encrypted Google OAuth tokens and calendar event payloads created on behalf of users who choose to connect Google Calendar.</td>
+        <td data-label="Region">United States</td>
+        <td data-label="Policy"><a href="https://policies.google.com/privacy" target="_blank" rel="noopener">policies.google.com/privacy</a></td>
+      </tr>
+      <tr>
+        <td data-label="Sub-processor"><strong>Paddle</strong></td>
+        <td data-label="Purpose">Billing, subscriptions, payment processing, and tax handling.</td>
+        <td data-label="Customer data involved">Billing contact details, subscription metadata, and transaction records. Commitment Crawler does not store raw card details.</td>
+        <td data-label="Region">United States and other Paddle-operated regions</td>
+        <td data-label="Policy"><a href="https://www.paddle.com/legal/privacy" target="_blank" rel="noopener">paddle.com/legal/privacy</a></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2>How we manage sub-processors</h2>
+  <ul>
+    <li>We use sub-processors only where necessary to deliver the service.</li>
+    <li>We limit customer data shared with each provider to the minimum required for its function.</li>
+    <li>We review providers periodically and update this page when the list changes.</li>
+    <li>Questions about sub-processors can be sent to <a href="mailto:commitmentcrawler@gmail.com">commitmentcrawler@gmail.com</a>.</li>
+  </ul>
+</div>
+<footer>
+  <div class="footer-grid">
+    <div>
+      <div class="footer-logo"><img src="/static/logo.png" alt="Commitment Crawler"/></div>
+      <p class="footer-brand-p">The AI accountability layer for teams that run on Slack. Never drop a ball again.</p>
+    </div>
+    <div class="footer-col">
+      <h4>Product</h4>
+      <a href="/#how-it-works">How it works</a>
+      <a href="/#features">Features</a>
+      <a href="/#pricing">Pricing</a>
+      <a href="/#faq">FAQ</a>
+    </div>
+    <div class="footer-col">
+      <h4>Company</h4>
+      <a href="/about">About</a>
+      <a href="/changelog">Changelog</a>
+      <a href="/security">Security</a>
+      <a href="/support">Support</a>
+    </div>
+    <div class="footer-col">
+      <h4>Legal</h4>
+      <a href="/privacy">Privacy Policy</a>
+      <a href="/terms">Terms of Service</a>
+      <a href="/subprocessors">Sub-processors</a>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <span>© 2026 Commitment Crawler AI. All rights reserved.</span>
+    <span>Built for teams that keep their word.</span>
+  </div>
+</footer>
+<script src="/static/js/landing-analytics.js"></script>
+</body></html>

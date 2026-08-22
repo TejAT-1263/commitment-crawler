@@ -16,6 +16,7 @@ BASE_URL = "https://www.commitmentcrawler.com"
 
 STATIC_ROUTE_FILES = {
     "/privacy": "privacy.html",
+    "/subprocessors": "subprocessors.html",
     "/terms": "terms.html",
     "/security": "security.html",
     "/refund": "refund.html",
