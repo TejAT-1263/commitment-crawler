@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=1200, initial-scale=1.0">
+<title>Commitment Crawler Social Card - Privacy</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    width: 1200px;
+    height: 630px;
+    overflow: hidden;
+    font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background: #ffffff;
+    color: #121826;
+  }
+  .card {
+    width: 1200px;
+    height: 630px;
+    position: relative;
+    overflow: hidden;
+    background:
+      radial-gradient(circle at 90% 8%, rgba(107, 0, 161, 0.09), transparent 24%),
+      radial-gradient(circle at 8% 90%, rgba(107, 0, 161, 0.08), transparent 24%),
+      linear-gradient(180deg, #ffffff 0%, #faf7ff 100%);
+    padding: 54px 56px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 28px;
+  }
+  .logo {
+    width: 190px;
+    height: auto;
+    margin-bottom: 28px;
+  }
+  .eyebrow {
+    color: #6b00a1;
+    font-size: 12px;
+    font-weight: 900;
+    letter-spacing: 1.1px;
+    text-transform: uppercase;
+    margin-bottom: 18px;
+  }
+  h1 {
+    font-size: 60px;
+    line-height: 0.98;
+    letter-spacing: -2.7px;
+    font-weight: 900;
+    margin-bottom: 16px;
+    max-width: 500px;
+  }
+  h1 .accent { color: #6b00a1; }
+  .sub {
+    font-size: 22px;
+    line-height: 1.36;
+    color: #4b5568;
+    max-width: 520px;
+  }
+  .proof {
+    margin-top: 28px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    max-width: 540px;
+  }
+  .proof-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    background: rgba(107, 0, 161, 0.04);
+    border: 1px solid rgba(107, 0, 161, 0.10);
+    border-radius: 16px;
+    padding: 16px 18px;
+  }
+  .check {
+    width: 26px;
+    height: 26px;
+    border-radius: 8px;
+    background: #6b00a1;
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 15px;
+    font-weight: 900;
+    flex-shrink: 0;
+  }
+  .proof-copy strong {
+    display: block;
+    font-size: 17px;
+    margin-bottom: 4px;
+    color: #1c152f;
+  }
+  .proof-copy span {
+    font-size: 14px;
+    line-height: 1.45;
+    color: #544e66;
+  }
+  .panel {
+    align-self: center;
+    background: #161028;
+    color: #f7f3ff;
+    border-radius: 28px;
+    padding: 30px 28px;
+    box-shadow: 0 32px 80px rgba(25, 11, 50, 0.22);
+  }
+  .panel-title {
+    font-size: 14px;
+    letter-spacing: 1.3px;
+    text-transform: uppercase;
+    color: #cab7ff;
+    font-weight: 900;
+    margin-bottom: 16px;
+  }
+  .panel-headline {
+    font-size: 34px;
+    line-height: 1.02;
+    letter-spacing: -1.5px;
+    font-weight: 900;
+    margin-bottom: 14px;
+  }
+  .panel-copy {
+    font-size: 17px;
+    line-height: 1.55;
+    color: #d6ccf4;
+    margin-bottom: 18px;
+  }
+  .panel-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .panel-pill {
+    padding: 10px 12px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.11);
+    font-size: 13px;
+    font-weight: 800;
+    color: #efe8ff;
+  }
+  .url {
+    position: absolute;
+    right: 56px;
+    bottom: 34px;
+    color: #6b00a1;
+    font-size: 18px;
+    font-weight: 800;
+  }
+</style>
+</head>
+<body>
+  <div class="card">
+    <div>
+      <img class="logo" src="../static/logo.png" alt="Commitment Crawler">
+      <div class="eyebrow">Privacy-first accountability</div>
+      <h1>Private by default.<br><span class="accent">Helpful by design.</span></h1>
+      <p class="sub">Commitment Crawler helps people keep their word in Slack without turning accountability into surveillance.</p>
+
+      <div class="proof">
+        <div class="proof-row">
+          <div class="check">✓</div>
+          <div class="proof-copy">
+            <strong>Only in invited channels</strong>
+            <span>The app only works in Slack channels where your team explicitly invites it.</span>
+          </div>
+        </div>
+        <div class="proof-row">
+          <div class="check">✓</div>
+          <div class="proof-copy">
+            <strong>Private nudges</strong>
+            <span>Commitment reminders are shown only to the person who made the commitment.</span>
+          </div>
+        </div>
+        <div class="proof-row">
+          <div class="check">✓</div>
+          <div class="proof-copy">
+            <strong>Built for follow-through, not public shaming</strong>
+            <span>The goal is better execution and trust, not performative callouts in front of teammates.</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">Why teams adopt it</div>
+      <div class="panel-headline">The AI accountability layer for teams that run on Slack.</div>
+      <div class="panel-copy">Catch action items, follow-ups, and deadlines where work already happens. No manual task capture. No extra admin burden. No change to how your team communicates.</div>
+      <div class="panel-pills">
+        <div class="panel-pill">Slack action items</div>
+        <div class="panel-pill">Team follow-through</div>
+        <div class="panel-pill">Accountability bot</div>
+        <div class="panel-pill">Deadline tracking</div>
+        <div class="panel-pill">Private reminders</div>
+      </div>
+    </div>
+
+    <div class="url">commitmentcrawler.com</div>
+  </div>
+</body>
+</html>

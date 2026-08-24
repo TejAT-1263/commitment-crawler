@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=1600, initial-scale=1.0">
+<title>Commitment Crawler - Workflow Card</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Platypi:wght@300;400;500;600;700;800&family=Geist:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#f7f2ff;
+    --line:#eadff8;
+    --ink:#171221;
+    --muted:#6f6481;
+    --violet:#8b3dff;
+    --soft:#f4edff;
+    --serif:'Platypi',Georgia,'Palatino Linotype',Palatino,ui-serif,serif;
+    --sans:'Geist',ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{
+    margin:0;
+    width:1600px;
+    height:1000px;
+    overflow:hidden;
+    background:var(--bg);
+    color:var(--ink);
+    font-family:var(--sans);
+  }
+  .card{
+    position:relative;
+    width:1600px;
+    height:1000px;
+    overflow:hidden;
+    background:
+      radial-gradient(circle at 86% 12%, rgba(181,124,255,.18), transparent 18%),
+      radial-gradient(circle at 10% 88%, rgba(139,61,255,.08), transparent 18%),
+      linear-gradient(180deg,#fbf8ff 0%,#f7f1ff 100%);
+  }
+  .wrap{
+    position:absolute;
+    inset:48px 48px;
+    display:grid;
+    grid-template-columns:.76fr 1.24fr;
+    gap:28px;
+    align-items:center;
+  }
+  .left{
+    height:100%;
+    display:flex;
+    flex-direction:column;
+    justify-content:space-between;
+  }
+  .brand{width:430px;display:block}
+  .copy{max-width:470px;margin-top:30px}
+  .eyebrow{
+    color:#7f45dd;
+    font-size:15px;
+    font-weight:800;
+    letter-spacing:.18em;
+    text-transform:uppercase;
+    margin-bottom:16px;
+  }
+  h1{
+    margin:0;
+    font-size:88px;
+    line-height:.92;
+    letter-spacing:-.04em;
+    font-weight:500;
+    font-family:var(--serif);
+  }
+  h1 .accent{color:var(--violet)}
+  .sub{
+    margin-top:22px;
+    color:var(--muted);
+    font-size:28px;
+    line-height:1.3;
+    font-weight:500;
+    max-width:450px;
+    letter-spacing:.015em;
+  }
+  .site{
+    color:#5f39a8;
+    font-size:22px;
+    font-weight:800;
+    letter-spacing:.01em;
+  }
+  .stack{
+    display:grid;
+    gap:18px;
+    align-content:center;
+  }
+  .row{
+    display:grid;
+    grid-template-columns:98px 1fr 280px;
+    gap:18px;
+    align-items:center;
+    padding:22px 24px;
+    border-radius:28px;
+    background:rgba(255,255,255,.82);
+    border:1px solid rgba(139,61,255,.08);
+    box-shadow:0 16px 40px rgba(48,25,82,.08);
+  }
+  .num{
+    width:72px;height:72px;border-radius:22px;
+    display:flex;align-items:center;justify-content:center;
+    background:linear-gradient(135deg,#dcc5ff,#8b3dff);
+    color:#241736;
+    font-size:30px;
+    font-weight:900;
+  }
+  .title{
+    font-size:34px;
+    line-height:1.02;
+    letter-spacing:-.02em;
+    font-weight:500;
+    margin-bottom:8px;
+    color:#241736;
+    font-family:var(--serif);
+  }
+  .desc{
+    color:#6a5f7b;
+    font-size:21px;
+    line-height:1.34;
+    font-weight:500;
+    max-width:560px;
+    letter-spacing:.012em;
+  }
+  .mini{
+    border-radius:20px;
+    padding:18px;
+    background:#fcf8ff;
+    border:1px solid #efe5fb;
+  }
+  .mini-line{
+    height:14px;border-radius:999px;background:#eadff8;margin-bottom:11px;
+  }
+  .mini-pill{
+    padding:13px 14px;
+    border-radius:14px;
+    background:linear-gradient(135deg,#7e22ce,#a855f7);
+    color:#fff;
+    text-align:center;
+    font-size:17px;
+    font-weight:800;
+    box-shadow:0 12px 24px rgba(139,61,255,.20);
+    letter-spacing:.015em;
+  }
+</style>
+</head>
+<body>
+  <div class="card">
+    <div class="wrap">
+      <section class="left">
+        <div>
+          <img class="brand" src="../static/n_logo.png" alt="Commitment Crawler">
+          <div class="copy">
+            <div class="eyebrow">Workflow view</div>
+            <h1>Private <span class="accent">follow-through.</span></h1>
+            <div class="sub">From promise to nudge to action.</div>
+          </div>
+        </div>
+        <div class="site">commitmentcrawler.com</div>
+      </section>
+      <section class="stack">
+        <div class="row">
+          <div class="num">1</div>
+          <div>
+            <div class="title">Detects the commitment</div>
+            <div class="desc">Picks up the action item in Slack the moment it is said.</div>
+          </div>
+          <div class="mini">
+            <div class="mini-line" style="width:78%"></div>
+            <div class="mini-line" style="width:100%"></div>
+            <div class="mini-line" style="width:86%"></div>
+          </div>
+        </div>
+        <div class="row">
+          <div class="num">2</div>
+          <div>
+            <div class="title">Privately nudges the owner</div>
+            <div class="desc">Only the person who made the promise sees the reminder.</div>
+          </div>
+          <div class="mini">
+            <div class="mini-pill">Private reminder</div>
+          </div>
+        </div>
+        <div class="row">
+          <div class="num">3</div>
+          <div>
+            <div class="title">Turns it into action</div>
+            <div class="desc">Lock in a reminder or calendar block before the deadline slips.</div>
+          </div>
+          <div class="mini">
+            <div class="mini-line" style="width:92%"></div>
+            <div class="mini-line" style="width:62%"></div>
+            <div class="mini-pill">Calendar block</div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+</body>
+</html>

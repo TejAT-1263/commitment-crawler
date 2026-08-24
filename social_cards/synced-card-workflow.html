@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=1200, initial-scale=1.0">
+<title>Commitment Crawler - Workflow Card</title>
+<style>
+  :root {
+    --bg: #090614;
+    --bg2: #1a1030;
+    --panel: rgba(17, 13, 31, 0.96);
+    --line: rgba(204, 180, 255, 0.12);
+    --text: #f7f2ff;
+    --muted: #cdc0e0;
+    --accent: #a855f7;
+    --accent-2: #d7b8ff;
+    --accent-3: #6b00a1;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    width: 1200px;
+    height: 630px;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "SF Pro Display", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  }
+  .card {
+    position: relative;
+    width: 1200px;
+    height: 630px;
+    overflow: hidden;
+    background:
+      radial-gradient(circle at 18% 84%, rgba(168,85,247,0.18), transparent 24%),
+      radial-gradient(circle at 84% 12%, rgba(107,0,161,0.28), transparent 28%),
+      linear-gradient(135deg, #07040f 0%, #120922 48%, #1f1038 100%);
+  }
+  .grid {
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px);
+    background-size: 52px 52px;
+    opacity: 0.24;
+    mask-image: radial-gradient(circle at 60% 50%, rgba(0,0,0,0.85), transparent 96%);
+  }
+  .wrap {
+    position: absolute;
+    inset: 44px 50px;
+    display: grid;
+    grid-template-columns: 0.92fr 1.08fr;
+    gap: 22px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 24px;
+  }
+  .brand img {
+    width: 60px;
+    height: 60px;
+  }
+  .brand-copy {
+    color: var(--accent-2);
+    font-size: 14px;
+    font-weight: 800;
+    line-height: 1.2;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .eyebrow {
+    color: var(--accent-2);
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    margin-bottom: 20px;
+  }
+  h1 {
+    margin: 0;
+    font-size: 74px;
+    line-height: 0.94;
+    letter-spacing: -0.06em;
+    font-weight: 800;
+    max-width: 440px;
+  }
+  h1 .accent { color: #c084fc; }
+  .sub {
+    margin-top: 20px;
+    max-width: 430px;
+    font-size: 23px;
+    line-height: 1.38;
+    color: var(--muted);
+    font-weight: 500;
+  }
+  .benefits {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    max-width: 450px;
+    margin-top: 26px;
+  }
+  .benefit {
+    border: 1px solid rgba(255,255,255,0.08);
+    background: rgba(255,255,255,0.04);
+    border-radius: 18px;
+    padding: 14px 12px;
+    min-height: 108px;
+  }
+  .benefit-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 12px;
+    background: linear-gradient(135deg, rgba(168,85,247,0.22), rgba(107,0,161,0.24));
+    color: white;
+    font-size: 18px;
+  }
+  .benefit p {
+    margin: 0;
+    color: #e2d8f2;
+    font-size: 15px;
+    line-height: 1.35;
+    font-weight: 700;
+  }
+  .url {
+    position: absolute;
+    left: 0;
+    bottom: 2px;
+    color: #d7b8ff;
+    font-size: 18px;
+    font-weight: 800;
+  }
+  .frame {
+    position: relative;
+    height: 100%;
+    border-radius: 30px;
+    background: linear-gradient(180deg, rgba(20,15,37,0.98), rgba(14,10,28,0.98));
+    border: 1px solid rgba(204,180,255,0.12);
+    overflow: hidden;
+    box-shadow: 0 34px 90px rgba(0,0,0,0.42);
+  }
+  .frame::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at 90% 12%, rgba(168,85,247,0.12), transparent 18%);
+  }
+  .steps {
+    position: absolute;
+    inset: 24px;
+    display: grid;
+    grid-template-columns: 1fr;
+    grid-template-rows: 1fr 1fr 1fr;
+    gap: 16px;
+  }
+  .step {
+    position: relative;
+    display: grid;
+    grid-template-columns: 68px 1fr 150px;
+    gap: 16px;
+    align-items: center;
+    border-radius: 22px;
+    padding: 18px 20px;
+    background: rgba(255,255,255,0.045);
+    border: 1px solid rgba(255,255,255,0.055);
+  }
+  .step-num {
+    width: 54px;
+    height: 54px;
+    border-radius: 18px;
+    background: linear-gradient(135deg, #d8b4fe, #7e22ce);
+    color: #160d26;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 26px;
+    font-weight: 900;
+  }
+  .step-title {
+    font-size: 28px;
+    font-weight: 800;
+    letter-spacing: -0.04em;
+    margin-bottom: 6px;
+  }
+  .step-copy {
+    color: var(--muted);
+    font-size: 18px;
+    line-height: 1.35;
+    font-weight: 500;
+  }
+  .mini-ui {
+    border-radius: 18px;
+    padding: 14px;
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.08);
+  }
+  .mini-line {
+    height: 10px;
+    border-radius: 999px;
+    background: rgba(255,255,255,0.14);
+    margin-bottom: 10px;
+  }
+  .mini-line:last-child { margin-bottom: 0; }
+  .mini-cta {
+    padding: 10px 12px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, rgba(107,0,161,0.95), rgba(168,85,247,0.95));
+    color: white;
+    text-align: center;
+    font-size: 14px;
+    font-weight: 800;
+    box-shadow: 0 10px 28px rgba(168,85,247,0.25);
+  }
+  .connector {
+    position: absolute;
+    left: 56px;
+    right: 56px;
+    top: calc(33.333% + 18px);
+    height: 1px;
+    border-top: 2px dashed rgba(192,132,252,0.28);
+    pointer-events: none;
+  }
+  .connector.two {
+    top: calc(66.666% + 2px);
+  }
+</style>
+</head>
+<body>
+  <div class="card">
+    <div class="grid"></div>
+    <div class="wrap">
+      <section style="position:relative;">
+        <div class="brand">
+          <img src="../static/logo-icon.png" alt="Commitment Crawler logo">
+          <div class="brand-copy">Commitment<br>Crawler</div>
+        </div>
+        <div class="eyebrow">How It Works</div>
+        <h1>It reads the <span class="accent">promise.</span></h1>
+        <div class="sub">Then nudges the owner privately. No manual task capture. No public callouts. No new workflow to learn.</div>
+        <div class="benefits">
+          <div class="benefit">
+            <div class="benefit-icon">✦</div>
+            <p>Detects commitments in real Slack conversation</p>
+          </div>
+          <div class="benefit">
+            <div class="benefit-icon">🔒</div>
+            <p>Private reminder shown only to the owner</p>
+          </div>
+          <div class="benefit">
+            <div class="benefit-icon">↗</div>
+            <p>Follow-up and calendar action from the same moment</p>
+          </div>
+        </div>
+        <div class="url">commitmentcrawler.com</div>
+      </section>
+
+      <section>
+        <div class="frame">
+          <div class="connector"></div>
+          <div class="connector two"></div>
+          <div class="steps">
+            <div class="step">
+              <div class="step-num">1</div>
+              <div>
+                <div class="step-title">Detects the commitment</div>
+                <div class="step-copy">“I’ll send the Q2 roadmap by next Friday.” Commitment Crawler catches the action item as it happens.</div>
+              </div>
+              <div class="mini-ui">
+                <div class="mini-line" style="width:72%;"></div>
+                <div class="mini-line" style="width:100%;"></div>
+                <div class="mini-line" style="width:84%;"></div>
+              </div>
+            </div>
+
+            <div class="step">
+              <div class="step-num">2</div>
+              <div>
+                <div class="step-title">Privately nudges the owner</div>
+                <div class="step-copy">A calm confirmation appears only for the person who made the promise. Helpful, not performative.</div>
+              </div>
+              <div class="mini-cta">Private reminder</div>
+            </div>
+
+            <div class="step">
+              <div class="step-num">3</div>
+              <div>
+                <div class="step-title">Turns follow-through into action</div>
+                <div class="step-copy">Create a reminder, lock in calendar time, and reduce dropped handoffs before they become missed deadlines.</div>
+              </div>
+              <div class="mini-ui">
+                <div class="mini-line" style="width:92%;"></div>
+                <div class="mini-line" style="width:60%;"></div>
+                <div class="mini-cta" style="margin-top:8px;">Calendar block</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+</body>
+</html>
