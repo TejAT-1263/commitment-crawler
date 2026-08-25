@@ -242,23 +242,33 @@ async def send_employee_intro_dm(
 async def send_calendar_connected_dm(
     user_id: str,
     bot_token: str,
+    blocked_tasks: list[str] | None = None,
 ) -> None:
     """
     Sent immediately after a user successfully connects their Google Calendar.
-    Confirms the connection and sets expectations.
+    Confirms the connection and sets expectations. If blocked_tasks is provided,
+    lists the specific commitments that were retroactively scheduled.
     """
     client = AsyncWebClient(token=bot_token)
+
+    if blocked_tasks:
+        task_lines = "\n".join(f"  • {t}" for t in blocked_tasks)
+        retro_text = (
+            f"These commitments you already confirmed have been blocked on your calendar:\n{task_lines}"
+        )
+    else:
+        retro_text = "No pending commitments to retroactively schedule — you're all set."
+
     blocks = [
         {
             "type": "section",
             "text": {
                 "type": "mrkdwn",
                 "text": (
-                    "*Google Calendar connected!*\n\n"
+                    "*Google Calendar connected!* ✅\n\n"
                     "From now on, every commitment you confirm in Slack will "
                     "automatically get a focus block on your calendar — no extra steps.\n\n"
-                    "Any commitments you've already confirmed have been retroactively "
-                    "scheduled as well. You're all set."
+                    f"{retro_text}"
                 ),
             },
         },

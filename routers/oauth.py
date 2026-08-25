@@ -25,6 +25,7 @@ from db.client import (
     get_org_weekly_stats,
     get_all_org_user_ids,
     get_unblocked_confirmed_commitments,
+    count_calendar_blocks_this_month,
     link_org_to_auth_user,
     get_app_user_by_id,
     get_effective_plan,
@@ -227,23 +228,42 @@ async def connect_calendar_callback(request: Request, code: str = "", state: str
     logfire.info("Calendar connected via Google OAuth", user=user, org=org)
 
     bot_token = org_record.get("bot_token", "")
-    if bot_token:
-        await send_calendar_connected_dm(user_id=user, bot_token=bot_token)
 
-    # Retroactively block any commitments confirmed before calendar was connected
-    plan_cfg = PLAN_CONFIG.get(get_effective_plan(org_record), PLAN_CONFIG["sandbox"])
-    if plan_cfg["calendar_blocking"]:
+    # Retroactively block any commitments confirmed before calendar was connected.
+    # Applies to paid plans AND sandbox users who still have free slots.
+    plan_key = get_effective_plan(org_record)
+    plan_cfg = PLAN_CONFIG.get(plan_key, PLAN_CONFIG["sandbox"])
+    _FREE = 10
+    blocks_used = 0
+    if not plan_cfg["calendar_blocking"]:
+        blocks_used = await count_calendar_blocks_this_month(user, org_record["id"])
+
+    # On paid plan → always block; on sandbox → only if free slots remain
+    should_retroblock = plan_cfg["calendar_blocking"] or blocks_used < _FREE
+    blocked_tasks: list[str] = []
+
+    if should_retroblock and bot_token:
         pending = await get_unblocked_confirmed_commitments(user, org_record["id"])
         if pending:
             from services.calendar import schedule_commitment_block
+            # Sandbox: cap at remaining free slots so we don't exceed the 10-block limit
+            if not plan_cfg["calendar_blocking"]:
+                pending = pending[: _FREE - blocks_used]
             print(f"[calendar-callback] Blocking {len(pending)} pending commitment(s) for {user}")
             for record in pending:
                 if record.id:
-                    await schedule_commitment_block(
+                    event_id = await schedule_commitment_block(
                         record_id=record.id,
                         user_id=user,
                         bot_token=bot_token,
                     )
+                    if event_id and record.task_summary:
+                        blocked_tasks.append(record.task_summary)
+
+    if bot_token:
+        await send_calendar_connected_dm(
+            user_id=user, bot_token=bot_token, blocked_tasks=blocked_tasks
+        )
 
     return HTMLResponse(content=_calendar_success_page(), status_code=200)
 
