@@ -237,6 +237,237 @@ async def send_employee_intro_dm(
         logfire.error("Employee intro DM failed", user=user_id, error=str(exc))
 
 
+# ── App Home tab ─────────────────────────────────────────────────────────────
+
+async def publish_app_home(
+    user_id: str,
+    team_id: str,
+    bot_token: str,
+    calendar_connected: bool = False,
+    open_commitment_count: int = 0,
+) -> None:
+    """
+    Publish a rich Home tab view when a user opens the app in Slack's left rail.
+    Personalised with their calendar status and open commitment count.
+    """
+    client = AsyncWebClient(token=bot_token)
+    dashboard_url = f"{settings.app_base_url}/app"
+    token = make_calendar_token(user_id, team_id)
+    calendar_url = f"{settings.app_base_url}/connect-calendar?token={token}"
+
+    # ── Status card ───────────────────────────────────────────────────────────
+    cal_status  = "✅ Connected" if calendar_connected else "❌ Not connected"
+    commit_text = (
+        f"{open_commitment_count} open" if open_commitment_count > 0
+        else "None — clean slate"
+    )
+    status_text = f"*Calendar:* {cal_status}    |    *Open commitments:* {commit_text}"
+
+    # ── CTA buttons ───────────────────────────────────────────────────────────
+    cta_elements: list[dict] = [
+        {
+            "type": "button",
+            "text": {"type": "plain_text", "text": "Open Dashboard", "emoji": False},
+            "style": "primary",
+            "action_id": "home_open_dashboard",
+            "url": dashboard_url,
+        },
+    ]
+    if not calendar_connected:
+        cta_elements.append({
+            "type": "button",
+            "text": {"type": "plain_text", "text": "Connect Google Calendar", "emoji": False},
+            "action_id": "home_connect_calendar",
+            "url": calendar_url,
+        })
+
+    blocks: list[dict] = [
+        # Header
+        {
+            "type": "header",
+            "text": {"type": "plain_text", "text": "Commitment Crawler", "emoji": True},
+        },
+        {
+            "type": "section",
+            "text": {
+                "type": "mrkdwn",
+                "text": "Accountability built into Slack — no extra tools, no workflow changes.",
+            },
+        },
+        {"type": "divider"},
+        # Personal status
+        {
+            "type": "section",
+            "text": {"type": "mrkdwn", "text": f"*Your status*\n{status_text}"},
+        },
+        {"type": "divider"},
+        # How it works — 3 steps
+        {
+            "type": "section",
+            "text": {
+                "type": "mrkdwn",
+                "text": "*How commitment tracking works*",
+            },
+        },
+        {
+            "type": "section",
+            "text": {
+                "type": "mrkdwn",
+                "text": (
+                    "*1️⃣  Someone says something in Slack*\n"
+                    "No special syntax — just talk naturally:\n"
+                    "> _\"I'll send the proposal by end of week\"_\n"
+                    "> _\"I'm going to review the PR by tomorrow EOD\"_\n"
+                    "> _\"I'll set up the kick-off meeting this Thursday\"_"
+                ),
+            },
+        },
+        {
+            "type": "section",
+            "text": {
+                "type": "mrkdwn",
+                "text": (
+                    "*2️⃣  You get a private one-tap confirmation*\n"
+                    "Only you see it — nobody else in the channel. "
+                    "One tap confirms the commitment."
+                ),
+            },
+        },
+        {
+            "type": "section",
+            "text": {
+                "type": "mrkdwn",
+                "text": (
+                    "*3️⃣  Your calendar gets blocked automatically*\n"
+                    "Focus time is reserved so the commitment doesn't slip. "
+                    "Connect Google Calendar once — every future commitment is auto-blocked."
+                ),
+            },
+        },
+        {"type": "divider"},
+        # Slash commands
+        {
+            "type": "section",
+            "text": {
+                "type": "mrkdwn",
+                "text": (
+                    "*Slash commands*\n"
+                    "`/cc status` — your open commitments\n"
+                    "`/cc week` — integrity score this week\n"
+                    "`/cc connect` — link Google Calendar\n"
+                    "`/cc done [task]` — mark something complete\n"
+                    "`/cc dismiss [task]` — remove a commitment\n"
+                    "`/cc help` — full command reference"
+                ),
+            },
+        },
+        {"type": "divider"},
+        # CTA
+        {"type": "actions", "elements": cta_elements},
+        # Footer
+        {
+            "type": "context",
+            "elements": [
+                {
+                    "type": "mrkdwn",
+                    "text": (
+                        "I only monitor channels I've been invited to  ·  "
+                        "I store commitment summaries only — not full message text  ·  "
+                        "`/cc privacy` for data details"
+                    ),
+                }
+            ],
+        },
+    ]
+
+    try:
+        await client.views_publish(
+            user_id=user_id,
+            view={"type": "home", "blocks": blocks},
+        )
+        logfire.info("App Home published", user=user_id)
+    except Exception as exc:  # noqa: BLE001
+        logfire.error("App Home publish failed", user=user_id, error=str(exc))
+
+
+# ── Channel intro (posted when bot is invited) ────────────────────────────────
+
+async def send_channel_intro(channel_id: str, bot_token: str) -> None:
+    """
+    Posted publicly to a channel the first time the bot is invited.
+    Explains what triggers commitment detection so the whole team knows.
+    """
+    client = AsyncWebClient(token=bot_token)
+
+    blocks: list[dict] = [
+        {
+            "type": "section",
+            "text": {
+                "type": "mrkdwn",
+                "text": (
+                    "*👋 Commitment Crawler is now in this channel.*\n\n"
+                    "I track commitments your team makes here — automatically. "
+                    "When someone says something that sounds like a promise or a task, "
+                    "I'll send them a *private* one-tap confirmation. "
+                    "Nobody else in the channel sees it."
+                ),
+            },
+        },
+        {"type": "divider"},
+        {
+            "type": "section",
+            "text": {
+                "type": "mrkdwn",
+                "text": (
+                    "*What I detect — just talk naturally:*\n"
+                    "• _\"I'll send the proposal by end of week\"_\n"
+                    "• _\"I'm going to review this by tomorrow\"_\n"
+                    "• _\"I'll finish the implementation by Friday\"_\n"
+                    "• _\"I'll set up the kick-off meeting this Thursday\"_\n"
+                    "• _\"I can have the design ready by Monday\"_"
+                ),
+            },
+        },
+        {"type": "divider"},
+        {
+            "type": "section",
+            "text": {
+                "type": "mrkdwn",
+                "text": (
+                    "*Key commands (run these in any channel):*\n"
+                    "`/cc status` — see your open commitments\n"
+                    "`/cc week` — your integrity score this week\n"
+                    "`/cc connect` — link Google Calendar to auto-block focus time\n"
+                    "`/cc help` — full command reference"
+                ),
+            },
+        },
+        {
+            "type": "context",
+            "elements": [
+                {
+                    "type": "mrkdwn",
+                    "text": (
+                        "Commitment Crawler  ·  "
+                        "I store commitment *summaries* only — not full messages  ·  "
+                        "Any user can remove their data with `/cc delete`"
+                    ),
+                }
+            ],
+        },
+    ]
+
+    try:
+        await client.chat_postMessage(
+            channel=channel_id,
+            text="Commitment Crawler is now in this channel — I'll track commitments automatically.",
+            blocks=blocks,
+        )
+        logfire.info("Channel intro posted", channel=channel_id)
+    except Exception as exc:  # noqa: BLE001
+        logfire.error("Channel intro failed", channel=channel_id, error=str(exc))
+
+
 # ── Calendar connected DM ─────────────────────────────────────────────────────
 
 async def send_calendar_connected_dm(

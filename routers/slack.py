@@ -309,6 +309,64 @@ async def _resolve_channel_name(channel_id: str, bot_token: str) -> str:
         return channel_id
 
 
+async def _handle_app_home_opened(team_id: str, user_id: str) -> None:
+    """Publish the App Home tab when a user clicks the app in Slack's sidebar."""
+    org = _cache_get(_org_cache, team_id)
+    if org is None:
+        org = await get_org_by_team_id(team_id)
+        if org:
+            _cache_set(_org_cache, team_id, org)
+    if not org:
+        return
+    bot_token = org.get("bot_token", "") or settings.slack_bot_token
+    if not bot_token:
+        return
+
+    org_id = org["id"]
+    user_rec = await get_user(user_id, org_id)
+    calendar_connected = bool(user_rec and user_rec.get("calendar_connected"))
+    commitments = await get_open_commitments_for_user(user_id, org_id)
+
+    from services.onboarder import publish_app_home
+    await publish_app_home(
+        user_id=user_id,
+        team_id=team_id,
+        bot_token=bot_token,
+        calendar_connected=calendar_connected,
+        open_commitment_count=len(commitments),
+    )
+
+
+async def _maybe_send_channel_intro(team_id: str, joining_user: str, channel_id: str) -> None:
+    """
+    When a member_joined_channel event fires, check whether it's the bot itself
+    joining (i.e. someone just typed /invite @CommitmentCrawler).  If so, post
+    the channel intro message so the whole team knows what triggers detection.
+    """
+    org = _cache_get(_org_cache, team_id)
+    if org is None:
+        org = await get_org_by_team_id(team_id)
+        if org:
+            _cache_set(_org_cache, team_id, org)
+    if not org:
+        return
+    bot_token = org.get("bot_token", "") or settings.slack_bot_token
+    if not bot_token:
+        return
+
+    try:
+        client = AsyncWebClient(token=bot_token)
+        auth = await client.auth_test()
+        if auth.get("user_id") != joining_user:
+            return  # A human joined, not the bot — do nothing
+    except Exception as exc:
+        print(f"[channel-intro] auth.test failed: {exc}")
+        return
+
+    from services.onboarder import send_channel_intro
+    await send_channel_intro(channel_id=channel_id, bot_token=bot_token)
+
+
 async def _set_agent_suggested_prompts(team_id: str, channel_id: str) -> None:
     """
     Seed suggested prompts in Slack's agent_view Messages tab.
@@ -616,10 +674,25 @@ async def slack_events(request: Request, background_tasks: BackgroundTasks):
     event = payload.get("event", {})
     team_id = payload.get("team_id", "")
 
-    if event.get("type") == "app_home_opened" and event.get("tab") == "messages":
-        channel_id = event.get("channel", "")
-        if team_id and channel_id:
-            background_tasks.add_task(_set_agent_suggested_prompts, team_id, channel_id)
+    event_type = event.get("type", "")
+
+    if event_type == "app_home_opened":
+        tab = event.get("tab", "")
+        if tab == "home":
+            uid = event.get("user", "")
+            if team_id and uid:
+                background_tasks.add_task(_handle_app_home_opened, team_id, uid)
+        elif tab == "messages":
+            channel_id = event.get("channel", "")
+            if team_id and channel_id:
+                background_tasks.add_task(_set_agent_suggested_prompts, team_id, channel_id)
+        return Response(status_code=200)
+
+    if event_type == "member_joined_channel":
+        joining_user = event.get("user", "")
+        channel_id   = event.get("channel", "")
+        if team_id and joining_user and channel_id:
+            background_tasks.add_task(_maybe_send_channel_intro, team_id, joining_user, channel_id)
         return Response(status_code=200)
 
     if event.get("type") == "message" and not event.get("bot_id"):
