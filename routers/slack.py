@@ -24,7 +24,7 @@ from slack_sdk.web.async_client import AsyncWebClient
 # These eliminate redundant Supabase + Slack API round-trips for data that
 # barely changes (org config, user display names, timezones, channel names).
 # Each entry: (timestamp_stored, value).  TTL = 5 minutes.
-_CACHE_TTL = 300  # seconds
+_CACHE_TTL = 60   # seconds (kept short so plan/seat changes apply within 1 minute)
 
 _org_cache:      dict[str, tuple[float, dict]]  = {}   # team_id   → org row
 _name_cache:     dict[str, tuple[float, str]]   = {}   # user_id   → display_name
@@ -98,10 +98,6 @@ from config import settings
 from security import make_calendar_token
 from services.extractor import extract_commitment, should_skip, CONFIDENCE_THRESHOLD
 from services.notifier import send_confirmation_dm
-from services.onboarder import (
-    send_employee_intro_dm,
-    should_resend_calendar_prompt,
-)
 from db.client import (
     get_org_by_team_id,
     get_user,
@@ -474,13 +470,6 @@ async def _run_pipeline(
         print(f"[pipeline] extracting commitment from: {text[:60]!r}")
         if should_skip(text):
             print(f"[pipeline] skip: no letter characters")
-            if is_new_user:
-                await send_employee_intro_dm(
-                    user_id=user_id, team_id=team_id,
-                    channel_name=channel_name, commitment_snippet=text,
-                    bot_token=bot_token,
-                    calendar_available=plan_cfg["calendar_blocking"],
-                )
             return
 
         # ⑤ Fetch conversation context for short messages.
@@ -513,40 +502,7 @@ async def _run_pipeline(
                 user=user_id,
                 confidence=extraction.confidence_score,
             )
-            # Still onboard new users even if this message wasn't a commitment
-            if is_new_user:
-                await send_employee_intro_dm(
-                    user_id=user_id,
-                    team_id=team_id,
-                    channel_name=channel_name,
-                    commitment_snippet=text,
-                    bot_token=bot_token,
-                    calendar_available=plan_cfg["calendar_blocking"],
-                )
             return
-
-        # ⑤ First-time user with a real commitment → intro DM
-        if is_new_user:
-            await send_employee_intro_dm(
-                user_id=user_id,
-                team_id=team_id,
-                channel_name=channel_name,
-                commitment_snippet=extraction.raw_context_snippet or text,
-                bot_token=bot_token,
-                calendar_available=plan_cfg["calendar_blocking"],
-            )
-        elif user and not user.get("calendar_connected") and plan_cfg["calendar_blocking"]:
-            # Returning user on paid plan who hasn't connected calendar — re-prompt weekly
-            if await should_resend_calendar_prompt(user.get("last_reminded_at")):
-                await send_employee_intro_dm(
-                    user_id=user_id,
-                    team_id=team_id,
-                    channel_name=channel_name,
-                    commitment_snippet=extraction.raw_context_snippet or text,
-                    bot_token=bot_token,
-                    calendar_available=True,
-                )
-                await update_last_reminded(user_id, org_id)
 
         # ⑥ Task ownership routing
         #
@@ -621,6 +577,7 @@ async def _run_pipeline(
                 calendar_available=plan_cfg["calendar_blocking"],
                 thread_ts=thread_ts,
                 user_tz=user_tz,
+                is_new_user=(is_new_user or notify_user_id != user_id),
             )
             print(f"[pipeline] notification sent: {dm_result}")
             logfire.info("Commitment queued", record_id=record_id, user=display_name)

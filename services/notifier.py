@@ -53,6 +53,7 @@ def _build_confirmation_blocks(
     deadline_str: str,
     calendar_available: bool = True,
     user_tz: str = "UTC",
+    is_new_user: bool = False,
 ) -> list[dict]:
     urgency_label = URGENCY_LABEL.get(extraction.urgency_classification, "")
     now_utc = datetime.now(timezone.utc)
@@ -94,7 +95,16 @@ def _build_confirmation_blocks(
             "_Calendar blocking available on paid plans_"
         )
 
-    return [
+    blocks: list[dict] = []
+
+    # First-time user: brief intro at the top so they know what's happening
+    if is_new_user:
+        blocks.append({
+            "type": "context",
+            "elements": [{"type": "mrkdwn", "text": "👋 *Commitment Crawler* caught something you said. Confirm it to track it — only you see this."}],
+        })
+
+    blocks += [
         {
             "type": "section",
             "text": {"type": "mrkdwn", "text": "\n".join(lines)},
@@ -117,6 +127,8 @@ def _build_confirmation_blocks(
         },
     ]
 
+    return blocks
+
 
 async def send_confirmation_dm(
     user_id: str,
@@ -127,6 +139,7 @@ async def send_confirmation_dm(
     calendar_available: bool = True,
     thread_ts: str = "",
     user_tz: str = "UTC",
+    is_new_user: bool = False,
 ) -> bool:
     """
     Send a one-tap confirmation to the user.
@@ -139,7 +152,7 @@ async def send_confirmation_dm(
     """
     client = slack_client or _get_slack_client()
     deadline_str = _format_deadline(extraction.deadline, user_tz=user_tz)
-    blocks = _build_confirmation_blocks(extraction, record_id, deadline_str, calendar_available=calendar_available, user_tz=user_tz)
+    blocks = _build_confirmation_blocks(extraction, record_id, deadline_str, calendar_available=calendar_available, user_tz=user_tz, is_new_user=is_new_user)
 
     fallback_text = f"Commitment detected: {extraction.task_summary}"
 
@@ -150,11 +163,28 @@ async def send_confirmation_dm(
 
     print(f"[notifier] sending to user={user_id} channel={channel_id or 'DM'} "
           f"is_dm={is_dm} is_mpim={is_mpim} task={extraction.task_summary!r}")
+    async def _send_via_dm() -> bool:
+        """Fallback: open a bot DM and post there instead."""
+        try:
+            dm_resp = await client.conversations_open(users=[user_id])
+            bot_dm_id = dm_resp["channel"]["id"]
+            response = await client.chat_postMessage(
+                channel=bot_dm_id,
+                text=fallback_text,
+                blocks=blocks,
+            )
+            ok = bool(response.get("ok"))
+            print(f"[notifier] DM fallback sent ok={ok}")
+            return ok
+        except Exception as dm_exc:  # noqa: BLE001
+            print(f"[notifier] DM fallback also FAILED user={user_id}: {dm_exc}")
+            logfire.error("DM fallback failed", user_id=user_id, error=str(dm_exc))
+            return False
+
     try:
         with logfire.span("send_confirmation_notification", user_id=user_id):
             if channel_id and not is_dm:
-                # Channel or MPIM group DM — use ephemeral (only sender sees it)
-                # For MPIMs chat_postEphemeral also works to keep it private
+                # Channel — use ephemeral (only sender sees it, no inbox clutter)
                 kwargs: dict = {
                     "channel": channel_id,
                     "user": user_id,
@@ -164,31 +194,24 @@ async def send_confirmation_dm(
                 if thread_ts:
                     kwargs["thread_ts"] = thread_ts
                 response = await client.chat_postEphemeral(**kwargs)
+                ok = bool(response.get("ok"))
+                print(f"[notifier] ephemeral sent ok={ok}")
+                if not ok:
+                    # Ephemeral rejected (bot not in channel, etc.) — fall back to DM
+                    print(f"[notifier] ephemeral not ok, falling back to DM")
+                    return await _send_via_dm()
+                return ok
             elif channel_id and is_dm:
-                # The channel is a user-to-user DM — the bot isn't in that
-                # conversation so it can't post there. Open a fresh DM between
-                # the bot and the user instead (conversations_open is idempotent).
-                dm_resp = await client.conversations_open(users=[user_id])
-                bot_dm_id = dm_resp["channel"]["id"]
-                response = await client.chat_postMessage(
-                    channel=bot_dm_id,
-                    text=fallback_text,
-                    blocks=blocks,
-                )
+                # User-to-user DM — bot can't post there; open bot DM instead
+                return await _send_via_dm()
             else:
-                # No channel — fall back to user's personal DM with the bot
-                response = await client.chat_postMessage(
-                    channel=user_id,
-                    text=fallback_text,
-                    blocks=blocks,
-                )
-        ok = bool(response.get("ok"))
-        print(f"[notifier] sent ok={ok}")
-        return ok
+                # No channel at all — go straight to bot DM
+                return await _send_via_dm()
     except Exception as exc:  # noqa: BLE001
-        print(f"[notifier] FAILED to notify {user_id}: {type(exc).__name__}: {exc}")
-        logfire.error("Failed to send notification", user_id=user_id, error=str(exc))
-        return False
+        print(f"[notifier] ephemeral FAILED for {user_id}: {type(exc).__name__}: {exc}")
+        logfire.error("Ephemeral failed, trying DM fallback", user_id=user_id, error=str(exc))
+        # Don't give up — try the DM fallback
+        return await _send_via_dm()
 
 
 async def send_deadline_reminder(
