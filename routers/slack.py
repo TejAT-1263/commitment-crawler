@@ -553,6 +553,10 @@ async def _run_pipeline(
             channel_id=channel_id,
             message_ts=message_ts,
             org_id=org_id,
+            # Store the full LLM input so dismissed records can be replayed
+            # as eval cases. See evals/LOOP.md step 7.
+            original_message_text=text_for_llm,
+            llm_context_used=context,
         )
         print(f"[pipeline] inserting commitment to DB...")
         record_id = await insert_commitment(record)

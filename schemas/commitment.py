@@ -100,3 +100,8 @@ class CommitmentRecord(CommitmentExtraction):
     completed: bool = Field(default=False, description="Has user marked as done?")
     dismissed: bool = Field(default=False, description="Has user dismissed this as not a real commitment?")
     created_at: Optional[datetime] = None
+    # ── Eval feedback loop fields ─────────────────────────────────────────────
+    # Stored at insert time so dismissed records can be replayed as eval cases
+    # without losing the exact LLM input. See evals/LOOP.md step 7.
+    original_message_text: str = Field(default="", description="Full raw message text sent to the LLM.")
+    llm_context_used: str = Field(default="", description="Thread/channel context prepended to the LLM call, if any.")

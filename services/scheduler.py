@@ -73,6 +73,19 @@ def start_scheduler() -> None:
         misfire_grace_time=3600,
     )
 
+    # ── Weekly eval harvest — every Monday at 7 AM UTC ────────────────────────
+    # Pulls last 7 days of dismissed commitments and emails the dev team
+    # formatted Case() objects ready to paste into evals/cases.py.
+    # This closes the production feedback loop described in evals/LOOP.md step 7.
+    scheduler.add_job(
+        _weekly_eval_harvest,
+        trigger=CronTrigger(day_of_week="mon", hour=7, minute=0),
+        id="weekly_eval_harvest",
+        name="Weekly eval harvest — dismissed cases → dev team email",
+        replace_existing=True,
+        misfire_grace_time=3600,
+    )
+
     scheduler.start()
     logfire.info("Scheduler started", jobs=len(scheduler.get_jobs()))
 
@@ -300,3 +313,94 @@ async def _send_sunday_digests() -> None:
 
     except Exception as exc:  # noqa: BLE001
         logfire.error("Sunday digest job failed", error=str(exc))
+
+
+async def _weekly_eval_harvest() -> None:
+    """
+    Pull last 7 days of dismissed commitments and email the dev team
+    formatted Case() objects ready to paste into evals/cases.py.
+
+    This is step 7 of evals/LOOP.md, running autonomously so the eval
+    dataset grows from production failures without manual intervention.
+
+    Emails every address in settings.superadmin_email_set.
+    Skips silently if no email provider is configured or no dismissals found.
+    """
+    try:
+        from datetime import datetime, timezone, timedelta
+        from supabase import create_client
+        from config import settings
+        from services.emailer import send_email
+
+        recipients = settings.superadmin_email_set
+        if not recipients:
+            logfire.warn("eval_harvest: no superadmin emails configured — skipping")
+            return
+
+        db = create_client(settings.supabase_url, settings.supabase_service_key)
+        since = (datetime.now(timezone.utc) - timedelta(days=7)).isoformat()
+
+        res = (
+            db.table("commitments")
+            .select(
+                "id, task_summary, raw_context_snippet, confidence_score, "
+                "original_message_text, llm_context_used, created_at"
+            )
+            .eq("dismissed", True)
+            .gte("created_at", since)
+            .order("created_at", desc=True)
+            .limit(50)
+            .execute()
+        )
+        rows = res.data or []
+
+        logfire.info("eval_harvest complete", dismissed_count=len(rows))
+
+        if not rows:
+            # No dismissals this week — nothing to review
+            return
+
+        # ── Format as Case() objects ─────────────────────────────────────────
+        lines = [
+            "<p>Weekly eval harvest: <strong>{n} dismissed commitment(s)</strong> from the last 7 days.</p>".format(n=len(rows)),
+            "<p>Review each. Assign a name + category. Paste into "
+            "<code>evals/cases.py</code> (dev split only — never test).</p>",
+            "<hr>",
+            "<pre>",
+            "_add(",
+        ]
+
+        for row in rows:
+            msg  = (row.get("original_message_text") or row.get("raw_context_snippet") or "").replace('"', '\\"')
+            ctx  = (row.get("llm_context_used") or "").replace('"', '\\"')
+            conf = row.get("confidence_score", 0.0)
+            task = row.get("task_summary", "")
+            when = (row.get("created_at") or "")[:10]
+            rid  = (row.get("id") or "")[:8]
+
+            lines.append(f"    # id={rid}  date={when}  conf={conf:.2f}  extracted-task={task!r}")
+            if ctx:
+                lines.append(f"    # context: {ctx[:120]!r}")
+            lines.append(f"    Case(")
+            lines.append(f'        "TODO-{rid}",')
+            lines.append(f'        {msg!r},')
+            lines.append(f'        False,  # dismissed — was a FALSE POSITIVE')
+            lines.append(f'        "TODO_category",')
+            if ctx:
+                lines.append(f'        context={ctx!r},')
+            lines.append(f'        notes="harvested {when} conf={conf:.2f}",')
+            lines.append(f'        split="dev",')
+            lines.append(f'    ),')
+            lines.append("")
+
+        lines += [")", "</pre>",
+                  "<p><small>Run <code>python scripts/harvest_dismissed.py</code> locally for the same output.</small></p>"]
+
+        html = "\n".join(lines)
+        subject = f"[CC Evals] {len(rows)} dismissed case(s) to review — {datetime.now(timezone.utc).strftime('%Y-%m-%d')}"
+
+        for email in recipients:
+            await send_email(to=email, subject=subject, html=html)
+
+    except Exception as exc:  # noqa: BLE001
+        logfire.error("eval_harvest job failed", error=str(exc))

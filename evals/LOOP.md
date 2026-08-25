@@ -102,9 +102,12 @@ Pull these monthly, label them by hand, add to **dev** (never test), re-run.
 
 ```sql
 -- False-positive candidates: detected, then dismissed by the human.
-select task_summary, raw_context_snippet, confidence_score, created_at
+-- original_message_text / llm_context_used are stored from pipeline v2026-08.
+-- Use the harvest script for formatted output: python scripts/harvest_dismissed.py
+select task_summary, raw_context_snippet, original_message_text,
+       llm_context_used, confidence_score, created_at
 from commitments
-where confirmed = false and completed = true
+where dismissed = true
 order by created_at desc
 limit 50;
 ```
