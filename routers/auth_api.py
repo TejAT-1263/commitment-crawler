@@ -6,6 +6,8 @@ Endpoints
 POST /api/auth/signup    — Create a new account (email + password)
 POST /api/auth/login     — Login, returns signed JWT
 GET  /api/me             — Return current user + linked org + plan (requires JWT)
+GET  /api/workspace/members    — Tracked Slack members + emails (admin only)
+POST /api/workspace/test-email — Send test email to verify deliverability (admin only)
 GET  /auth               — Serve auth.html
 GET  /app                — Serve app.html (dashboard)
 
@@ -46,9 +48,10 @@ from db.client import (
     validate_promo_code,
     redeem_promo_code,
     set_app_user_trial,
+    get_org_members,
     PLAN_CONFIG,
 )
-from services.emailer import send_password_reset_email, send_welcome_email
+from services.emailer import send_password_reset_email, send_welcome_email, send_test_delivery_email
 
 router = APIRouter(tags=["auth"])
 
@@ -527,3 +530,77 @@ async def get_me(authorization: Optional[str] = Header(None)):
             "trial_ends": trial_ends_str,  # "YYYY-MM-DD" or null
         },
     })
+
+
+@router.get("/api/workspace/members")
+async def get_workspace_members(authorization: Optional[str] = Header(None)):
+    """
+    Return all tracked Slack members in the admin's org with their emails
+    (fetched from Slack users.info), plus the org admin email.
+    Only the workspace admin who installed the bot can call this.
+    """
+    import asyncio
+    user = await _require_user(authorization)
+    user_id = str(user["id"])
+    email   = user["email"]
+
+    org = await get_org_by_admin_user_id(user_id)
+    if not org:
+        org = await get_org_by_admin_email(email)
+    if not org:
+        return JSONResponse({"admin_email": None, "members": []})
+
+    org_id    = str(org["id"])
+    bot_token = org.get("bot_token", "")
+    admin_email = org.get("admin_email", "") or email
+
+    members_raw = await get_org_members(org_id)
+
+    # Fetch Slack emails in parallel
+    async def _slack_email(slack_uid: str) -> str:
+        if not bot_token or not slack_uid:
+            return ""
+        try:
+            from slack_sdk.web.async_client import AsyncWebClient
+            sc = AsyncWebClient(token=bot_token)
+            res = await sc.users_info(user=slack_uid)
+            profile = (res.get("user") or {}).get("profile") or {}
+            return profile.get("email", "")
+        except Exception:
+            return ""
+
+    emails = await asyncio.gather(*[_slack_email(m["slack_user_id"]) for m in members_raw])
+
+    members_out = []
+    for m, em in zip(members_raw, emails):
+        members_out.append({
+            "slack_user_id":    m["slack_user_id"],
+            "display_name":     m.get("display_name") or m["slack_user_id"],
+            "email":            em,
+            "calendar_connected": bool(m.get("calendar_connected")),
+            "is_blocked":       bool(m.get("is_blocked_by_admin")),
+        })
+
+    return JSONResponse({"admin_email": admin_email, "members": members_out})
+
+
+@router.post("/api/workspace/test-email")
+async def workspace_test_email(request: Request, authorization: Optional[str] = Header(None)):
+    """
+    Send a test delivery email to the given address.
+    Caller must be the workspace admin.
+    Returns {ok: true/false, detail: "..."}.
+    """
+    user = await _require_user(authorization)
+    user_id = str(user["id"])
+    umail   = user["email"]
+
+    body = await request.json()
+    target = (body.get("email") or "").strip().lower()
+    if not _EMAIL_RE.match(target):
+        return JSONResponse({"ok": False, "detail": "Invalid email address."}, status_code=400)
+
+    ok = await send_test_delivery_email(to=target, sent_by=umail)
+    if ok:
+        return JSONResponse({"ok": True,  "detail": f"Test email sent to {target}."})
+    return JSONResponse({"ok": False, "detail": "Email provider failed. Check Resend/Brevo config."}, status_code=502)

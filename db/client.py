@@ -147,6 +147,23 @@ async def get_all_org_user_ids(org_id: str) -> list[str]:
         return [r["slack_user_id"] for r in (res.data or [])]
     except Exception as exc:  # noqa: BLE001
         print(f"[db] get_all_org_user_ids FAILED org_id={org_id}: {exc}")
+
+
+async def get_org_members(org_id: str) -> list[dict]:
+    """Return all Slack users belonging to an org with their display info."""
+    client = _get_client()
+    try:
+        res = (
+            client.table("users")
+            .select("id, slack_user_id, display_name, calendar_connected, is_blocked_by_admin, created_at")
+            .eq("org_id", org_id)
+            .order("created_at", desc=False)
+            .execute()
+        )
+        return res.data or []
+    except Exception as exc:  # noqa: BLE001
+        print(f"[db] get_org_members FAILED org_id={org_id}: {exc}")
+        return []
         return []
 
 
@@ -201,6 +218,19 @@ async def upsert_user(
         print(f"[db] upsert_user FAILED user={slack_user_id}: {exc}")
         logfire.error("upsert_user failed", user=slack_user_id, error=str(exc))
         return None
+
+
+async def set_user_blocked(slack_user_id: str, org_id: str, blocked: bool) -> bool:
+    """Admin action: block or unblock a user from being tracked in this org."""
+    client = _get_client()
+    try:
+        client.table("users").update(
+            {"is_blocked_by_admin": blocked}
+        ).eq("slack_user_id", slack_user_id).eq("org_id", org_id).execute()
+        return True
+    except Exception as exc:  # noqa: BLE001
+        print(f"[db] set_user_blocked FAILED user={slack_user_id} blocked={blocked}: {exc}")
+        return False
 
 
 async def mark_calendar_connected(slack_user_id: str, org_id: str, composio_entity_id: str = "") -> bool:

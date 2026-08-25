@@ -160,6 +160,28 @@ body{font-family:'Inter',system-ui,sans-serif;background:#f8faff;color:#0f172a;-
 .modal-success{font-size:.82rem;color:var(--emerald);margin-top:8px;display:none}
 .modal-tag{display:inline-block;font-size:.65rem;font-weight:700;padding:2px 8px;border-radius:100px;letter-spacing:.07em;text-transform:uppercase;background:#eef2ff;color:var(--primary);border:1px solid #c7d2fe;margin-bottom:18px}
 
+/* ── WORKSPACE EMAILS ── */
+.members-table{width:100%;border-collapse:collapse}
+.members-table th{font-size:.68rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--text-3);padding:0 12px 10px;text-align:left;border-bottom:1px solid var(--border)}
+.members-table td{padding:12px;font-size:.84rem;color:var(--text-2);border-bottom:1px solid var(--border);vertical-align:middle}
+.members-table tr:last-child td{border-bottom:none}
+.members-table tr:hover td{background:#f8faff}
+.member-name{font-weight:600;color:var(--text);display:block;margin-bottom:2px}
+.member-uid{font-size:.72rem;color:var(--text-3);font-family:'SF Mono','Fira Code',monospace}
+.email-cell{font-family:'SF Mono','Fira Code',monospace;font-size:.78rem;color:var(--text-2)}
+.email-cell.empty{color:var(--text-3);font-style:italic;font-family:inherit}
+.badge-admin{font-size:.62rem;font-weight:700;padding:2px 8px;border-radius:100px;background:#eef2ff;color:var(--primary);border:1px solid #c7d2fe;letter-spacing:.05em;text-transform:uppercase;white-space:nowrap}
+.badge-blocked{font-size:.62rem;font-weight:700;padding:2px 8px;border-radius:100px;background:#fef2f2;color:var(--red);border:1px solid #fecaca;letter-spacing:.05em;text-transform:uppercase;white-space:nowrap}
+.badge-cal{font-size:.62rem;font-weight:700;padding:2px 8px;border-radius:100px;background:#f0fdf4;color:var(--emerald);border:1px solid #bbf7d0;letter-spacing:.05em;white-space:nowrap}
+.test-btn{padding:5px 12px;font-size:.75rem;font-weight:600;border-radius:7px;border:1.5px solid var(--border-hi);background:#fff;color:var(--text-2);cursor:pointer;font-family:inherit;transition:all .15s;white-space:nowrap}
+.test-btn:hover{border-color:var(--primary);color:var(--primary)}
+.test-btn:disabled{opacity:.5;cursor:not-allowed}
+.test-btn.ok{border-color:var(--emerald);color:var(--emerald);background:#f0fdf4}
+.test-btn.fail{border-color:var(--red);color:var(--red);background:#fef2f2}
+@media(max-width:640px){
+  .members-table th:nth-child(3),.members-table td:nth-child(3){display:none}
+}
+
 /* ── LOADING STATE ── */
 .skeleton{background:#f1f5f9;border-radius:8px;animation:shimmer 1.5s infinite}
 @keyframes shimmer{0%{opacity:.6}50%{opacity:1}100%{opacity:.6}}
@@ -329,6 +351,28 @@ body{font-family:'Inter',system-ui,sans-serif;background:#f8faff;color:#0f172a;-
       </div>
     </div>
 
+    <!-- Workspace Emails (shown when org is connected) -->
+    <div id="emails-section" style="display:none;margin-bottom:24px">
+      <div class="section-title">Workspace emails</div>
+      <div class="card" style="padding:0;overflow:hidden">
+        <div id="emails-loading" style="padding:24px;text-align:center;color:var(--text-3);font-size:.85rem">Loading members…</div>
+        <table class="members-table" id="emails-table" style="display:none">
+          <thead>
+            <tr>
+              <th>Member</th>
+              <th>Email</th>
+              <th>Status</th>
+              <th style="text-align:right">Test</th>
+            </tr>
+          </thead>
+          <tbody id="emails-tbody"></tbody>
+        </table>
+      </div>
+      <p style="font-size:.75rem;color:var(--text-3);margin-top:8px">
+        "Send test" delivers a verification email via your configured provider (Brevo / Resend) so you can confirm delivery works before a real accountability nudge goes out.
+      </p>
+    </div>
+
     <!-- Upgrade plans (shown for non-max plans) -->
     <div id="upgrade-section" style="display:none">
       <div class="section-title">Upgrade your plan</div>
@@ -461,6 +505,11 @@ async function loadDashboard(){
 
   // Slack card
   renderSlackCard(org, user);
+
+  // Workspace email section — only when Slack is connected
+  if(org && org.slack_team_id){
+    loadWorkspaceEmails();
+  }
 
   // Upgrade section - show for any plan below the top tier (growth)
   if(plan.key !== 'growth' && plan.key !== 'enterprise'){
@@ -713,6 +762,101 @@ async function doPaddleCheckout(){
     errEl.style.display='block';
     btn.disabled=false; btn.textContent='Pay securely →';
   }
+}
+
+// ── Workspace email section ───────────────────────────────────────────────────
+async function loadWorkspaceEmails(){
+  const section = document.getElementById('emails-section');
+  section.style.display = 'block';
+
+  let data;
+  try{
+    const res = await fetch('/api/workspace/members', {headers:{'Authorization':'Bearer '+TOKEN}});
+    if(!res.ok){ document.getElementById('emails-loading').textContent='Could not load members.'; return; }
+    data = await res.json();
+  }catch{
+    document.getElementById('emails-loading').textContent='Network error loading members.';
+    return;
+  }
+
+  const {admin_email, members} = data;
+  const tbody = document.getElementById('emails-tbody');
+  let rows = '';
+
+  // Admin email row
+  if(admin_email){
+    rows += _memberRow({
+      slack_user_id: '',
+      display_name: 'Workspace Admin',
+      email: admin_email,
+      calendar_connected: false,
+      is_blocked: false,
+      is_admin: true,
+    });
+  }
+
+  // Tracked Slack members
+  for(const m of (members || [])){
+    rows += _memberRow(m);
+  }
+
+  tbody.innerHTML = rows || '<tr><td colspan="4" style="padding:20px;text-align:center;color:var(--text-3)">No members tracked yet.</td></tr>';
+  document.getElementById('emails-loading').style.display='none';
+  document.getElementById('emails-table').style.display='table';
+}
+
+function _memberRow(m){
+  const emailDisplay = m.email
+    ? `<span class="email-cell">${m.email}</span>`
+    : `<span class="email-cell empty">not available</span>`;
+
+  const badges = [];
+  if(m.is_admin) badges.push('<span class="badge-admin">Admin</span>');
+  if(m.is_blocked) badges.push('<span class="badge-blocked">Blocked</span>');
+  if(m.calendar_connected) badges.push('<span class="badge-cal">📅 Cal</span>');
+  const badgeHtml = badges.length ? badges.join(' ') : '<span style="color:var(--text-3);font-size:.78rem">—</span>';
+
+  const testBtn = m.email
+    ? `<button class="test-btn" onclick="sendTestEmail(this,'${m.email.replace(/'/g,"\\'")}')">Send test</button>`
+    : `<button class="test-btn" disabled title="No email available">Send test</button>`;
+
+  const nameHtml = m.slack_user_id
+    ? `<span class="member-name">${m.display_name}</span><span class="member-uid">@${m.slack_user_id}</span>`
+    : `<span class="member-name">${m.display_name}</span>`;
+
+  return `<tr>
+    <td>${nameHtml}</td>
+    <td>${emailDisplay}</td>
+    <td>${badgeHtml}</td>
+    <td style="text-align:right">${testBtn}</td>
+  </tr>`;
+}
+
+async function sendTestEmail(btn, email){
+  btn.disabled = true;
+  btn.textContent = 'Sending…';
+  btn.className = 'test-btn';
+  try{
+    const res = await fetch('/api/workspace/test-email', {
+      method: 'POST',
+      headers: {'Authorization':'Bearer '+TOKEN, 'Content-Type':'application/json'},
+      body: JSON.stringify({email}),
+    });
+    const data = await res.json();
+    if(data.ok){
+      btn.textContent = '✓ Sent';
+      btn.className = 'test-btn ok';
+    } else {
+      btn.textContent = '✗ Failed';
+      btn.className = 'test-btn fail';
+      btn.title = data.detail || 'Email failed';
+    }
+  }catch{
+    btn.textContent = '✗ Error';
+    btn.className = 'test-btn fail';
+  }
+  // Reset after 4 seconds
+  setTimeout(()=>{ btn.disabled=false; btn.textContent='Send test'; btn.className='test-btn'; btn.title=''; }, 4000);
 }
 
 loadDashboard();

@@ -465,6 +465,13 @@ async def _run_pipeline(
                     await _notify_plan_limit(org, bot_token, "user_limit", plan_cfg)
                     return
 
+        # ③b Admin-blocked user check.
+        # If an admin has blocked this user from being tracked, skip silently.
+        if user and user.get("is_blocked_by_admin"):
+            print(f"[pipeline] BLOCKED — user={user_id} is blocked by admin in org={org_id}")
+            logfire.info("Skipped: user blocked by admin", user=user_id, org=org_id)
+            return
+
         # ④ Skip only provably empty/emoji-only messages — everything with words → LLM.
         #    Human language is too varied to pre-filter with regex without missing things.
         print(f"[pipeline] extracting commitment from: {text[:60]!r}")
@@ -822,6 +829,57 @@ async def slack_commands(request: Request):
         return {"text": "❌ Your workspace isn't registered with Commitment Crawler yet."}
 
     org_id = org["id"]
+    admin_slack_id = org.get("admin_slack_user_id", "")
+
+    # ── /cc block @user / /cc unblock @user — admin only ─────────────────────
+    # Parses both "/cc block @name" and "/cc block <@U123|name>" (Slack mention).
+    import re as _re
+    _block_match   = _re.match(r"^(block|unblock)\s+(.+)$", text.strip(), _re.I)
+    if _block_match:
+        action     = _block_match.group(1).lower()       # "block" or "unblock"
+        target_raw = _block_match.group(2).strip()       # "@name" or "<@U123|name>"
+
+        # Admin-only guard
+        if user_id != admin_slack_id:
+            return {
+                "response_type": "ephemeral",
+                "text": "⛔ Only the workspace admin who installed Commitment Crawler can block or unblock users.",
+            }
+
+        # Extract Slack user ID from mention format <@U123456|name> or bare @name
+        uid_match = _re.search(r"<@([A-Z0-9]+)(?:\|[^>]*)?>", target_raw)
+        if uid_match:
+            target_uid = uid_match.group(1)
+        else:
+            return {
+                "response_type": "ephemeral",
+                "text": "❌ Please mention the user directly, e.g. `/cc block @John`.",
+            }
+
+        from db.client import set_user_blocked
+        target_user = await get_user(target_uid, org_id)
+        if not target_user:
+            return {
+                "response_type": "ephemeral",
+                "text": f"❌ <@{target_uid}> hasn't been tracked yet — nothing to block.",
+            }
+
+        blocked = action == "block"
+        ok = await set_user_blocked(target_uid, org_id, blocked)
+        if not ok:
+            return {"response_type": "ephemeral", "text": "❌ Failed to update — try again."}
+
+        verb = "blocked" if blocked else "unblocked"
+        emoji = "🚫" if blocked else "✅"
+        return {
+            "response_type": "ephemeral",
+            "text": (
+                f"{emoji} <@{target_uid}> has been *{verb}*. "
+                + ("Their messages will no longer be tracked." if blocked
+                   else "Their messages will be tracked again.")
+            ),
+        }
+    # ─────────────────────────────────────────────────────────────────────────
 
     if text == "":
         return {
@@ -841,6 +899,8 @@ async def slack_commands(request: Request):
                             "📊 `/cc week` — your integrity score this week\n"
                             "📅 `/cc connect` — connect Google Calendar\n"
                             "⬆️ `/cc upgrade` — plan options and pricing\n"
+                            "🚫 `/cc block @user` — stop tracking a user _(admin only)_\n"
+                            "✅ `/cc unblock @user` — re-enable tracking _(admin only)_\n"
                             "❓ `/cc help` — all features explained"
                         ),
                     },

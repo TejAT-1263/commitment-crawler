@@ -274,6 +274,23 @@ async def send_plan_expiry_email(
     )
 
 
+async def send_test_delivery_email(to: str, sent_by: str = "") -> bool:
+    """Verification email sent when an admin clicks 'Send test' in the dashboard."""
+    body = (
+        _h1("Email delivery confirmed ✓") +
+        _p("This is a test message from Commitment Crawler. "
+           "If you're reading this, emails from Commitment Crawler reach your inbox successfully.") +
+        _divider() +
+        _p(f"Sent by: <strong>{sent_by or 'workspace admin'}</strong> via the Commitment Crawler dashboard.") +
+        _p("You can ignore this message — no action is needed.")
+    )
+    return await send_email(
+        to=to,
+        subject="Commitment Crawler — email delivery test",
+        html=_wrap(body, preview_text="Email delivery confirmed — your inbox is receiving CC notifications"),
+    )
+
+
 async def send_integrity_digest_email(
     to: str,
     full_name: str,
