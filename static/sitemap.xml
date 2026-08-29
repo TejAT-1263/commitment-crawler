@@ -9,6 +9,27 @@
   </url>
 
   <url>
+    <loc>https://www.commitmentcrawler.com/slack-accountability-bot</loc>
+    <lastmod>2026-08-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.9</priority>
+  </url>
+
+  <url>
+    <loc>https://www.commitmentcrawler.com/track-slack-tasks</loc>
+    <lastmod>2026-08-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.9</priority>
+  </url>
+
+  <url>
+    <loc>https://www.commitmentcrawler.com/commitment-tracker</loc>
+    <lastmod>2026-08-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.9</priority>
+  </url>
+
+  <url>
     <loc>https://www.commitmentcrawler.com/vs-slack-reminders</loc>
     <lastmod>2026-06-17</lastmod>
     <changefreq>monthly</changefreq>
@@ -101,13 +122,6 @@
 
   <url>
     <loc>https://www.commitmentcrawler.com/slack-startup-guide</loc>
-    <lastmod>2026-06-17</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-
-  <url>
-    <loc>https://www.commitmentcrawler.com/slack-marketplace-apps</loc>
     <lastmod>2026-06-17</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
@@ -247,13 +261,6 @@
   </url>
 
   <url>
-    <loc>https://www.commitmentcrawler.com/blog/product-analytics-dashboard</loc>
-    <changefreq>monthly</changefreq>
-    <lastmod>2026-07-15</lastmod>
-    <priority>0.6</priority>
-  </url>
-
-  <url>
     <loc>https://www.commitmentcrawler.com/blog/introducing-commitment-crawler</loc>
     <changefreq>monthly</changefreq>
     <lastmod>2026-07-15</lastmod>
@@ -265,6 +272,41 @@
     <changefreq>monthly</changefreq>
     <lastmod>2026-07-15</lastmod>
     <priority>0.6</priority>
+  </url>
+
+  <url>
+    <loc>https://www.commitmentcrawler.com/blog/best-slack-accountability-bots-2026</loc>
+    <changefreq>monthly</changefreq>
+    <lastmod>2026-08-29</lastmod>
+    <priority>0.8</priority>
+  </url>
+
+  <url>
+    <loc>https://www.commitmentcrawler.com/blog/how-to-track-action-items-in-slack</loc>
+    <changefreq>monthly</changefreq>
+    <lastmod>2026-08-29</lastmod>
+    <priority>0.8</priority>
+  </url>
+
+  <url>
+    <loc>https://www.commitmentcrawler.com/blog/slack-follow-up-bot</loc>
+    <changefreq>monthly</changefreq>
+    <lastmod>2026-08-29</lastmod>
+    <priority>0.8</priority>
+  </url>
+
+  <url>
+    <loc>https://www.commitmentcrawler.com/blog/remote-team-accountability-slack</loc>
+    <changefreq>monthly</changefreq>
+    <lastmod>2026-08-29</lastmod>
+    <priority>0.8</priority>
+  </url>
+
+  <url>
+    <loc>https://www.commitmentcrawler.com/blog/slack-commitment-tracking-vs-asana-notion</loc>
+    <changefreq>monthly</changefreq>
+    <lastmod>2026-08-29</lastmod>
+    <priority>0.8</priority>
   </url>
 
 </urlset>
