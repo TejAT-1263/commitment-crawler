@@ -216,6 +216,10 @@ if os.path.isdir(static_dir):
         asyncio.create_task(log_page_view("/", ref, ua))
         return FileResponse(os.path.join(static_dir, "index.html"))
 
+    @app.get("/ads.txt", include_in_schema=False)
+    async def ads_txt():
+        return FileResponse(os.path.join(static_dir, "ads.txt"), media_type="text/plain")
+
     @app.get("/product", include_in_schema=False)
     async def product_redirect():
         return RedirectResponse("/", status_code=301)
