@@ -186,6 +186,10 @@ async def apple_touch_icon():
                                 headers={"Cache-Control": "public, max-age=86400"})
     return HTMLResponse("", status_code=404)
 
+@router.get("/ads.txt", include_in_schema=False)
+async def ads_txt():
+    return FileResponse(os.path.join(STATIC, "ads.txt"), media_type="text/plain")
+
 @router.get("/llms.txt", include_in_schema=False)
 async def llms():
     return FileResponse(os.path.join(STATIC, "llms.txt"), media_type="text/plain")
