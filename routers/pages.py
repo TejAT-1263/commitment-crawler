@@ -147,6 +147,10 @@ async def robots():
     return FileResponse(os.path.join(STATIC, "robots.txt"), media_type="text/plain")
 
 
+@router.get("/ads.txt", include_in_schema=False)
+async def ads_txt():
+    return FileResponse(os.path.join(STATIC, "ads.txt"), media_type="text/plain")
+
 @router.get("/{indexnow_key}.txt", include_in_schema=False)
 async def indexnow_key_file(indexnow_key: str):
     configured = settings.indexnow_key.strip()
@@ -185,10 +189,6 @@ async def apple_touch_icon():
             return FileResponse(path, media_type="image/png",
                                 headers={"Cache-Control": "public, max-age=86400"})
     return HTMLResponse("", status_code=404)
-
-@router.get("/ads.txt", include_in_schema=False)
-async def ads_txt():
-    return FileResponse(os.path.join(STATIC, "ads.txt"), media_type="text/plain")
 
 @router.get("/llms.txt", include_in_schema=False)
 async def llms():
