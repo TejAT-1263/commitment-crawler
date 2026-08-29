@@ -192,6 +192,14 @@ class Settings(BaseSettings):
     gmail_client_id: str = ""
     gmail_client_secret: str = ""
 
+    # ── Reddit API (growth / opportunity scanner) ──────────────────────────────
+    # Register at https://www.reddit.com/prefs/apps → "script" app type.
+    # Set REDDIT_USERNAME + REDDIT_PASSWORD to your bot account credentials.
+    reddit_client_id: str = ""
+    reddit_client_secret: str = ""
+    reddit_username: str = ""
+    reddit_password: str = ""
+
     # ── Logfire ────────────────────────────────────────────────────────────────
     logfire_token: str = ""
 

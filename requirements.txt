@@ -41,6 +41,9 @@ python-multipart>=0.0.9
 # No backend SDK needed — Paddle webhooks are verified with HMAC-SHA256 (stdlib)
 # paddle-python-sdk>=1.0.0  # optional: uncomment if you want the management API
 
+# ── Reddit (growth / opportunity scanner) ─────────────────────
+praw>=7.7.0
+
 # ── Tests ─────────────────────────────────────────────────────
 pytest>=8.0.0
 pytest-asyncio>=0.24.0

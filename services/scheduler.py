@@ -86,6 +86,19 @@ def start_scheduler() -> None:
         misfire_grace_time=3600,
     )
 
+    # ── Reddit opportunity scan — every 6 hours ───────────────────────────────
+    # Searches target subreddits for posts describing the commitment-tracking
+    # and Slack accountability pain point. Each post is classified by the LLM
+    # and saved to the reddit_posts table for human review and reply approval.
+    scheduler.add_job(
+        _scan_reddit,
+        trigger=IntervalTrigger(hours=6),
+        id="reddit_scan",
+        name="Reddit opportunity scanner",
+        replace_existing=True,
+        misfire_grace_time=1800,
+    )
+
     scheduler.start()
     logfire.info("Scheduler started", jobs=len(scheduler.get_jobs()))
 
@@ -313,6 +326,16 @@ async def _send_sunday_digests() -> None:
 
     except Exception as exc:  # noqa: BLE001
         logfire.error("Sunday digest job failed", error=str(exc))
+
+
+async def _scan_reddit() -> None:
+    """Scan target subreddits for commitment-pain posts, classify with LLM, save to Supabase."""
+    try:
+        from growth.reddit.worker import scan_reddit
+        summary = await scan_reddit()
+        logfire.info("Reddit scan job complete", **summary)
+    except Exception as exc:  # noqa: BLE001
+        logfire.error("Reddit scan job failed", error=str(exc))
 
 
 async def _weekly_eval_harvest() -> None:
