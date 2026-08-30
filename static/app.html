@@ -127,7 +127,7 @@ body{font-family:'Inter',system-ui,sans-serif;background:#f8faff;color:#0f172a;-
 .po-features{list-style:none;margin-bottom:18px;display:flex;flex-direction:column;gap:5px}
 .po-features li{font-size:.8rem;color:var(--text-2);display:flex;gap:6px;align-items:flex-start}
 .po-features li::before{content:'✓';color:var(--emerald);font-weight:700;flex-shrink:0;font-size:.78rem}
-.po-features li.off::before{content:'—';color:var(--text-3)}
+.po-features li.off::before{content:'-';color:var(--text-3)}
 .po-features li.off{color:var(--text-3)}
 .po-cta{width:100%;padding:9px;border:1.5px solid #c7d2fe;background:#eef2ff;color:var(--primary);border-radius:8px;font-size:.83rem;font-weight:700;cursor:pointer;font-family:inherit;transition:all .18s}
 .po-cta:hover{background:#e0e7ff;border-color:var(--primary)}
@@ -253,17 +253,17 @@ body{font-family:'Inter',system-ui,sans-serif;background:#f8faff;color:#0f172a;-
     <div class="dash-grid-3">
       <div class="card">
         <div class="card-label">Commitments this month</div>
-        <div class="card-value" id="stat-commitments">—</div>
+        <div class="card-value" id="stat-commitments">-</div>
         <div class="card-sub" id="stat-commitment-sub">Loading…</div>
       </div>
       <div class="card">
         <div class="card-label">Team members active</div>
-        <div class="card-value" id="stat-users">—</div>
+        <div class="card-value" id="stat-users">-</div>
         <div class="card-sub" id="stat-users-sub">Loading…</div>
       </div>
       <div class="card">
         <div class="card-label">Current plan</div>
-        <div class="card-value" id="stat-plan-name" style="font-size:1.5rem">—</div>
+        <div class="card-value" id="stat-plan-name" style="font-size:1.5rem">-</div>
         <div class="card-sub" id="stat-plan-sub">Loading…</div>
       </div>
     </div>
@@ -305,8 +305,8 @@ body{font-family:'Inter',system-ui,sans-serif;background:#f8faff;color:#0f172a;-
         <div id="pc-seats-wrap" style="display:none;margin-top:18px;padding-top:18px;border-top:1px solid var(--border)">
           <div style="font-size:.84rem;font-weight:700;color:var(--text);margin-bottom:4px">Manage seats</div>
           <div style="font-size:.8rem;color:var(--text-2);margin-bottom:12px">
-            You're paying for <span id="seats-current" style="font-weight:700;color:var(--text)">—</span> seats ·
-            <span id="seats-active">—</span> active users
+            You're paying for <span id="seats-current" style="font-weight:700;color:var(--text)">-</span> seats ·
+            <span id="seats-active">-</span> active users
           </div>
           <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
             <input id="seats-input" type="number" min="1" step="1"
@@ -479,7 +479,7 @@ async function loadDashboard(){
   const featHtml = FEATURES.map(f=>{
     const on = f.always || plan[f.key];
     return `<div class="plan-feat ${on?'on':'off'}">
-      <div class="plan-feat-icon ${on?'on':'off'}">${on?'✓':'—'}</div>
+      <div class="plan-feat-icon ${on?'on':'off'}">${on?'✓':'-'}</div>
       <span class="plan-feat-label">${f.label}</span>
     </div>`;
   }).join('');
@@ -506,7 +506,7 @@ async function loadDashboard(){
   // Slack card
   renderSlackCard(org, user);
 
-  // Workspace email section — only when Slack is connected
+  // Workspace email section - only when Slack is connected
   if(org && org.slack_team_id){
     loadWorkspaceEmails();
   }
@@ -590,7 +590,7 @@ function renderUpgradeSection(currentPlan){
         ${p.noFeatures.map(f=>`<li class="off">${f}</li>`).join('')}
       </ul>
       ${p.isEnterprise
-        ? `<a class="po-cta" href="mailto:hello@commitmentcrawler.com?subject=Enterprise inquiry" style="display:block;text-align:center;text-decoration:none">${p.cta} →</a>`
+        ? `<a class="po-cta" href="mailto:commitmentcrawler@gmail.com?subject=Enterprise inquiry" style="display:block;text-align:center;text-decoration:none">${p.cta} →</a>`
         : `<button class="po-cta ${p.primary?'primary':''}" onclick="showUpgradeModal('${p.key}','${p.tier}')">${p.cta} →</button>`
       }
     </div>
@@ -814,7 +814,7 @@ function _memberRow(m){
   if(m.is_admin) badges.push('<span class="badge-admin">Admin</span>');
   if(m.is_blocked) badges.push('<span class="badge-blocked">Blocked</span>');
   if(m.calendar_connected) badges.push('<span class="badge-cal">📅 Cal</span>');
-  const badgeHtml = badges.length ? badges.join(' ') : '<span style="color:var(--text-3);font-size:.78rem">—</span>';
+  const badgeHtml = badges.length ? badges.join(' ') : '<span style="color:var(--text-3);font-size:.78rem">-</span>';
 
   const testBtn = m.email
     ? `<button class="test-btn" onclick="sendTestEmail(this,'${m.email.replace(/'/g,"\\'")}')">Send test</button>`

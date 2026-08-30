@@ -13,12 +13,18 @@
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&display=swap" rel="stylesheet"/>
 <link rel="stylesheet" href="/static/css/sc.css?v=2"/>
 <style>
-body{background:#f7f7f2;color:#18212d}
-.ar-wrap{max-width:1100px;margin:0 auto;padding:40px 24px 96px}
+body{background:#fff;color:#18212d;overflow-x:clip}
+.ar-wrap{max-width:1100px;margin:0 auto;padding:40px 20px 96px}
 .ar-hero{padding:28px 0 42px}
 .ar-label{display:inline-flex;gap:8px;align-items:center;font-size:.78rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#0f766e}
 .ar-label::before{content:"";width:16px;height:1.5px;background:#0f766e}
 .ar-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(320px,.85fr);gap:28px;align-items:start}
+.ar-grid>*,
+.ar-sections>*,
+.ar-mini-grid>*,
+.ar-card,
+.ar-section,
+.ar-table-wrap{min-width:0}
 .ar-title{font-family:"Platypi",serif;font-size:clamp(2.3rem,4vw,4rem);line-height:1.02;letter-spacing:-.04em;margin:14px 0 16px}
 .ar-title span{color:#0f766e}
 .ar-lead{font-size:1.06rem;line-height:1.72;color:#425466;max-width:62ch}
@@ -37,7 +43,7 @@ body{background:#f7f7f2;color:#18212d}
 .ar-section li{margin-bottom:8px}
 .ar-note{background:#eef6ff;border:1px solid #bfdbfe;color:#1d4ed8;padding:16px 18px;border-radius:16px;margin-top:16px}
 .ar-warn{background:#fff7ed;border:1px solid #fdba74;color:#9a3412;padding:16px 18px;border-radius:16px;margin-top:16px}
-.ar-table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.ar-table-wrap{max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
 .ar-table{width:100%;border-collapse:collapse;margin-top:14px}
 .ar-table th,.ar-table td{padding:14px 12px;border-bottom:1px solid #e2e8f0;vertical-align:top;text-align:left}
 .ar-table th{font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;color:#64748b}
@@ -47,7 +53,7 @@ body{background:#f7f7f2;color:#18212d}
 .ar-footer-links{display:flex;gap:18px;flex-wrap:wrap;margin-top:18px}
 @media(max-width:900px){.ar-grid{grid-template-columns:1fr}.ar-wrap{padding:24px 20px 72px}}
 @media(max-width:640px){
-  .ar-wrap{padding:20px 16px 60px}
+  .ar-wrap{padding:20px 20px 60px}
   .ar-summary,
   .ar-section{padding:22px 18px}
   .ar-actions,
@@ -55,6 +61,7 @@ body{background:#f7f7f2;color:#18212d}
   .ar-footer-links{flex-direction:column;align-items:stretch}
   .ar-actions .sc-btn,
   .ar-links .sc-link{justify-content:center;text-align:center}
+  .ar-mini-grid{grid-template-columns:1fr}
   .ar-table{min-width:640px}
 }
 </style>

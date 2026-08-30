@@ -99,6 +99,8 @@ code{
   color:var(--primary);
   padding:1px 6px;
   border-radius:5px;
+  overflow-wrap:anywhere;
+  word-break:break-word;
 }
 
 /* =========================================================================
@@ -756,7 +758,7 @@ code{
 .sc-plan li{position:relative;padding-left:24px;font-size:.885rem;color:var(--text-2);line-height:1.45}
 .sc-plan li::before{content:'✓';position:absolute;left:0;top:0;color:var(--primary);font-weight:600;font-size:.82rem}
 .sc-plan li.off{color:var(--text-3)}
-.sc-plan li.off::before{content:'—';color:var(--text-3);font-weight:400}
+.sc-plan li.off::before{content:'-';color:var(--text-3);font-weight:400}
 .sc-plan .sc-btn{margin-top:auto}
 
 /* =========================================================================

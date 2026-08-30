@@ -27,7 +27,7 @@
   "@context": "https://schema.org",
   "@type": "FAQPage",
   "mainEntity": [
-    {"@type":"Question","name":"How do I track action items in Slack?","acceptedAnswer":{"@type":"Answer","text":"The most reliable method is automatic detection: a bot like Commitment Crawler reads your channels and detects action items from natural conversation — 'I'll send it,' 'I'll follow up' — without anyone needing to manually log them."}},
+    {"@type":"Question","name":"How do I track action items in Slack?","acceptedAnswer":{"@type":"Answer","text":"The most reliable method is automatic detection: a bot like Commitment Crawler reads your channels and detects action items from natural conversation - 'I'll send it,' 'I'll follow up' - without anyone needing to manually log them."}},
     {"@type":"Question","name":"Does Slack have a built-in way to track action items?","acceptedAnswer":{"@type":"Answer","text":"Slack has Lists and the /remind command, but both require manual entry. There is no native feature that automatically detects and tracks action items from conversation."}},
     {"@type":"Question","name":"What is the best way to capture action items from Slack messages?","acceptedAnswer":{"@type":"Answer","text":"Invite Commitment Crawler to channels where work gets decided. It reads messages in real time and catches action items as they are committed to, then privately reminds the owner and optionally creates a calendar block."}}
   ]
@@ -58,17 +58,17 @@
 
   <section style="padding-top:0">
     <h2>Why manual action item tracking fails in Slack</h2>
-    <p class="body-text">Ask any team how they track action items from Slack and they'll describe one of three approaches: they copy things into a task manager, they use <code>/remind</code>, or they rely on memory. All three fail at scale for the same reason: they require someone to notice the action item, stop what they're doing, and create a record — in the middle of a conversation that's moving forward.</p>
+    <p class="body-text">Ask any team how they track action items from Slack and they'll describe one of three approaches: they copy things into a task manager, they use <code>/remind</code>, or they rely on memory. All three fail at scale for the same reason: they require someone to notice the action item, stop what they're doing, and create a record - in the middle of a conversation that's moving forward.</p>
     <p class="body-text">The moment someone says "I'll send that over before the meeting" the conversation moves on. The channel scrolls. By the time anyone remembers to log it, the context is gone. This isn't a discipline problem. It's a tooling problem. Slack was designed for conversation, not action item capture.</p>
 
     <h2>What the options actually look like</h2>
 
     <h3>Option 1: Copy to a task manager</h3>
-    <p class="body-text">The most common approach: when you spot an action item in a Slack message, copy it to Asana, Notion, Linear, or another task manager. This works perfectly — if someone does it. The problem is that "someone" is almost never the person who made the commitment. It's whoever is organized enough to track what was said. That person burns time on admin; everyone else assumes their promises are being logged.</p>
+    <p class="body-text">The most common approach: when you spot an action item in a Slack message, copy it to Asana, Notion, Linear, or another task manager. This works perfectly - if someone does it. The problem is that "someone" is almost never the person who made the commitment. It's whoever is organized enough to track what was said. That person burns time on admin; everyone else assumes their promises are being logged.</p>
     <p class="body-text">Failure mode: the task manager reflects what the organized person noticed, not what was actually committed to.</p>
 
     <h3>Option 2: Slack /remind</h3>
-    <p class="body-text"><code>/remind me to send the proposal tomorrow at 9am</code> works, but only if you remember to type it. In a fast-moving channel, that means context-switching from the conversation to type a slash command, at the exact moment you're trying to keep up with four other threads. Most people set reminders for big, obvious tasks. The small, implicit commitments — "I'll follow up," "I'll check on that" — don't get reminders, which is exactly where things fall through.</p>
+    <p class="body-text"><code>/remind me to send the proposal tomorrow at 9am</code> works, but only if you remember to type it. In a fast-moving channel, that means context-switching from the conversation to type a slash command, at the exact moment you're trying to keep up with four other threads. Most people set reminders for big, obvious tasks. The small, implicit commitments - "I'll follow up," "I'll check on that" - don't get reminders, which is exactly where things fall through.</p>
     <p class="body-text">Failure mode: only the high-visibility commitments get reminders. The implicit ones don't.</p>
 
     <h3>Option 3: Slack Lists and emoji reactions</h3>
@@ -76,7 +76,7 @@
     <p class="body-text">Failure mode: requires team-wide behavior change that rarely sticks.</p>
 
     <h3>Option 4: Automatic AI detection</h3>
-    <p class="body-text">The cleanest solution is a bot that reads the channel the way a person would and identifies action items from natural language. When someone says "I'll have the report ready by Thursday," the bot catches it — no emoji, no command, no copy-paste. It then privately notifies only the person who made the commitment. They confirm with one tap. The action item is tracked.</p>
+    <p class="body-text">The cleanest solution is a bot that reads the channel the way a person would and identifies action items from natural language. When someone says "I'll have the report ready by Thursday," the bot catches it - no emoji, no command, no copy-paste. It then privately notifies only the person who made the commitment. They confirm with one tap. The action item is tracked.</p>
     <p class="body-text">This is what <a href="/slack-accountability-bot">Commitment Crawler</a> does. Zero friction for the team. Zero behavior change required.</p>
 
     <h2>How automatic detection works in practice</h2>
@@ -84,7 +84,7 @@
     <ol style="padding-left:24px;line-height:2">
       <li>Someone says "I'll send you the contract before end of day."</li>
       <li>Commitment Crawler detects the commitment from natural language.</li>
-      <li>That person receives a private Slack message — only they see it.</li>
+      <li>That person receives a private Slack message - only they see it.</li>
       <li>One tap to confirm. Optionally creates a Google Calendar focus block.</li>
       <li>If the deadline passes without resolution, a private follow-up goes out.</li>
     </ol>
@@ -92,10 +92,10 @@
 
     <h2>What gets detected and what doesn't</h2>
     <p class="body-text">Commitment Crawler uses AI trained specifically on the language patterns of workplace commitments. It catches explicit promises ("I'll send it"), deadline-bearing statements ("I'll have that ready by Friday"), and follow-up commitments ("Let me check on that and get back to you"). It ignores hypotheticals, questions, and general discussion.</p>
-    <p class="body-text">If it catches something that wasn't a real commitment, the person can dismiss it in one tap. False positives are rare and silent — the channel never knows.</p>
+    <p class="body-text">If it catches something that wasn't a real commitment, the person can dismiss it in one tap. False positives are rare and silent - the channel never knows.</p>
 
     <h2>Tracking everything with /cc status</h2>
-    <p class="body-text">Type <code>/cc status</code> in any Slack channel where the bot is active to see all your open action items in one list — across every channel. This is your personal action item dashboard inside Slack. No app switching, no separate login. All the commitments you've made and confirmed, visible in one command.</p>
+    <p class="body-text">Type <code>/cc status</code> in any Slack channel where the bot is active to see all your open action items in one list - across every channel. This is your personal action item dashboard inside Slack. No app switching, no separate login. All the commitments you've made and confirmed, visible in one command.</p>
 
     <div class="faq-item">
       <h3>Does Slack have a built-in way to track action items?</h3>
@@ -103,7 +103,7 @@
     </div>
     <div class="faq-item">
       <h3>What is the best way to capture action items from Slack messages?</h3>
-      <p>The most reliable method is automatic AI detection. Commitment Crawler reads channels in real time and catches action items as they are committed to, then privately reminds the owner and optionally creates a calendar block — with no manual step required from anyone.</p>
+      <p>The most reliable method is automatic AI detection. Commitment Crawler reads channels in real time and catches action items as they are committed to, then privately reminds the owner and optionally creates a calendar block - with no manual step required from anyone.</p>
     </div>
     <div class="faq-item">
       <h3>Will the bot post publicly in the channel?</h3>

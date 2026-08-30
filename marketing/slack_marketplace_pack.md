@@ -117,7 +117,7 @@ Best practice version:
 
 Fallback if domain email is not ready:
 
-`hello@commitmentcrawler.com`
+`commitmentcrawler@gmail.com`
 
 Avoid using a Gmail address in the marketplace listing if possible because it lowers trust.
 
