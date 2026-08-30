@@ -104,7 +104,7 @@ code{
 /* =========================================================================
    3. LAYOUT
    ========================================================================= */
-.sc-container{width:100%;max-width:var(--maxw);margin:0 auto;padding:0 0 0 14px}
+.sc-container{width:100%;max-width:var(--maxw);margin:0 auto;padding:0 14px}
 .sc-narrow{max-width:1100px;margin:0 auto}
 .sc-section{padding:80px 0}
 .sc-section-tight{padding:52px 0}
@@ -113,7 +113,7 @@ code{
 .sc-center .sc-eyebrow{text-align:center}
 
 @media(max-width:900px){
-  .sc-container{padding:0}
+  .sc-container{padding:0 16px}
   .sc-section{padding:52px 0}
   .sc-section-tight{padding:36px 0}
 }
@@ -269,7 +269,7 @@ code{
   padding:9px 15px;text-decoration:none;background:#fff;margin-bottom:34px;
   transition:background .18s,color .18s;
 }
-.sc-hero-badge span{font-size:.82rem;font-weight:700;color:#FF6154;letter-spacing:-.01em}
+.sc-hero-badge span{font-size:.82rem;font-weight:700;color:#FF6154;letter-spacing:-.01em;line-height:1.35}
 .sc-hero-badge:hover{background:#FF6154}
 .sc-hero-badge:hover span{color:#fff}
 .sc-hero h1{margin-bottom:26px}
@@ -302,6 +302,12 @@ code{
   .sc-hero-card{margin:0 auto;max-width:460px}
 }
 @media(max-width:900px){.sc-hero{padding:44px 0 12px}}
+@media(max-width:560px){
+  .sc-hero-badge{width:100%;justify-content:center;padding:10px 14px}
+  .sc-hero-card{padding:22px 18px}
+  .sc-hero-card .row,
+  .sc-hero-card-foot{flex-direction:column;align-items:flex-start}
+}
 @media(prefers-reduced-motion:reduce){.sc-hero-card{animation:none}}
 
 /* =========================================================================
@@ -729,6 +735,7 @@ code{
 .sc-plans{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-bottom:22px}
 @media(max-width:1080px){.sc-plans{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:600px){.sc-plans{grid-template-columns:1fr}}
+@media(max-width:600px){.sc-plan-desc{min-height:auto}}
 .sc-plan{
   border:1px solid var(--border);border-radius:var(--r-lg);background:#fff;
   padding:28px 26px 26px;display:flex;flex-direction:column;position:relative;
@@ -814,7 +821,14 @@ code{
 .footer-social a,.sc-footer-social a{color:#64748b;transition:color .15s;display:flex;align-items:center;text-decoration:none}
 .footer-social a:hover,.sc-footer-social a:hover{color:#e2e8f0}
 @media(max-width:1000px){.sc-footer-grid{grid-template-columns:1fr 1fr 1fr}}
-@media(max-width:640px){.sc-footer-grid{grid-template-columns:1fr 1fr;gap:32px}.sc-footer{padding:52px 0 28px}}
+@media(max-width:760px){
+  .sc-footer-grid{grid-template-columns:1fr 1fr;gap:28px}
+  .sc-footer{padding:52px 0 28px}
+}
+@media(max-width:560px){
+  .sc-footer-grid{grid-template-columns:1fr}
+  .sc-footer-bottom{justify-content:flex-start}
+}
 
 /* =========================================================================
    21. STICKY CTA TOAST

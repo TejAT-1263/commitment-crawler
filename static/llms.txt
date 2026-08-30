@@ -1,12 +1,12 @@
 # Commitment Crawler
 
-> AI-powered Slack bot that catches commitments made in conversation, sends private follow-up nudges, and auto-blocks Google Calendar before deadlines. No manual task entry required.
+> Slack follow-through tool for client-facing teams that catches commitments made in conversation, sends private follow-up nudges, and can block Google Calendar before deadlines. No manual task entry required.
 
 ## Product summary
 
 Commitment Crawler is a B2B SaaS Slack bot for teams that make promises in conversation and need those promises to survive beyond the scroll. When someone says "I'll send it," "I'll follow up," or "I'll handle it" in a Slack channel, Commitment Crawler detects the commitment, nudges only the person who made it (privately, via ephemeral message), and creates a Google Calendar focus block ahead of the deadline once they confirm. A private weekly digest shows what was completed and what is still open.
 
-The product is designed for client-facing teams - agencies, consultants, sales teams, account managers - where a dropped commitment turns into a client problem. It is not a task manager or meeting notes tool. It is a lightweight follow-through layer that lives entirely inside Slack.
+The product is designed for client-facing teams such as agencies, client-services teams, account managers, delivery leads, and consultants where a dropped commitment turns into a client problem. It is not a task manager or meeting notes tool. It is a lightweight follow-through layer that lives entirely inside Slack.
 
 ## Pricing
 
@@ -15,11 +15,11 @@ The product is designed for client-facing teams - agencies, consultants, sales t
 - **Workspace**: $7/user/month - 2 to 20 users, all Professional features plus weekly team digest and admin dashboard
 - **Growth**: $5/user/month - 20 to 100 users, all Workspace features plus priority support
 
-Free to start, no credit card required, 30-second setup.
+Free to start, no credit card required. A workspace admin installs once, then invites the app only to the channels that should be active.
 
 ## How it works
 
-1. **Install** - Add Commitment Crawler to Slack, then type `/invite @CommitmentCrawler` in any channel where you want it active.
+1. **Install** - A workspace admin adds Commitment Crawler to Slack, then types `/invite @CommitmentCrawler` in any channel where it should be active.
 2. **Detect** - When a message contains a commitment (e.g. "I'll send the proposal by Friday"), the AI extracts the action, owner, and deadline.
 3. **Confirm** - Only the person who made the commitment sees an ephemeral nudge. One tap confirms and auto-creates a Google Calendar focus block.
 4. **Follow through** - If a commitment is still open past its due date, a private follow-up nudge is sent. A weekly review shows the integrity score.
@@ -59,7 +59,7 @@ A: Slack reminders require someone to manually type `/remind` and know a commitm
 A: No. Every nudge is ephemeral - visible only to the person who made the commitment. Team visibility is aggregated and opt-in. The product is designed to feel assistive to the individual, not punitive or monitoring.
 
 **Q: What types of teams benefit most from Commitment Crawler?**
-A: Client-facing teams where dropped commitments become client problems: agencies, consultants, account managers, sales teams, RevOps teams, delivery leads. Also effective for founders and operators of Slack-heavy companies.
+A: Client-facing teams where dropped commitments become client problems: agencies, client-services teams, account managers, delivery leads, and consultants.
 
 **Q: Does it work without Google Calendar?**
 A: Yes. Calendar blocking is optional. The commitment detection, ephemeral nudges, and weekly digest all work without a calendar connection.
@@ -73,11 +73,11 @@ A: Task managers help once someone logs the work. Commitment Crawler focuses on 
 ## Use cases
 
 - **Agencies**: Track client promises made in shared Slack channels before they fall through cracks
-- **Consultants**: Maintain accountability across client deliverables without a separate tool
-- **Sales teams**: Never lose a "I'll send the proposal" or "I'll follow up after the call" promise
+- **Client-services teams**: Keep recaps, revisions, and deliverables from slipping
 - **Account managers**: Keep commitments visible across multiple client relationships
-- **Remote teams**: Build accountability culture without public callouts or surveillance
-- **Founders**: Keep yourself and a small team honest on commitments made in Slack
+- **Delivery leads**: Recover follow-through before a client has to chase
+- **Consultants**: Maintain accountability across client deliverables without a separate tool
+- **Revenue teams**: Capture proposal and follow-up promises when Slack is where deals get coordinated
 
 ## Comparison pages
 

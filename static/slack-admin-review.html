@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Slack Admin Review | Commitment Crawler</title>
+<meta name="description" content="Review Commitment Crawler before installing: setup, scopes, data handling, security posture, rollout guidance, and best-fit teams."/>
+<link rel="canonical" href="https://www.commitmentcrawler.com/slack-admin-review"/>
+<link rel="icon" href="/favicon.ico" sizes="any"/><link rel="icon" type="image/png" sizes="48x48" href="/static/favicon-48.png"/><link rel="icon" type="image/png" sizes="96x96" href="/static/favicon-96.png"/><link rel="icon" type="image/png" sizes="192x192" href="/static/favicon-192.png"/><link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Platypi:ital,wght@0,300..800;1,300..800&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="/static/css/sc.css?v=2"/>
+<style>
+body{background:#f7f7f2;color:#18212d}
+.ar-wrap{max-width:1100px;margin:0 auto;padding:40px 24px 96px}
+.ar-hero{padding:28px 0 42px}
+.ar-label{display:inline-flex;gap:8px;align-items:center;font-size:.78rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#0f766e}
+.ar-label::before{content:"";width:16px;height:1.5px;background:#0f766e}
+.ar-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(320px,.85fr);gap:28px;align-items:start}
+.ar-title{font-family:"Platypi",serif;font-size:clamp(2.3rem,4vw,4rem);line-height:1.02;letter-spacing:-.04em;margin:14px 0 16px}
+.ar-title span{color:#0f766e}
+.ar-lead{font-size:1.06rem;line-height:1.72;color:#425466;max-width:62ch}
+.ar-actions,.ar-links{display:flex;gap:12px;flex-wrap:wrap;margin-top:24px}
+.ar-card{background:#fff;border:1px solid #dde4ea;border-radius:22px;box-shadow:0 16px 48px rgba(15,23,42,.06)}
+.ar-summary{padding:24px}
+.ar-pill{display:inline-flex;align-items:center;gap:8px;background:#ecfdf5;border:1px solid #bbf7d0;color:#166534;border-radius:999px;padding:8px 12px;font-size:.82rem;font-weight:700}
+.ar-list{display:grid;gap:12px;margin-top:18px}
+.ar-list div{padding:14px 16px;border-radius:16px;background:#f8fafc;border:1px solid #e2e8f0}
+.ar-list b{display:block;font-size:.92rem;margin-bottom:4px}
+.ar-sections{display:grid;gap:22px;margin-top:28px}
+.ar-section{padding:28px}
+.ar-section h2{font-size:1.25rem;letter-spacing:-.02em;margin-bottom:12px}
+.ar-section p,.ar-section li,.ar-section td,.ar-section th{font-size:.96rem;line-height:1.68;color:#425466}
+.ar-section ul{margin:12px 0 0 20px}
+.ar-section li{margin-bottom:8px}
+.ar-note{background:#eef6ff;border:1px solid #bfdbfe;color:#1d4ed8;padding:16px 18px;border-radius:16px;margin-top:16px}
+.ar-warn{background:#fff7ed;border:1px solid #fdba74;color:#9a3412;padding:16px 18px;border-radius:16px;margin-top:16px}
+.ar-table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.ar-table{width:100%;border-collapse:collapse;margin-top:14px}
+.ar-table th,.ar-table td{padding:14px 12px;border-bottom:1px solid #e2e8f0;vertical-align:top;text-align:left}
+.ar-table th{font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;color:#64748b}
+.ar-mini-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-top:16px}
+.ar-mini{background:#f8fafc;border:1px solid #e2e8f0;border-radius:18px;padding:18px}
+.ar-mini h3{font-size:1rem;margin-bottom:8px}
+.ar-footer-links{display:flex;gap:18px;flex-wrap:wrap;margin-top:18px}
+@media(max-width:900px){.ar-grid{grid-template-columns:1fr}.ar-wrap{padding:24px 20px 72px}}
+@media(max-width:640px){
+  .ar-wrap{padding:20px 16px 60px}
+  .ar-summary,
+  .ar-section{padding:22px 18px}
+  .ar-actions,
+  .ar-links,
+  .ar-footer-links{flex-direction:column;align-items:stretch}
+  .ar-actions .sc-btn,
+  .ar-links .sc-link{justify-content:center;text-align:center}
+  .ar-table{min-width:640px}
+}
+</style>
+</head>
+<body class="sc-index">
+<nav class="sc-nav">
+  <div class="sc-nav-inner">
+    <a class="sc-nav-logo" href="/"><img src="/static/logo.png" alt="Commitment Crawler"/></a>
+    <div class="sc-nav-right">
+      <div class="sc-nav-pill">
+        <a href="#setup">Setup</a>
+        <a href="#permissions">Permissions</a>
+        <a href="#data">Data</a>
+        <a href="#rollout">Rollout</a>
+      </div>
+      <a href="/support" class="sc-btn sc-btn-outline" data-cta-name="admin_review_support">Support</a>
+      <a href="/auth?mode=signup" class="sc-btn sc-btn-primary" data-cta-name="admin_review_signup">Start pilot</a>
+    </div>
+  </div>
+</nav>
+
+<main class="ar-wrap">
+  <section class="ar-hero">
+    <div class="ar-grid">
+      <div>
+        <div class="ar-label">For Slack Admins</div>
+        <h1 class="ar-title">Review the app before you install it <span>in a live workspace.</span></h1>
+        <p class="ar-lead">Commitment Crawler is a Slack follow-through tool for client-facing teams. It watches only the channels you invite it to, detects when someone makes a real promise in conversation, and sends a private nudge to the person who made it so the work does not slip before a client has to chase.</p>
+        <div class="ar-actions">
+          <a href="/auth?mode=signup" class="sc-btn sc-btn-primary sc-btn-lg" data-cta-name="admin_review_hero_signup">Start with one pilot channel</a>
+          <a href="/team-member-guide" class="sc-btn sc-btn-outline sc-btn-lg" data-cta-name="admin_review_team_guide">See the team member guide</a>
+        </div>
+        <div class="ar-links">
+          <a href="/security" class="sc-link">Security overview</a>
+          <a href="/support" class="sc-link">Support and setup</a>
+          <a href="/privacy" class="sc-link">Privacy policy</a>
+        </div>
+      </div>
+
+      <aside class="ar-card ar-summary">
+        <span class="ar-pill">Slack Marketplace listing submitted</span>
+        <div class="ar-list">
+          <div>
+            <b>Best fit</b>
+            Client-services teams, agencies, account managers, and delivery leads using Slack and Google Calendar.
+          </div>
+          <div>
+            <b>Setup reality</b>
+            Workspace admin installs once. You then invite the bot to the 1 to 3 channels you want active. Calendar connection is optional and per user.
+          </div>
+          <div>
+            <b>What people see</b>
+            Commitment nudges are private to the person who made the promise. No public callouts in the channel.
+          </div>
+          <div>
+            <b>What to pilot first</b>
+            Start in one client-delivery or account-management channel where missed follow-ups already hurt.
+          </div>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <div class="ar-sections">
+    <section class="ar-card ar-section" id="setup">
+      <h2>What installation actually involves</h2>
+      <div class="ar-mini-grid">
+        <div class="ar-mini">
+          <h3>1. Admin installs</h3>
+          <p>A Slack workspace admin approves the app and completes the install flow.</p>
+        </div>
+        <div class="ar-mini">
+          <h3>2. Invite the bot</h3>
+          <p>Use <code>/invite @CommitmentCrawler</code> in the channels you want active. It does not listen elsewhere.</p>
+        </div>
+        <div class="ar-mini">
+          <h3>3. Team works normally</h3>
+          <p>People keep using Slack the way they already do. The bot only steps in when it detects a real commitment.</p>
+        </div>
+        <div class="ar-mini">
+          <h3>4. Optional calendar link</h3>
+          <p>Each user can connect Google Calendar individually if they want automatic focus blocks before deadlines.</p>
+        </div>
+      </div>
+      <div class="ar-note">This is intentionally not “zero setup.” It is low-friction once installed, but the install path still requires admin approval and selected channel rollout.</div>
+    </section>
+
+    <section class="ar-card ar-section" id="permissions">
+      <h2>Slack permissions we request and why</h2>
+      <div class="ar-table-wrap">
+        <table class="ar-table">
+          <thead>
+            <tr><th>Scope group</th><th>Why it exists</th><th>What it does not mean</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong><code>channels:history</code>, <code>groups:history</code></strong></td>
+              <td>Read messages in public or private channels the app has been invited to so it can detect commitments.</td>
+              <td>It does not give access to channels where the bot was never invited.</td>
+            </tr>
+            <tr>
+              <td><strong><code>im:history</code>, <code>mpim:history</code></strong></td>
+              <td>Support messages sent directly to the bot and supported multi-party contexts.</td>
+              <td>It is not marketed as a human-to-human DM surveillance tool.</td>
+            </tr>
+            <tr>
+              <td><strong><code>chat:write</code>, <code>im:write</code>, <code>mpim:write</code></strong></td>
+              <td>Send private confirmations, reminders, and onboarding messages.</td>
+              <td>It does not post public accountability callouts by default.</td>
+            </tr>
+            <tr>
+              <td><strong><code>commands</code></strong></td>
+              <td>Power <code>/cc</code> commands like status, connect, help, and delete.</td>
+              <td>It does not create extra command workflows teams must remember to use every day.</td>
+            </tr>
+            <tr>
+              <td><strong><code>users:read</code>, <code>users:read.email</code>, <code>channels:read</code>, <code>groups:read</code>, <code>im:read</code>, <code>mpim:read</code></strong></td>
+              <td>Resolve user/channel metadata, support admin access, and keep the product scoped to the right workspace context.</td>
+              <td>It does not expose one workspace to another or create cross-tenant access.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="ar-card ar-section" id="data">
+      <h2>What data is stored, and what is not</h2>
+      <div class="ar-mini-grid">
+        <div class="ar-mini">
+          <h3>Stored</h3>
+          <ul>
+            <li>Workspace metadata and bot token</li>
+            <li>Slack user IDs and display names</li>
+            <li>A short excerpt of the specific message that triggered a commitment</li>
+            <li>Extracted task summary, deadline, urgency, and status</li>
+            <li>Encrypted Google Calendar token if a user connects calendar</li>
+          </ul>
+        </div>
+        <div class="ar-mini">
+          <h3>Not stored</h3>
+          <ul>
+            <li>Full Slack conversation history</li>
+            <li>Messages from channels the bot was not invited to</li>
+            <li>Google Calendar contents</li>
+            <li>Payment card details</li>
+            <li>Public manager-facing logs of every raw message</li>
+          </ul>
+        </div>
+      </div>
+      <p>Data is scoped per workspace, and notifications are private to the person who made the commitment. Users can remove their own data with <code>/cc delete</code>.</p>
+    </section>
+
+    <section class="ar-card ar-section">
+      <h2>How AI processing works</h2>
+      <p>The product sends the message excerpt needed for commitment detection to an OpenAI-compatible inference provider. The goal is narrow: detect whether a real commitment exists, extract the owner and deadline, and power the private follow-through flow.</p>
+      <div class="ar-mini-grid">
+        <div class="ar-mini">
+          <h3>Input</h3>
+          <p>One invited-channel message, or a supported direct interaction with the bot.</p>
+        </div>
+        <div class="ar-mini">
+          <h3>Output</h3>
+          <p>Structured extraction: commitment or not, task summary, deadline, recipient, urgency, owner.</p>
+        </div>
+        <div class="ar-mini">
+          <h3>Storage</h3>
+          <p>Only the short excerpt and structured commitment record needed for the workflow.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="ar-card ar-section" id="rollout">
+      <h2>Recommended rollout for a safe pilot</h2>
+      <ul>
+        <li>Start with one channel where missed promises are already expensive.</li>
+        <li>Choose 2 to 5 users who regularly make client-facing follow-ups in Slack.</li>
+        <li>Do not start with every channel in the workspace.</li>
+        <li>Give the pilot one success metric: fewer missed client follow-ups or deliverables that had to be chased.</li>
+      </ul>
+      <div class="ar-note">Best first channels: client delivery, account management, implementation, customer onboarding, or project coordination.</div>
+      <div class="ar-warn">
+        <strong>Who should not install this first:</strong> teams expecting a full project-management system, heavily regulated channels with routine PHI or payment-card data, or workspaces that want public employee monitoring.
+      </div>
+    </section>
+
+    <section class="ar-card ar-section">
+      <h2>Where this fits against Slack’s native tools</h2>
+      <p>Slack Lists and Slack AI are real alternatives for adjacent problems. Slack Lists are strong once someone creates a task. Slack AI is strong for summaries, recaps, and search. Commitment Crawler is narrower: it is for the exact moment someone says “I’ll send it today” and that promise would otherwise disappear.</p>
+      <div class="ar-footer-links">
+        <a href="/slack-lists-vs-commitment-crawler" class="sc-link">Compare with Slack Lists</a>
+        <a href="/slack-ai-vs-commitment-crawler" class="sc-link">Compare with Slack AI</a>
+        <a href="/vs-slack-reminders" class="sc-link">Compare with Slack reminders</a>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer class="sc-footer">
+  <div class="sc-container">
+    <div class="sc-footer-grid">
+      <div class="sc-footer-brand">
+        <div class="sc-footer-logo"><img src="/static/logo.png" alt="Commitment Crawler"/></div>
+        <p>Built for client-facing teams that want follow-through inside Slack without public callouts.</p>
+      </div>
+      <div class="sc-footer-col">
+        <h4>Review</h4>
+        <a href="/security">Security</a>
+        <a href="/privacy">Privacy</a>
+        <a href="/support">Support</a>
+        <a href="/team-member-guide">Team member guide</a>
+      </div>
+      <div class="sc-footer-col">
+        <h4>Use cases</h4>
+        <a href="/agency-accountability-slack">Agencies</a>
+        <a href="/client-deliverables-tracking">Client deliverables</a>
+        <a href="/sales-follow-up-tracking">Sales follow-up</a>
+      </div>
+      <div class="sc-footer-col">
+        <h4>Compare</h4>
+        <a href="/slack-ai-vs-commitment-crawler">vs Slack AI</a>
+        <a href="/slack-lists-vs-commitment-crawler">vs Slack Lists</a>
+        <a href="/vs-slack-reminders">vs Slack reminders</a>
+      </div>
+    </div>
+    <div class="sc-footer-bottom">
+      <span>© 2026 Commitment Crawler AI. All rights reserved.</span>
+      <span>Last updated August 30, 2026.</span>
+    </div>
+  </div>
+</footer>
+<script src="/static/js/landing-analytics.js"></script>
+</body>
+</html>

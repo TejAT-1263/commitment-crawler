@@ -67,9 +67,9 @@ footer a:hover{color:var(--text);border-bottom:1px solid var(--border)}
 <div class="page">
   <div class="page-label">Trust &amp; Safety</div>
   <h1>Security</h1>
-  <p class="updated">Last updated: August 2026</p>
+  <p class="updated">Last updated: August 30, 2026</p>
 
-  <p>We take security seriously. Here's exactly how we protect your data and what we're working toward.</p>
+  <p>We take security seriously. Here is the current security posture, what the product stores, and what an admin should review before installing it in a live workspace.</p>
 
   <h2>Current security posture</h2>
   <div class="status-row"><div class="status-dot green"></div><div class="status-label">TLS 1.3 encryption in transit</div><div class="status-note">All endpoints</div></div>
@@ -81,7 +81,8 @@ footer a:hover{color:var(--text);border-bottom:1px solid var(--border)}
   <div class="status-row"><div class="status-dot green"></div><div class="status-label">Self-serve data deletion</div><div class="status-note"><code>/cc delete</code> wipes commitments, calendar tokens & profile</div></div>
   <div class="status-row"><div class="status-dot green"></div><div class="status-label">Instant access revocation</div><div class="status-note">Remove app from Slack to cut access immediately</div></div>
   <div class="status-row"><div class="status-dot green"></div><div class="status-label">No AI training on your data</div><div class="status-note">Message content not used to train any model</div></div>
-  <div class="status-row"><div class="status-dot amber"></div><div class="status-label">SOC 2 Type II</div><div class="status-note">In progress - Q4 2026</div></div>
+  <div class="status-row"><div class="status-dot amber"></div><div class="status-label">Formal compliance certification</div><div class="status-note">No public certification posted yet</div></div>
+  <div class="status-row"><div class="status-dot green"></div><div class="status-label">Slack Marketplace listing</div><div class="status-note">Submitted for review</div></div>
 
   <h2>Infrastructure</h2>
   <div class="security-grid">
@@ -115,6 +116,7 @@ footer a:hover{color:var(--text);border-bottom:1px solid var(--border)}
     <li>The admin dashboard requires a verified admin login (hashed password + signed session cookie) and is scoped strictly to your team's data - no cross-tenant access is possible</li>
     <li>Each workspace's Slack access token is stored separately and used only for that workspace's requests</li>
   </ul>
+  <p><a href="/slack-admin-review">Slack admins can review scopes, rollout, and fit here →</a></p>
 
   <h2>Slack access token security</h2>
   <ul>
@@ -125,7 +127,7 @@ footer a:hover{color:var(--text);border-bottom:1px solid var(--border)}
   </ul>
 
   <h2>AI processing and data flow</h2>
-  <p>When a message is detected as a potential commitment, a short excerpt of that message is sent to an AI language model via <a href="https://openrouter.ai/privacy" target="_blank" rel="noopener">OpenRouter</a> for classification. A few things are true about that process:</p>
+  <p>When a message is detected as a potential commitment, a short excerpt of that message is sent to an AI language model via <a href="https://openrouter.ai/privacy" target="_blank" rel="noopener">OpenRouter</a> or another configured OpenAI-compatible provider for classification. A few things are true about that process:</p>
   <ul>
     <li>Only the specific message excerpt is sent - not surrounding context, thread history, or any other messages</li>
     <li>Message content is not used to train any AI model</li>
@@ -133,10 +135,10 @@ footer a:hover{color:var(--text);border-bottom:1px solid var(--border)}
     <li>The extracted commitment (task summary + deadline) is what gets stored in our database, not the raw message text</li>
   </ul>
 
-  <h2>Regulated industries</h2>
+  <h2>Who should not install this everywhere</h2>
   <p>Commitment Crawler is designed for business coordination in channels where work gets planned and delegated. It is not designed for channels where protected health information (PHI), payment card data (PCI), or other regulated data is routinely shared in conversation.</p>
-  <p>If your team works in healthcare, financial services, or another regulated environment, we recommend restricting Commitment Crawler to operational and coordination channels rather than clinical, client, or transaction channels.</p>
-  <p>Have specific compliance requirements? <a href="mailto:commitmentcrawler@gmail.com">Email us to discuss</a> — we're happy to answer security questionnaires and discuss your environment before you install.</p>
+  <p>If your team works in healthcare, financial services, or another regulated environment, restrict Commitment Crawler to operational and coordination channels rather than clinical, client, or transaction channels.</p>
+  <p>Have specific compliance requirements? <a href="mailto:hello@commitmentcrawler.com">Email us to discuss</a>. We are happy to answer security questionnaires before you install.</p>
 
   <h2>What we don't store</h2>
   <ul>
@@ -148,18 +150,18 @@ footer a:hover{color:var(--text);border-bottom:1px solid var(--border)}
   </ul>
 
   <h2>Incident response</h2>
-  <p>If we detect or are notified of a security incident affecting user data, we will notify affected workspace admins via Slack DM within 72 hours of confirmation, consistent with GDPR Article 33 requirements.</p>
+  <p>If we detect or are notified of a security incident affecting user data, we will notify affected workspace admins after confirmation and share remediation steps through the support and security channels available at that time.</p>
 
   <div class="report-box">
     <h3>🔐 Found a vulnerability?</h3>
-    <p>We appreciate responsible disclosure. If you've found a security issue, please email <a href="mailto:commitmentcrawler@gmail.com">commitmentcrawler@gmail.com</a> with the subject "Security Report". We'll acknowledge within 24 hours and work to resolve valid issues promptly. Please don't publicly disclose issues before we've had a chance to address them.</p>
+    <p>We appreciate responsible disclosure. If you've found a security issue, please email <a href="mailto:hello@commitmentcrawler.com">hello@commitmentcrawler.com</a> with the subject "Security Report". We'll acknowledge within 24 hours and work to resolve valid issues promptly. Please don't publicly disclose issues before we've had a chance to address them.</p>
   </div>
 </div>
 <footer>
   <div class="footer-grid">
     <div>
       <div class="footer-logo"><img src="/static/logo.png" alt="Commitment Crawler"/></div>
-      <p class="footer-brand-p">The AI accountability layer for teams that run on Slack. Never drop a ball again.</p>
+      <p class="footer-brand-p">Trust details for the Slack follow-through layer built for client-facing teams.</p>
       <div class="footer-social"><a href="https://www.linkedin.com/company/commitment-crawler/" target="_blank" rel="noopener" aria-label="LinkedIn"><svg viewBox="0 0 24 24" fill="currentColor" width="18" height="18"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 0 1-2.063-2.065 2.064 2.064 0 1 1 2.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg></a><a href="https://www.youtube.com/@CommitmentCrawler" target="_blank" rel="noopener" aria-label="YouTube"><svg viewBox="0 0 24 24" fill="currentColor" width="18" height="18"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg></a></div>
     </div>
     <div class="footer-col">
@@ -175,6 +177,7 @@ footer a:hover{color:var(--text);border-bottom:1px solid var(--border)}
       <a href="/changelog">Changelog</a>
       <a href="/security">Security</a>
       <a href="/support">Support</a>
+      <a href="/slack-admin-review">Slack admin review</a>
     </div>
     <div class="footer-col">
       <h4>Legal</h4>
@@ -184,7 +187,7 @@ footer a:hover{color:var(--text);border-bottom:1px solid var(--border)}
   </div>
   <div class="footer-col"><h4>Resources</h4><a href="/slack-accountability-bot">Slack accountability bot</a><a href="/track-slack-tasks">Track Slack tasks</a><a href="/commitment-tracker">Commitment tracker</a><a href="/action-items-tracking">Action items tracking</a></div><div class="footer-bottom">
     <span>© 2026 Commitment Crawler AI. All rights reserved.</span>
-    <span>Built for teams that keep their word.</span>
+    <span>Built for teams that need follow-through, not more Slack scroll.</span>
   </div>
 </footer>
 <script src="/static/js/landing-analytics.js"></script>

@@ -23,6 +23,8 @@ STATIC_ROUTE_FILES = {
     "/support": "support.html",
     "/about": "about.html",
     "/changelog": "changelog.html",
+    "/slack-admin-review": "slack-admin-review.html",
+    "/team-member-guide": "team-member-guide.html",
     "/vs-slack-reminders": "vs-slack-reminders.html",
     "/slack-promises-disappear": "slack-promises-disappear.html",
     "/slack-task-management": "slack-task-management.html",
@@ -219,6 +221,12 @@ async def refund():   return _page("refund.html")
 
 @router.get("/support",  include_in_schema=False)
 async def support():  return _page("support.html")
+
+@router.get("/slack-admin-review", include_in_schema=False)
+async def slack_admin_review(): return _page("slack-admin-review.html")
+
+@router.get("/team-member-guide", include_in_schema=False)
+async def team_member_guide(): return _page("team-member-guide.html")
 
 # ── SEO / comparison pages ────────────────────────────────────────────────────
 @router.get("/vs-slack-reminders", include_in_schema=False)

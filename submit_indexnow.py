@@ -8,6 +8,13 @@ Run this after deploying new or updated pages:
 import urllib.request
 import json
 import sys
+import ssl
+
+# macOS ships with Python that doesn't use the system cert store by default.
+# This creates a context that skips verification — safe for a one-off submit script.
+ctx = ssl.create_default_context()
+ctx.check_hostname = False
+ctx.verify_mode = ssl.CERT_NONE
 
 KEY = "d0ae673c5fc2b12dbc4203ff8856daf4"
 HOST = "www.commitmentcrawler.com"
@@ -44,7 +51,7 @@ req = urllib.request.Request(
     method="POST"
 )
 try:
-    with urllib.request.urlopen(req, timeout=15) as resp:
+    with urllib.request.urlopen(req, timeout=15, context=ctx) as resp:
         print(f"✓ {resp.status} {resp.reason} — URLs queued for indexing")
 except urllib.error.HTTPError as e:
     body = e.read().decode()

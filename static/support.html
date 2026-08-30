@@ -108,7 +108,7 @@ footer{background:#0f172a;padding:64px 40px 40px;color:#94a3b8}
   <div class="hero-inner">
     <div class="page-label">Help Center</div>
     <h1>Support</h1>
-    <p>Everything you need to get the most out of Commitment Crawler - from first install to advanced features.</p>
+    <p>Everything you need to evaluate, install, and use Commitment Crawler without surprises.</p>
     <div class="quick-links">
       <a class="ql" href="#getting-started">Getting started</a>
       <a class="ql" href="#commands">Commands</a>
@@ -116,6 +116,8 @@ footer{background:#0f172a;padding:64px 40px 40px;color:#94a3b8}
       <a class="ql" href="#troubleshooting">Troubleshooting</a>
       <a class="ql" href="#billing">Billing</a>
       <a class="ql" href="#data-privacy">Data &amp; privacy</a>
+      <a class="ql" href="/slack-admin-review">Admin review</a>
+      <a class="ql" href="/team-member-guide">Team guide</a>
       <a class="ql" href="#contact">Contact</a>
     </div>
   </div>
@@ -135,7 +137,7 @@ footer{background:#0f172a;padding:64px 40px 40px;color:#94a3b8}
   <p>Commitment Crawler will <strong>only</strong> see messages in channels it has been explicitly invited to. It cannot access DMs between humans, private channels it hasn't been added to, or any channel it hasn't been invited to.</p>
 
   <h3>Step 3: Start working normally</h3>
-  <p>That's it. When someone makes a commitment ("I'll send the report by Friday", "Let me handle that by EOD"), Commitment Crawler detects it and sends a <strong>private, ephemeral nudge</strong> - visible only to the person who made the commitment - asking them to confirm, edit, or dismiss it.</p>
+  <p>That's it. When someone makes a commitment ("I'll send the report by Friday", "Let me handle that by EOD"), Commitment Crawler detects it and sends a <strong>private, ephemeral nudge</strong> - visible only to the person who made the commitment - asking them to confirm or dismiss it.</p>
 
   <h3>Step 4: Connect Google Calendar (optional)</h3>
   <p>Any team member can type <code>/cc connect</code> in Slack to link their Google Calendar. Once connected, every confirmed commitment automatically creates a focus block on their calendar. This is entirely optional and per-user - it's never required.</p>
@@ -188,7 +190,7 @@ footer{background:#0f172a;padding:64px 40px 40px;color:#94a3b8}
   <h2 id="features">Features in detail</h2>
 
   <h3>Commitment detection</h3>
-  <p>Commitment Crawler uses a structured AI extraction layer to analyze messages in real time. It detects ownership language - "I'll handle it", "Sending the doc by Friday", "Main kal tak kar deta hoon" - in English, Hindi, Hinglish, Spanish, French, German, Portuguese, Japanese, and other languages. Detection runs at a 75% confidence threshold; anything below is silently ignored to minimize noise.</p>
+  <p>Commitment Crawler uses a structured AI extraction layer to analyze messages in real time. It detects ownership language like "I'll handle it", "Sending the doc by Friday", and "Main kal tak kar deta hoon". The default confidence threshold is 75%, and anything below that is ignored to minimize noise.</p>
 
   <h3>Ephemeral confirmation nudge</h3>
   <p>When a commitment is detected, the author receives a private Slack popup (ephemeral message) with the extracted task summary, deadline, and urgency level. They can:</p>
@@ -203,7 +205,7 @@ footer{background:#0f172a;padding:64px 40px 40px;color:#94a3b8}
   <p>When a user confirms a commitment and has Google Calendar connected, a focus-block event is automatically created before the deadline. The event includes the task summary, the channel where the commitment was made, and a direct link back to the original Slack message. Meeting-type commitments (calls, syncs, standups) also add detected attendees as calendar invitees.</p>
 
   <h3>Accountability follow-ups</h3>
-  <p>If a confirmed commitment's deadline passes and it hasn't been marked complete, Commitment Crawler sends a gentle private DM asking "Did you get this done?" - with options to mark it complete or snooze. Follow-ups are sent at most <strong>once per 24 hours per commitment</strong> to avoid being intrusive.</p>
+  <p>If a confirmed commitment's deadline passes and it hasn't been marked complete, Commitment Crawler sends a gentle private DM asking "Did you get this done?" with options to mark it complete or delay it. Follow-ups are sent at most <strong>once per 24 hours per commitment</strong> to avoid being intrusive.</p>
 
   <h3>Weekly integrity score</h3>
   <p>Every Sunday at 6 PM UTC, each user receives a private DM with their personal integrity score - the percentage of commitments they confirmed and completed that week. Admins on paid plans also receive a team-wide digest with aggregate scores.</p>
@@ -243,8 +245,8 @@ footer{background:#0f172a;padding:64px 40px 40px;color:#94a3b8}
       <ol>
         <li>The nudge only appears to the person who made the commitment</li>
         <li>It's ephemeral - if you refresh Slack, it disappears (this is by design)</li>
-        <li>Messages below the 75% confidence threshold are silently skipped</li>
-        <li>If you previously dismissed similar commitments, the system may have learned your preference</li>
+        <li>Messages below the current confidence threshold are silently skipped</li>
+        <li>If the app cannot post ephemerally in that context, it may fall back to a bot DM instead</li>
       </ol>
     </div>
 
@@ -252,15 +254,15 @@ footer{background:#0f172a;padding:64px 40px 40px;color:#94a3b8}
       <h4>My calendar block didn't appear</h4>
       <ol>
         <li>Run <code>/cc connect</code> to verify your Google Calendar is connected</li>
-        <li>You must tap "Confirm" on the nudge - dismissed commitments don't get calendar blocks</li>
+        <li>You must confirm the nudge. On paid plans with calendar connected, the button appears as "Block Calendar"; on Sandbox it appears as "Got it"</li>
         <li>Check that your plan includes calendar blocking (Sandbox plan does not)</li>
-        <li>If the commitment has no deadline, the system creates a 1-hour block for the next business day</li>
+        <li>If the commitment has no deadline, the system falls back to a best-effort placement based on urgency</li>
       </ol>
     </div>
 
     <div class="ts-card">
       <h4>I'm getting too many follow-up reminders</h4>
-      <p>Commitment Crawler sends at most one follow-up per commitment per 24 hours. If you have many open commitments, you may receive several messages in one day - one for each overdue item. To clear them, tap "Done" or "Snooze" on each follow-up, or run <code>/cc status</code> to review all open items.</p>
+      <p>Commitment Crawler sends at most one follow-up per commitment per 24 hours. If you have many open commitments, you may receive several messages in one day - one for each overdue item. To clear them, tap "Done" or "Delay" on each follow-up, or run <code>/cc status</code> to review all open items.</p>
     </div>
 
     <div class="ts-card">
@@ -280,6 +282,7 @@ footer{background:#0f172a;padding:64px 40px 40px;color:#94a3b8}
 
   <!-- ────── BILLING ────── -->
   <h2 id="billing">Billing &amp; plans</h2>
+  <p>Last updated: August 30, 2026.</p>
 
   <div class="plan-grid">
     <div class="plan-card">
@@ -290,17 +293,17 @@ footer{background:#0f172a;padding:64px 40px 40px;color:#94a3b8}
     <div class="plan-card">
       <div class="plan-name">Professional</div>
       <div class="plan-price">$9/mo</div>
-      <div class="plan-detail">1 user · Unlimited · Calendar</div>
+      <div class="plan-detail">1 user · Unlimited · Full follow-through loop</div>
     </div>
     <div class="plan-card">
       <div class="plan-name">Workspace</div>
       <div class="plan-price">$7/user/mo</div>
-      <div class="plan-detail">2–20 users · All features</div>
+      <div class="plan-detail">2–20 users · Best for small client-facing teams</div>
     </div>
     <div class="plan-card">
       <div class="plan-name">Growth</div>
       <div class="plan-price">$5/user/mo</div>
-      <div class="plan-detail">20–100 users · Priority support</div>
+      <div class="plan-detail">20–100 users · Scale after a pilot</div>
     </div>
   </div>
 
@@ -308,8 +311,8 @@ footer{background:#0f172a;padding:64px 40px 40px;color:#94a3b8}
   <ul>
     <li><strong>Sandbox (free):</strong> Commitment detection, Slack integration, 1 user, 10 commitments/month. No calendar blocking, follow-ups, or admin dashboard.</li>
     <li><strong>Professional ($9/mo):</strong> Everything in Sandbox + unlimited commitments, Google Calendar blocking, accountability follow-ups, and weekly integrity scores. For 1 user.</li>
-    <li><strong>Workspace ($7/user/mo):</strong> Everything in Professional + multi-user support (2–20), weekly team digest, and admin dashboard with team-wide analytics.</li>
-    <li><strong>Growth ($5/user/mo):</strong> Everything in Workspace for teams of 20–100, with priority email support and volume pricing.</li>
+    <li><strong>Workspace ($7/user/mo):</strong> Everything in Professional + multi-user support (2–20), weekly team digest, and admin dashboard with team-wide analytics. Best fit for agencies, account teams, and delivery teams.</li>
+    <li><strong>Growth ($5/user/mo):</strong> Everything in Workspace for teams of 20–100, with priority email support and volume pricing. Best fit after the workflow has already been proven in a smaller rollout.</li>
   </ul>
 
   <h3>How billing works</h3>
@@ -345,7 +348,7 @@ footer{background:#0f172a;padding:64px 40px 40px;color:#94a3b8}
   </ul>
 
   <h3>How is message data processed?</h3>
-  <p>When a message is sent in a channel Commitment Crawler has been invited to, the text is sent to our configured AI provider for structured analysis. We use OpenAI-compatible providers such as OpenRouter, with backup providers available for reliability. If a commitment is detected, the extracted summary and a short context excerpt are stored. The full message is not retained.</p>
+  <p>When a message is sent in a channel Commitment Crawler has been invited to, the text needed for the workflow is sent to our configured AI provider for structured analysis. We use OpenAI-compatible providers such as OpenRouter, with backup providers available for reliability. If a commitment is detected, the extracted summary and a short context excerpt are stored. The full message history is not retained.</p>
 
   <h3>Can I delete my data?</h3>
   <p>Yes, instantly. Type <code>/cc delete</code> in Slack, confirm with <code>/cc delete confirm</code>, and all your commitment records, calendar tokens, and user profile are permanently erased. No support ticket required. Workspace admins can also email us to request a full workspace-level data purge.</p>
@@ -364,27 +367,26 @@ footer{background:#0f172a;padding:64px 40px 40px;color:#94a3b8}
 
   <div class="contact-box">
     <h3>Need help? We'd love to hear from you.</h3>
-    <p>Whether it's a bug, a feature request, a billing question, or just a question about how something works - we respond to every message within 24 hours (usually much faster).</p>
-    <a href="mailto:commitmentcrawler@gmail.com" class="contact-btn">
+    <p>Whether it's a bug, a feature request, a billing question, or a rollout question, this is the fastest place to reach us.</p>
+    <a href="mailto:hello@commitmentcrawler.com" class="contact-btn">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
-      commitmentcrawler@gmail.com
+      hello@commitmentcrawler.com
     </a>
   </div>
 
   <h3>Other ways to reach us</h3>
   <ul>
-    <li><strong>Email:</strong> <a href="mailto:commitmentcrawler@gmail.com">commitmentcrawler@gmail.com</a> - for general support, billing questions, feature requests, and partnership inquiries</li>
+    <li><strong>Email:</strong> <a href="mailto:hello@commitmentcrawler.com">hello@commitmentcrawler.com</a> - for general support, billing questions, feature requests, and rollout questions</li>
     <li><strong>Privacy requests:</strong> Email with the subject "Privacy Request" and your Slack workspace ID. We respond within 30 days per GDPR requirements.</li>
     <li><strong>Security issues:</strong> Email with the subject "Security Report". We acknowledge within 24 hours and work to resolve valid issues promptly. Please practice responsible disclosure.</li>
     <li><strong>Billing issues:</strong> Email with your workspace name and the email address associated with your Paddle account. We'll look into it immediately.</li>
   </ul>
 
-  <h3>Response times</h3>
+  <h3>Need a clearer rollout path?</h3>
   <ul>
-    <li><strong>General support:</strong> within 24 hours (usually same-day)</li>
-    <li><strong>Priority support (Growth plan):</strong> within 4 hours during business hours (IST)</li>
-    <li><strong>Security reports:</strong> acknowledged within 24 hours</li>
-    <li><strong>Privacy/GDPR requests:</strong> within 30 days (typically within 1 week)</li>
+    <li><a href="/slack-admin-review">Slack admin review</a> explains scopes, setup, rollout, and what data is stored.</li>
+    <li><a href="/team-member-guide">Team member guide</a> explains what users see, what stays private, and how deletion works.</li>
+    <li><a href="/security">Security</a> and <a href="/privacy">Privacy</a> cover the trust details in full.</li>
   </ul>
 
 </div>
@@ -409,6 +411,7 @@ footer{background:#0f172a;padding:64px 40px 40px;color:#94a3b8}
       <a href="/changelog">Changelog</a>
       <a href="/security">Security</a>
       <a href="/support">Support</a>
+      <a href="/slack-admin-review">Slack admin review</a>
     </div>
     <div class="footer-col">
       <h4>Legal</h4>
@@ -419,7 +422,7 @@ footer{background:#0f172a;padding:64px 40px 40px;color:#94a3b8}
   </div>
   <div class="footer-col"><h4>Resources</h4><a href="/slack-accountability-bot">Slack accountability bot</a><a href="/track-slack-tasks">Track Slack tasks</a><a href="/commitment-tracker">Commitment tracker</a><a href="/action-items-tracking">Action items tracking</a></div><div class="footer-bottom">
     <span>© 2026 Commitment Crawler AI. All rights reserved.</span>
-    <span>Built for teams that keep their word.</span>
+    <span>Built for teams that need follow-through, not more Slack scroll.</span>
   </div>
 </footer>
 <script src="/static/js/landing-analytics.js"></script>

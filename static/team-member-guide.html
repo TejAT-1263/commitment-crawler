@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Team Member Guide | Commitment Crawler</title>
+<meta name="description" content="What Commitment Crawler does for team members: what happens when a promise is detected, what others can see, privacy controls, and data deletion."/>
+<link rel="canonical" href="https://www.commitmentcrawler.com/team-member-guide"/>
+<link rel="icon" href="/favicon.ico" sizes="any"/><link rel="icon" type="image/png" sizes="48x48" href="/static/favicon-48.png"/><link rel="icon" type="image/png" sizes="96x96" href="/static/favicon-96.png"/><link rel="icon" type="image/png" sizes="192x192" href="/static/favicon-192.png"/><link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Platypi:ital,wght@0,300..800;1,300..800&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="/static/css/sc.css?v=2"/>
+<style>
+body{background:#fcfbf8;color:#18212d}
+.tm-wrap{max-width:980px;margin:0 auto;padding:40px 24px 96px}
+.tm-hero{padding:24px 0 36px}
+.tm-label{display:inline-flex;gap:8px;align-items:center;font-size:.78rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#b45309}
+.tm-label::before{content:"";width:16px;height:1.5px;background:#b45309}
+.tm-title{font-family:"Platypi",serif;font-size:clamp(2.2rem,4vw,3.7rem);line-height:1.05;letter-spacing:-.04em;margin:14px 0}
+.tm-title span{color:#b45309}
+.tm-lead{max-width:62ch;font-size:1.04rem;line-height:1.72;color:#475569}
+.tm-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin-top:24px}
+.tm-card,.tm-section{background:#fff;border:1px solid #e5e7eb;border-radius:22px;box-shadow:0 12px 40px rgba(15,23,42,.05)}
+.tm-card{padding:22px}
+.tm-card h3,.tm-section h2{margin-bottom:8px}
+.tm-card p,.tm-section p,.tm-section li{font-size:.96rem;line-height:1.68;color:#475569}
+.tm-sections{display:grid;gap:22px;margin-top:30px}
+.tm-section{padding:28px}
+.tm-section ul{margin:12px 0 0 20px}
+.tm-section li{margin-bottom:8px}
+.tm-flow{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin-top:18px}
+.tm-step{background:#fff7ed;border:1px solid #fed7aa;border-radius:18px;padding:18px}
+.tm-step-num{font-size:.8rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#b45309;margin-bottom:8px}
+.tm-note{background:#eff6ff;border:1px solid #bfdbfe;border-radius:16px;padding:16px 18px;color:#1d4ed8;margin-top:16px}
+@media(max-width:768px){.tm-wrap{padding:24px 20px 72px}}
+</style>
+</head>
+<body class="sc-index">
+<nav class="sc-nav">
+  <div class="sc-nav-inner">
+    <a class="sc-nav-logo" href="/"><img src="/static/logo.png" alt="Commitment Crawler"/></a>
+    <div class="sc-nav-right">
+      <div class="sc-nav-pill">
+        <a href="#what-happens">What happens</a>
+        <a href="#visibility">Visibility</a>
+        <a href="#controls">Controls</a>
+      </div>
+      <a href="/support" class="sc-btn sc-btn-outline" data-cta-name="team_guide_support">Support</a>
+      <a href="/auth?mode=signup" class="sc-btn sc-btn-primary" data-cta-name="team_guide_signup">See plans</a>
+    </div>
+  </div>
+</nav>
+
+<main class="tm-wrap">
+  <section class="tm-hero">
+    <div class="tm-label">For Team Members</div>
+    <h1 class="tm-title">What happens when Commitment Crawler catches <span>something you promised in Slack.</span></h1>
+    <p class="tm-lead">This page explains the user experience in plain English. The short version: if you make a real commitment in a channel where the bot has been invited, you may get a private nudge asking whether it should track that promise. Nobody else in the channel sees that interaction.</p>
+  </section>
+
+  <div class="tm-grid">
+    <article class="tm-card">
+      <h3>Private by default</h3>
+      <p>The confirmation nudge is visible only to the person who made the commitment.</p>
+    </article>
+    <article class="tm-card">
+      <h3>Invited channels only</h3>
+      <p>The bot only participates in channels where your workspace explicitly invited it.</p>
+    </article>
+    <article class="tm-card">
+      <h3>You stay in control</h3>
+      <p>You can dismiss a commitment, connect or disconnect calendar, and delete your data.</p>
+    </article>
+  </div>
+
+  <div class="tm-sections">
+    <section class="tm-section" id="what-happens">
+      <h2>What actually happens</h2>
+      <div class="tm-flow">
+        <div class="tm-step">
+          <div class="tm-step-num">Step 1</div>
+          <p>You write something like “I’ll send the proposal today” in an invited Slack channel.</p>
+        </div>
+        <div class="tm-step">
+          <div class="tm-step-num">Step 2</div>
+          <p>If the message looks like a real commitment, the bot sends you a private nudge in Slack.</p>
+        </div>
+        <div class="tm-step">
+          <div class="tm-step-num">Step 3</div>
+          <p>You can confirm it, or dismiss it if it should not be tracked.</p>
+        </div>
+        <div class="tm-step">
+          <div class="tm-step-num">Step 4</div>
+          <p>If you connected Google Calendar and your plan includes it, confirming can create a focus block before the deadline.</p>
+        </div>
+      </div>
+      <div class="tm-note">The bot is designed to be helpful, not perfect. The confirmation step exists so you always have the final say.</div>
+    </section>
+
+    <section class="tm-section" id="visibility">
+      <h2>What other people can see</h2>
+      <ul>
+        <li>They can still see the original Slack message you wrote, because it was already in the channel.</li>
+        <li>They do not see the private nudge that asks you to confirm or dismiss the commitment.</li>
+        <li>They do not see your calendar connection flow.</li>
+        <li>They do not see your personal review message by default.</li>
+      </ul>
+      <p>On paid team plans, admins can access workspace-level reporting. That reporting is intended for aggregate follow-through visibility, not public callouts in the channel.</p>
+    </section>
+
+    <section class="tm-section" id="controls">
+      <h2>Your controls</h2>
+      <ul>
+        <li><code>/cc connect</code> connects Google Calendar if you want focus blocks.</li>
+        <li><code>/cc disconnect</code> removes your calendar connection.</li>
+        <li><code>/cc status</code> shows your open commitments.</li>
+        <li><code>/cc week</code> shows your weekly review and integrity score.</li>
+        <li><code>/cc delete</code> permanently removes your commitments, calendar connection, and profile.</li>
+      </ul>
+      <p>If your workspace is trialing the product, the cleanest way to evaluate it is simple: did it help you catch something you otherwise might have forgotten?</p>
+    </section>
+
+    <section class="tm-section">
+      <h2>What data is kept about you</h2>
+      <ul>
+        <li>Your Slack user ID and display name</li>
+        <li>A short excerpt of the message that triggered the commitment</li>
+        <li>The extracted task summary, deadline, and completion status</li>
+        <li>An encrypted Google Calendar token only if you choose to connect calendar</li>
+      </ul>
+      <p>It does not keep your full Slack history, and it does not read channels where the bot was never invited.</p>
+    </section>
+
+    <section class="tm-section">
+      <h2>Why this is not meant to be surveillance</h2>
+      <p>The product is built around private nudges because the goal is follow-through, not public shaming. If your workspace wants broad employee monitoring, this is not the right framing for the tool. It works best when people use it as a lightweight personal safety net for work they already said they would do.</p>
+    </section>
+  </div>
+</main>
+
+<footer class="sc-footer">
+  <div class="sc-container">
+    <div class="sc-footer-grid">
+      <div class="sc-footer-brand">
+        <div class="sc-footer-logo"><img src="/static/logo.png" alt="Commitment Crawler"/></div>
+        <p>Client-facing follow-through inside Slack, with private nudges and user control.</p>
+      </div>
+      <div class="sc-footer-col">
+        <h4>Learn</h4>
+        <a href="/support">Support</a>
+        <a href="/security">Security</a>
+        <a href="/privacy">Privacy</a>
+        <a href="/slack-admin-review">Slack admin review</a>
+      </div>
+      <div class="sc-footer-col">
+        <h4>Use cases</h4>
+        <a href="/agency-accountability-slack">Agencies</a>
+        <a href="/client-deliverables-tracking">Client deliverables</a>
+        <a href="/meeting-follow-up-accountability">Meeting follow-up</a>
+      </div>
+      <div class="sc-footer-col">
+        <h4>Compare</h4>
+        <a href="/slack-ai-vs-commitment-crawler">vs Slack AI</a>
+        <a href="/slack-lists-vs-commitment-crawler">vs Slack Lists</a>
+        <a href="/vs-slack-reminders">vs Slack reminders</a>
+      </div>
+    </div>
+    <div class="sc-footer-bottom">
+      <span>© 2026 Commitment Crawler AI. All rights reserved.</span>
+      <span>Last updated August 30, 2026.</span>
+    </div>
+  </div>
+</footer>
+<script src="/static/js/landing-analytics.js"></script>
+</body>
+</html>
