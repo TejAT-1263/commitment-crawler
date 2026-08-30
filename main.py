@@ -220,6 +220,10 @@ if os.path.isdir(static_dir):
     async def ads_txt():
         return FileResponse(os.path.join(static_dir, "ads.txt"), media_type="text/plain")
 
+    @app.get("/d0ae673c5fc2b12dbc4203ff8856daf4.txt", include_in_schema=False)
+    async def indexnow_key():
+        return FileResponse(os.path.join(static_dir, "indexnow-key.txt"), media_type="text/plain")
+
     @app.get("/product", include_in_schema=False)
     async def product_redirect():
         return RedirectResponse("/", status_code=301)
