@@ -309,4 +309,96 @@
     <priority>0.8</priority>
   </url>
 
+  <!-- Use-case pages (previously missing) -->
+  <url>
+    <loc>https://www.commitmentcrawler.com/agency-accountability-slack</loc>
+    <changefreq>monthly</changefreq>
+    <lastmod>2026-06-17</lastmod>
+    <priority>0.8</priority>
+  </url>
+
+  <url>
+    <loc>https://www.commitmentcrawler.com/agency-accountability-roi</loc>
+    <changefreq>monthly</changefreq>
+    <lastmod>2026-06-17</lastmod>
+    <priority>0.8</priority>
+  </url>
+
+  <url>
+    <loc>https://www.commitmentcrawler.com/client-deliverables-tracking</loc>
+    <changefreq>monthly</changefreq>
+    <lastmod>2026-06-17</lastmod>
+    <priority>0.8</priority>
+  </url>
+
+  <url>
+    <loc>https://www.commitmentcrawler.com/meeting-follow-up-accountability</loc>
+    <changefreq>monthly</changefreq>
+    <lastmod>2026-06-17</lastmod>
+    <priority>0.8</priority>
+  </url>
+
+  <url>
+    <loc>https://www.commitmentcrawler.com/sales-follow-up-tracking</loc>
+    <changefreq>monthly</changefreq>
+    <lastmod>2026-06-17</lastmod>
+    <priority>0.8</priority>
+  </url>
+
+  <url>
+    <loc>https://www.commitmentcrawler.com/slack-action-item-tracker</loc>
+    <changefreq>monthly</changefreq>
+    <lastmod>2026-06-17</lastmod>
+    <priority>0.8</priority>
+  </url>
+
+  <url>
+    <loc>https://www.commitmentcrawler.com/slack-ai-vs-commitment-crawler</loc>
+    <changefreq>monthly</changefreq>
+    <lastmod>2026-06-17</lastmod>
+    <priority>0.9</priority>
+  </url>
+
+  <url>
+    <loc>https://www.commitmentcrawler.com/slack-lists-vs-commitment-crawler</loc>
+    <changefreq>monthly</changefreq>
+    <lastmod>2026-06-17</lastmod>
+    <priority>0.9</priority>
+  </url>
+
+  <url>
+    <loc>https://www.commitmentcrawler.com/blog/why-slack-teams-drop-the-ball</loc>
+    <changefreq>monthly</changefreq>
+    <lastmod>2026-08-14</lastmod>
+    <priority>0.8</priority>
+  </url>
+
+  <url>
+    <loc>https://www.commitmentcrawler.com/customers</loc>
+    <changefreq>monthly</changefreq>
+    <lastmod>2026-08-31</lastmod>
+    <priority>0.8</priority>
+  </url>
+
+  <url>
+    <loc>https://www.commitmentcrawler.com/press</loc>
+    <changefreq>monthly</changefreq>
+    <lastmod>2026-08-31</lastmod>
+    <priority>0.7</priority>
+  </url>
+
+  <url>
+    <loc>https://www.commitmentcrawler.com/vs-geekbot</loc>
+    <changefreq>monthly</changefreq>
+    <lastmod>2026-08-31</lastmod>
+    <priority>0.9</priority>
+  </url>
+
+  <url>
+    <loc>https://www.commitmentcrawler.com/vs-threadpatrol</loc>
+    <changefreq>monthly</changefreq>
+    <lastmod>2026-08-31</lastmod>
+    <priority>0.9</priority>
+  </url>
+
 </urlset>

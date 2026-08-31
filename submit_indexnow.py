@@ -34,6 +34,11 @@ URLS = [
     "https://www.commitmentcrawler.com/commitment-tracker",
     # Blog index
     "https://www.commitmentcrawler.com/blog",
+    # Trust layer pages (Aug 2026)
+    "https://www.commitmentcrawler.com/customers",
+    "https://www.commitmentcrawler.com/press",
+    "https://www.commitmentcrawler.com/vs-geekbot",
+    "https://www.commitmentcrawler.com/vs-threadpatrol",
 ]
 
 payload = json.dumps({

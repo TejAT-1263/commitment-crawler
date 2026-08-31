@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Commitment Crawler vs ThreadPatrol — Slack Follow-Through Comparison</title>
+<meta name="description" content="Commitment Crawler vs ThreadPatrol: which Slack accountability tool catches more dropped promises? Detailed feature and use-case comparison."/>
+<meta property="og:title" content="Commitment Crawler vs ThreadPatrol — Slack Follow-Through Comparison"/>
+<meta property="og:description" content="Commitment Crawler vs ThreadPatrol: which Slack accountability tool catches more dropped promises? Detailed feature and use-case comparison."/>
+<meta property="og:image" content="/static/og-image.png"/>
+<link rel="canonical" href="https://www.commitmentcrawler.com/vs-threadpatrol"/>
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebPage","name":"Commitment Crawler vs ThreadPatrol","url":"https://www.commitmentcrawler.com/vs-threadpatrol","breadcrumb":{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://www.commitmentcrawler.com/"},{"@type":"ListItem","position":2,"name":"vs ThreadPatrol","item":"https://www.commitmentcrawler.com/vs-threadpatrol"}]}}
+</script>
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"How is Commitment Crawler different from ThreadPatrol?","acceptedAnswer":{"@type":"Answer","text":"ThreadPatrol monitors Slack threads for unanswered messages and reminds teams to follow up on open threads. Commitment Crawler detects commitments from natural language in messages — not thread activity — and privately nudges the person who made the promise. Different data sources, different use cases."}},{"@type":"Question","name":"Which tool is better for Slack accountability?","acceptedAnswer":{"@type":"Answer","text":"It depends on where accountability breaks down. If unanswered threads and ignored messages are the problem, ThreadPatrol addresses that. If promises made in conversation — 'I'll follow up,' 'I'll send that over' — are falling through, Commitment Crawler is purpose-built for that."}}]}
+</script>
+<link rel="icon" href="/favicon.ico" sizes="any"/><link rel="icon" type="image/png" sizes="48x48" href="/static/favicon-48.png"/><link rel="icon" type="image/png" sizes="96x96" href="/static/favicon-96.png"/><link rel="icon" type="image/png" sizes="192x192" href="/static/favicon-192.png"/><link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Platypi:ital,wght@0,300..800;1,300..800&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="/static/css/seo.css"/>
+<link rel="stylesheet" href="/static/css/sc.css?v=2"/>
+  <!-- Google AdSense Auto Ads -->
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9993044037444900" crossorigin="anonymous"></script>
+</head>
+<body>
+<nav>
+  <a class="nav-logo" href="/"><img src="/static/logo.png" alt="Commitment Crawler"/></a>
+  <a class="nav-cta" href="/auth?mode=signup" data-cta-name="vs_nav_signup">Get started - Free</a>
+</nav>
+<div class="container">
+  <div class="hero">
+    <div class="crumb">Comparison</div>
+    <h1>Commitment Crawler vs ThreadPatrol</h1>
+    <p class="body-text" style="max-width:60ch;margin:16px auto 0">Both tools address Slack follow-through. They monitor different signals and catch different failure modes.</p>
+  </div>
+
+  <section style="padding-top:0">
+    <h2>What ThreadPatrol does</h2>
+    <p class="body-text">ThreadPatrol monitors Slack threads for activity. When a thread goes quiet — a message gets no reply, a thread stalls — it surfaces the unanswered thread and prompts someone to follow up. It's well-suited for support queues, inbox-style channels, and any context where "did someone respond to this?" is the key question.</p>
+    <p class="body-text">The core data source is thread activity: messages, replies, and response time. If a thread is being responded to, ThreadPatrol considers it healthy. If it goes dark, it flags it.</p>
+
+    <h2>What Commitment Crawler does differently</h2>
+    <p class="body-text"><a href="/slack-accountability-bot">Commitment Crawler</a> monitors message content, not thread activity. It reads what people actually say and detects first-person commitments — "I'll send it," "I'll follow up," "I'll have that ready by Thursday." These promises can appear in any message in any thread, active or not. A thread can have dozens of replies and still contain a broken commitment.</p>
+    <p class="body-text">This is the key difference: ThreadPatrol asks "has this thread been responded to?" Commitment Crawler asks "has the specific promise made in this message been kept?"</p>
+
+    <table class="comp-table">
+      <thead><tr><th>Feature</th><th>Commitment Crawler</th><th>ThreadPatrol</th></tr></thead>
+      <tbody>
+        <tr><td>Detects commitments from natural language</td><td class="yes">Yes</td><td class="no">No</td></tr>
+        <tr><td>Monitors thread activity / response time</td><td class="no">No</td><td class="yes">Yes</td></tr>
+        <tr><td>Private nudge to commitment owner</td><td class="yes">Yes, private ephemeral</td><td class="partial">Configurable</td></tr>
+        <tr><td>Google Calendar blocking</td><td class="yes">Yes</td><td class="no">No</td></tr>
+        <tr><td>Works in any channel message (not just threads)</td><td class="yes">Yes</td><td class="partial">Thread-focused</td></tr>
+        <tr><td>Support queue / inbox management</td><td class="no">No</td><td class="yes">Yes</td></tr>
+        <tr><td>Weekly personal accountability digest</td><td class="yes">Yes</td><td class="no">No</td></tr>
+      </tbody>
+    </table>
+
+    <h2>When to use each</h2>
+    <p class="body-text"><strong>Use ThreadPatrol if:</strong> your primary concern is unanswered Slack messages — customer questions that get no reply, support threads that stall, inbox-style channels where response time matters.</p>
+    <p class="body-text"><strong>Use Commitment Crawler if:</strong> the failure mode is conversational promises — someone said "I'll handle it" and didn't, without any obvious thread going silent. These are the commitments that fall through without leaving a visible trace in thread activity.</p>
+    <p class="body-text"><strong>Use both:</strong> they solve different failure modes. ThreadPatrol catches unanswered questions. Commitment Crawler catches unkept promises. Both are legitimate accountability gaps in Slack-first teams.</p>
+
+    <div class="faq-item">
+      <h3>Is ThreadPatrol an accountability bot?</h3>
+      <p>ThreadPatrol is a thread monitoring tool. It tracks whether threads are being responded to. It doesn't detect commitments from message content or track whether specific promises were kept — that's what Commitment Crawler does.</p>
+    </div>
+    <div class="faq-item">
+      <h3>Can I use both tools in the same Slack workspace?</h3>
+      <p>Yes. They address different failure modes and don't overlap. ThreadPatrol watches for unanswered threads; Commitment Crawler watches for unkept promises in conversation. Many teams benefit from both.</p>
+    </div>
+  </section>
+
+  <div class="cta-box">
+    <h2>Catch the promises ThreadPatrol misses</h2>
+    <p>Commitment Crawler detects "I'll handle it" from any message in any channel — not just unanswered threads. Free to start.</p>
+    <a class="cta-btn" href="/auth?mode=signup" data-cta-name="vs_threadpatrol_cta">Add to Slack — Free</a>
+    <p style="font-size:13px;color:var(--text-muted);margin-top:12px">No credit card required. 30-second setup.</p>
+  </div>
+</div><div style="height:80px"></div>
+<footer>
+  <div class="footer-grid">
+    <div>
+      <div class="footer-logo"><img src="/static/logo.png" alt="Commitment Crawler"/></div>
+      <p class="footer-brand-p">The AI accountability layer for teams that run on Slack. Never drop a ball again.</p>
+      <div class="footer-social"><a href="https://www.linkedin.com/company/commitment-crawler/" target="_blank" rel="noopener" aria-label="LinkedIn"><svg viewBox="0 0 24 24" fill="currentColor" width="18" height="18"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 0 1-2.063-2.065 2.064 2.064 0 1 1 2.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg></a><a href="https://www.youtube.com/@CommitmentCrawler" target="_blank" rel="noopener" aria-label="YouTube"><svg viewBox="0 0 24 24" fill="currentColor" width="18" height="18"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg></a></div>
+    </div>
+    <div class="footer-col"><h4>Product</h4><a href="/#how-it-works">How it works</a><a href="/#features">Features</a><a href="/#pricing">Pricing</a><a href="/#faq">FAQ</a></div>
+    <div class="footer-col"><h4>Company</h4><a href="/about">About</a><a href="/press">Press</a><a href="/changelog">Changelog</a><a href="/blog">Blog</a></div>
+    <div class="footer-col"><h4>Resources</h4><a href="/customers">Customer stories</a><a href="/slack-accountability-bot">Slack accountability bot</a><a href="/track-slack-tasks">Track Slack tasks</a><a href="/commitment-tracker">Commitment tracker</a><a href="/vs-threadpatrol">vs ThreadPatrol</a></div>
+  </div>
+  <div class="footer-bottom"><span>&copy; 2026 Commitment Crawler AI. All rights reserved.</span><span>Built for teams that keep their word.</span></div>
+</footer>
+<script src="/static/js/landing-analytics.js"></script>
+</body>
+</html>

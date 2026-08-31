@@ -64,12 +64,22 @@ STATIC_ROUTE_FILES = {
     "/slack-accountability-bot": "slack-accountability-bot.html",
     "/track-slack-tasks": "track-slack-tasks.html",
     "/blog": "blog.html",
+    # Trust layer pages (Aug 2026)
+    "/customers": "customers.html",
+    "/press": "press.html",
+    "/vs-geekbot": "vs-geekbot.html",
+    "/vs-threadpatrol": "vs-threadpatrol.html",
 }
 
 BLOG_ROUTE_FILES = {
     "/blog/introducing-commitment-crawler": "blog-introducing-commitment-crawler.html",
     "/blog/how-ai-commitment-detection-works": "blog-how-ai-commitment-detection-works.html",
     "/blog/why-slack-teams-drop-the-ball": "blog-why-slack-teams-drop-the-ball.html",
+    "/blog/best-slack-accountability-bots-2026": "blog-best-slack-accountability-bots-2026.html",
+    "/blog/how-to-track-action-items-in-slack": "blog-how-to-track-action-items-in-slack.html",
+    "/blog/slack-follow-up-bot": "blog-slack-follow-up-bot.html",
+    "/blog/remote-team-accountability-slack": "blog-remote-team-accountability-slack.html",
+    "/blog/slack-commitment-tracking-vs-asana-notion": "blog-slack-commitment-tracking-vs-asana-notion.html",
 }
 
 SECONDARY_SITEMAP_ROUTES = {
