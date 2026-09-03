@@ -55,7 +55,7 @@ async def join_waitlist(request: Request):
 async def waitlist_count():
     """Public endpoint — returns number of signups (no auth needed, no PII)."""
     rows = await get_waitlist_signups()
-    return {"count": len(rows)}
+    return JSONResponse({"count": len(rows)}, headers={"X-Robots-Tag": "noindex, nofollow"})
 
 
 def _check_admin_cookie(request: Request) -> bool:

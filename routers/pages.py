@@ -82,6 +82,26 @@ BLOG_ROUTE_FILES = {
     "/blog/slack-commitment-tracking-vs-asana-notion": "blog-slack-commitment-tracking-vs-asana-notion.html",
 }
 
+# These pages remain available to visitors and preserve their internal links, but
+# they dilute the commercial Slack follow-through cluster in organic search.
+NOINDEX_ROUTES = {
+    "/calendar-todo-list",
+    "/daily-task-list",
+    "/slack-survey-feedback",
+    "/slack-startup-guide",
+    "/chat-platforms-comparison",
+    "/microsoft-teams-vs-slack-tasks",
+    "/slack-standup-automation",
+    "/slack-email-integration",
+    "/slack-productivity-tools-2026",
+    "/slack-remote-teams",
+    "/remote-team-accountability",
+    "/slack-project-management",
+}
+NOINDEX_FILENAMES = {"blog-product-analytics-dashboard.html"} | {
+    STATIC_ROUTE_FILES[route] for route in NOINDEX_ROUTES
+}
+
 SECONDARY_SITEMAP_ROUTES = {
     "/commitment-tracker": "commitment-tracker.html",
     "/slack-lists-vs-commitment-crawler": "slack-lists-vs-commitment-crawler.html",
@@ -98,7 +118,8 @@ SECONDARY_SITEMAP_ROUTES = {
 def _page(filename: str):
     path = os.path.join(STATIC, filename)
     if os.path.exists(path):
-        return FileResponse(path, media_type="text/html")
+        headers = {"X-Robots-Tag": "noindex, follow"} if filename in NOINDEX_FILENAMES else None
+        return FileResponse(path, media_type="text/html", headers=headers)
     return HTMLResponse("<h1>Page not found</h1>", status_code=404)
 
 
@@ -128,7 +149,8 @@ def _sitemap_xml(route_files: dict[str, str] | None = None) -> str:
 
 
 def public_route_files() -> dict[str, str]:
-    return {"/": "index.html", **STATIC_ROUTE_FILES, **BLOG_ROUTE_FILES}
+    routes = {"/": "index.html", **STATIC_ROUTE_FILES, **BLOG_ROUTE_FILES}
+    return {route: filename for route, filename in routes.items() if route not in NOINDEX_ROUTES}
 
 
 def public_urls() -> list[str]:
