@@ -1200,11 +1200,13 @@ async def update_org_plan(
     plan_expires_at: Optional[datetime] = None,
     paid_seats: Optional[int] = None,
     subscription_id: Optional[str] = None,
+    paddle_customer_id: Optional[str] = None,
 ) -> bool:
     """
     Update an org's plan.
     paid_seats — how many seats the admin actually purchased (from LS quantity).
                  This is the real per-org user limit, enforced by the pipeline.
+    paddle_customer_id — Paddle ctm_xxx ID, stored for Paddle Retain (pwCustomer).
     """
     client = _get_client()
     payload: dict = {"plan": plan_key, "plan_status": plan_status}
@@ -1214,6 +1216,8 @@ async def update_org_plan(
         payload["paid_seats"] = paid_seats
     if subscription_id is not None:
         payload["subscription_id"] = subscription_id
+    if paddle_customer_id is not None:
+        payload["paddle_customer_id"] = paddle_customer_id
     try:
         client.table("organizations").update(payload).eq("id", org_id).execute()
         return True

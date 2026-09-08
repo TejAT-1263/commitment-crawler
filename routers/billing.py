@@ -220,10 +220,11 @@ async def paddle_webhook(
     subscription_id = str(data.get("id", ""))
 
     if event_type in ("subscription.created", "subscription.activated"):
-        expires_at     = _parse_paddle_date(data.get("next_billed_at"), default_days=31)
-        effective_plan = plan_key or "workspace"
-        plan_cfg       = PLAN_CONFIG.get(effective_plan, {})
-        paid_seats     = _extract_quantity(data)
+        expires_at          = _parse_paddle_date(data.get("next_billed_at"), default_days=31)
+        effective_plan      = plan_key or "workspace"
+        plan_cfg            = PLAN_CONFIG.get(effective_plan, {})
+        paid_seats          = _extract_quantity(data)
+        paddle_customer_id  = str(data.get("customer_id", "")).strip() or None
 
         await update_org_plan(
             org_id=org_id,
@@ -232,6 +233,7 @@ async def paddle_webhook(
             plan_expires_at=expires_at,
             paid_seats=paid_seats,
             subscription_id=subscription_id,
+            paddle_customer_id=paddle_customer_id,
         )
         admin_email = org.get("admin_email", "")
         if admin_email:
@@ -243,15 +245,17 @@ async def paddle_webhook(
         logfire.info("Plan activated via Paddle", org=org_id, plan=effective_plan)
 
     elif event_type in ("subscription.updated", "transaction.completed"):
-        status     = data.get("status", "active")
-        expires_at = _parse_paddle_date(data.get("next_billed_at"), default_days=31)
-        paid_seats = _extract_quantity(data)
+        status             = data.get("status", "active")
+        expires_at         = _parse_paddle_date(data.get("next_billed_at"), default_days=31)
+        paid_seats         = _extract_quantity(data)
+        paddle_customer_id = str(data.get("customer_id", "")).strip() or None
         await update_org_plan(
             org_id=org_id,
             plan_key=plan_key or org.get("plan", "sandbox"),
             plan_status=_map_paddle_status(status),
             plan_expires_at=expires_at,
             paid_seats=paid_seats,
+            paddle_customer_id=paddle_customer_id,
         )
 
     elif event_type == "subscription.canceled":
@@ -299,13 +303,14 @@ async def billing_status(request: Request):
     plan_key = get_effective_plan(org)
     plan_cfg = PLAN_CONFIG.get(plan_key, PLAN_CONFIG["sandbox"])
     return {
-        "plan":          plan_key,
-        "display_name":  plan_cfg["display_name"],
-        "price_display": plan_cfg["price_display"],
-        "status":        org.get("plan_status", "none"),
-        "expires_at":    org.get("plan_expires_at"),
-        "paid_seats":    org.get("paid_seats"),
-        "user_count":    await get_org_user_count(org["id"]),
+        "plan":               plan_key,
+        "display_name":       plan_cfg["display_name"],
+        "price_display":      plan_cfg["price_display"],
+        "status":             org.get("plan_status", "none"),
+        "expires_at":         org.get("plan_expires_at"),
+        "paid_seats":         org.get("paid_seats"),
+        "user_count":         await get_org_user_count(org["id"]),
+        "paddle_customer_id": org.get("paddle_customer_id"),
     }
 
 

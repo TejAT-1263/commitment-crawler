@@ -714,12 +714,12 @@ async function doPaddleCheckout(){
       return;
     }
 
-    const { price_id, client_token, environment, org_id, email, quantity } = data;
+    const { price_id, client_token, environment, org_id, email, quantity, paddle_customer_id } = data;
 
     // Initialise Paddle.js once (idempotent)
     if(!_paddleInitialized){
       Paddle.Environment.set(environment === 'production' ? 'production' : 'sandbox');
-      Paddle.Initialize({
+      const paddleInitConfig = {
         token: client_token,
         eventCallback: (event) => {
           if(event.name === 'checkout.completed'){
@@ -738,7 +738,10 @@ async function doPaddleCheckout(){
             setTimeout(closeUpgradeModal, 2500);
           }
         },
-      });
+      };
+      // Paddle Retain: pass customer ID when available so churn-prevention flows work
+      if(paddle_customer_id) paddleInitConfig.retain = { customerId: paddle_customer_id };
+      Paddle.Initialize(paddleInitConfig);
       _paddleInitialized = true;
     }
 
