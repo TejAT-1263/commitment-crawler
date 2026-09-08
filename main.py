@@ -147,7 +147,7 @@ app.add_middleware(
 
 _CSP = (
     "default-src 'self'; "
-    "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://*.paddle.com https://public.profitwell.com https://grow-or-die.com; "
+    "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://*.paddle.com https://public.profitwell.com https://grow-or-die.com https://static.cloudflareinsights.com; "
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://*.paddle.com; "
     "font-src https://fonts.gstatic.com https://*.paddle.com; "
     "img-src 'self' data: https:; "
