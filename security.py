@@ -79,6 +79,93 @@ def _prune_buckets() -> None:
         del _buckets[k]
 
 
+# ── Client IP (behind a reverse proxy) ────────────────────────────────────────
+
+def get_client_ip(request) -> str:
+    """
+    Return the real client IP for rate limiting.
+
+    In production the app sits behind exactly one reverse proxy (Railway's edge
+    or Caddy), so request.client.host is the proxy's address and every visitor
+    would share one rate-limit bucket. The proxy appends the address it saw to
+    X-Forwarded-For; the RIGHTMOST entry is therefore the one our proxy wrote
+    and cannot be forged by the client (anything the client sends ends up to
+    the left of it).
+    """
+    xff = request.headers.get("x-forwarded-for", "")
+    if xff:
+        last = xff.split(",")[-1].strip()
+        if last:
+            return last[:64]
+    return request.client.host if request.client else "unknown"
+
+
+# ── Slack install OAuth state ─────────────────────────────────────────────────
+# Signed, short-lived, and bound to a browser cookie (nonce) so an attacker
+# cannot hand someone else an "Add to Slack" link that installs into the
+# attacker's account (OAuth login-CSRF).
+
+_SLACK_STATE_TTL = 600  # 10 minutes
+SLACK_STATE_COOKIE = "cc_slack_oauth"
+
+
+def make_slack_install_state(user_id: str, nonce: str) -> str:
+    exp = int(time.time()) + _SLACK_STATE_TTL
+    payload = f"slack-install{_SEP}{user_id}{_SEP}{nonce}{_SEP}{exp}"
+    raw = f"{payload}{_SEP}{_sign(payload)}"
+    return base64.urlsafe_b64encode(raw.encode()).decode().rstrip("=")
+
+
+def verify_slack_install_state(state: str, cookie_nonce: str) -> str | None:
+    """Return the user_id if the state is authentic, unexpired and matches the cookie nonce."""
+    try:
+        padded = state + "=" * (-len(state) % 4)
+        parts = base64.urlsafe_b64decode(padded).decode().split(_SEP)
+        if len(parts) != 5 or parts[0] != "slack-install":
+            return None
+        _, user_id, nonce, exp, sig = parts
+        if int(exp) < int(time.time()):
+            return None
+        payload = f"slack-install{_SEP}{user_id}{_SEP}{nonce}{_SEP}{exp}"
+        if not hmac.compare_digest(_sign(payload), sig):
+            return None
+        if not cookie_nonce or not hmac.compare_digest(nonce, cookie_nonce):
+            return None
+        return user_id
+    except Exception:
+        return None
+
+
+# ── Email verification tokens ─────────────────────────────────────────────────
+
+_EMAIL_VERIFY_TTL = 48 * 3600
+
+
+def make_email_verify_token(user_id: str, email: str) -> str:
+    exp = int(time.time()) + _EMAIL_VERIFY_TTL
+    payload = f"verify-email{_SEP}{user_id}{_SEP}{email}{_SEP}{exp}"
+    raw = f"{payload}{_SEP}{_sign(payload)}"
+    return base64.urlsafe_b64encode(raw.encode()).decode().rstrip("=")
+
+
+def check_email_verify_token(token: str) -> tuple[str, str] | None:
+    """Return (user_id, email) for an authentic, unexpired verification token."""
+    try:
+        padded = token + "=" * (-len(token) % 4)
+        parts = base64.urlsafe_b64decode(padded).decode().split(_SEP)
+        if len(parts) != 5 or parts[0] != "verify-email":
+            return None
+        _, user_id, email, exp, sig = parts
+        if int(exp) < int(time.time()):
+            return None
+        payload = f"verify-email{_SEP}{user_id}{_SEP}{email}{_SEP}{exp}"
+        if not hmac.compare_digest(_sign(payload), sig):
+            return None
+        return user_id, email
+    except Exception:
+        return None
+
+
 # ── Calendar URL tokens ───────────────────────────────────────────────────────
 
 _TOKEN_TTL = 86400  # 24 hours
@@ -129,16 +216,24 @@ _invalidated_before: dict[str, float] = {}
 
 
 def invalidate_user_tokens(user_id: str) -> None:
-    """Mark all tokens for this user issued before now as invalid."""
+    """Mark all tokens for this user issued before now as invalid (this process).
+
+    Callers should also persist the cutoff with
+    db.client.set_app_user_tokens_invalid_before so it survives restarts.
+    """
     _invalidated_before[user_id] = time.time()
 
 
-def is_token_invalidated(user_id: str, issued_at: float) -> bool:
-    """Return True if this token was issued before the last invalidation."""
-    cutoff = _invalidated_before.get(user_id)
-    if cutoff is None:
+def is_token_invalidated(user_id: str, issued_at: float, persisted_cutoff: float | None = None) -> bool:
+    """Return True if this token was issued before the last invalidation.
+
+    persisted_cutoff is the tokens_invalid_before value stored on app_users
+    (as a Unix timestamp), which survives process restarts.
+    """
+    cutoffs = [c for c in (_invalidated_before.get(user_id), persisted_cutoff) if c]
+    if not cutoffs:
         return False
-    return issued_at <= cutoff
+    return issued_at <= max(cutoffs)
 
 
 def decode_calendar_token(token: str) -> tuple[str, str] | None:

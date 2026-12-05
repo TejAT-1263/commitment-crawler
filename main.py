@@ -88,14 +88,17 @@ async def lifespan(app: FastAPI):
         # would make a published security claim false. Fail closed instead.
         if not settings.encryption_key:
             hard_missing.append("ENCRYPTION_KEY")
+        # Without this, Slack webhook signatures could not be verified.
+        if not settings.slack_signing_secret:
+            hard_missing.append("SLACK_SIGNING_SECRET")
         if hard_missing:
             raise RuntimeError(
                 f"🚨 Production startup blocked — missing or default secrets: {', '.join(hard_missing)}. "
-                f"Set these as environment variables on Railway before deploying."
+                f"Set these as environment variables before deploying."
             )
         # Soft warnings — app starts but feature is degraded
         if not admin_ok:
-            print("⚠️  SUPERADMIN_EMAILS not set (and no ADMIN_EMAILS fallback) — /admin login will reject everyone. Add it in Railway.")
+            print("⚠️  SUPERADMIN_EMAILS not set (and no ADMIN_EMAILS fallback) — /admin login will reject everyone. Add it to the deployment environment.")
 
     start_scheduler()
 
@@ -145,15 +148,23 @@ app.add_middleware(
     allow_headers=["Authorization", "Content-Type"],
 )
 
+# No 'unsafe-inline' for scripts: every page's JavaScript lives in /static/js
+# and inline handlers are replaced by data-click/data-input (static/js/actions.js),
+# so an injected <script> or onerror="…" will not run.
+# (style-src keeps 'unsafe-inline' for the many inline style="" attributes;
+# styles cannot execute code.)
 _CSP = (
     "default-src 'self'; "
-    "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://*.paddle.com https://public.profitwell.com https://grow-or-die.com https://static.cloudflareinsights.com; "
+    "script-src 'self' https://cdn.jsdelivr.net https://*.paddle.com https://public.profitwell.com https://grow-or-die.com https://static.cloudflareinsights.com; "
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://*.paddle.com; "
     "font-src https://fonts.gstatic.com https://*.paddle.com; "
     "img-src 'self' data: https:; "
     "connect-src 'self' https://*.paddle.com https://public.profitwell.com https://checkout-service.paddle.com; "
     "frame-src https://*.paddle.com; "
-    "frame-ancestors 'none'"
+    "frame-ancestors 'none'; "
+    "object-src 'none'; "
+    "base-uri 'self'; "
+    "form-action 'self'"
 )
 
 class WWWRedirectMiddleware(BaseHTTPMiddleware):
@@ -175,17 +186,115 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
         response.headers["Strict-Transport-Security"]     = "max-age=31536000; includeSubDomains"
         return response
 
+class SameOriginWriteMiddleware:
+    """
+    CSRF defence for cookie-authenticated endpoints. Browser requests that
+    change state (POST/PUT/PATCH/DELETE) under /api/ and /admin/ must come from
+    our own pages. Browsers always send Origin (or Sec-Fetch-Site) on these
+    requests, so a cross-site form or fetch is rejected. Server-to-server
+    webhooks don't use cookies and are exempt.
+    """
+
+    _UNSAFE = {"POST", "PUT", "PATCH", "DELETE"}
+    _PREFIXES = ("/api/", "/admin/")
+    _EXEMPT = {"/api/billing/webhook"}
+
+    def __init__(self, app):
+        self.app = app
+        from urllib.parse import urlparse
+        allowed = {"https://commitmentcrawler.com", "https://www.commitmentcrawler.com"}
+        base = urlparse(settings.app_base_url)
+        if base.scheme and base.netloc:
+            allowed.add(f"{base.scheme}://{base.netloc}")
+        self.allowed = allowed
+
+    def _host_origin(self, scope) -> str:
+        headers = dict(scope.get("headers", []))
+        host = headers.get(b"host", b"").decode("latin-1")
+        proto = headers.get(b"x-forwarded-proto", scope.get("scheme", "http").encode()).decode("latin-1")
+        return f"{proto.split(',')[0].strip()}://{host}" if host else ""
+
+    async def __call__(self, scope, receive, send):
+        if (
+            scope["type"] == "http"
+            and scope.get("method") in self._UNSAFE
+            and scope.get("path", "").startswith(self._PREFIXES)
+            and scope.get("path") not in self._EXEMPT
+        ):
+            headers = dict(scope.get("headers", []))
+            origin = headers.get(b"origin", b"").decode("latin-1")
+            fetch_site = headers.get(b"sec-fetch-site", b"").decode("latin-1")
+            if origin:
+                ok = origin in self.allowed or origin == self._host_origin(scope)
+            elif fetch_site:
+                ok = fetch_site in ("same-origin", "none")
+            else:
+                ok = True   # non-browser client: no ambient cookies to abuse
+            if not ok:
+                from fastapi.responses import JSONResponse as _JR
+                return await _JR({"error": "Cross-site request blocked"}, status_code=403)(scope, receive, send)
+        return await self.app(scope, receive, send)
+
+
 _MAX_BODY_BYTES = 1_048_576  # 1 MB
 
-class BodySizeLimitMiddleware(BaseHTTPMiddleware):
-    async def dispatch(self, request: Request, call_next):
-        cl = request.headers.get("content-length")
-        if cl and int(cl) > _MAX_BODY_BYTES:
-            from fastapi.responses import JSONResponse as _JR
-            return _JR({"error": "Request body too large"}, status_code=413)
-        return await call_next(request)
+
+class BodySizeLimitMiddleware:
+    """
+    Pure-ASGI body limit. Checks Content-Length up front AND counts the bytes
+    actually received, so chunked uploads (no Content-Length) can't bypass it,
+    and a malformed Content-Length returns 400 instead of crashing.
+    """
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            return await self.app(scope, receive, send)
+
+        from fastapi.responses import JSONResponse as _JR
+
+        for name, value in scope.get("headers", []):
+            if name == b"content-length":
+                try:
+                    too_big = int(value) > _MAX_BODY_BYTES
+                except ValueError:
+                    return await _JR({"error": "Invalid Content-Length"}, status_code=400)(scope, receive, send)
+                if too_big:
+                    return await _JR({"error": "Request body too large"}, status_code=413)(scope, receive, send)
+
+        received = 0
+
+        async def limited_receive():
+            nonlocal received
+            message = await receive()
+            if message["type"] == "http.request":
+                received += len(message.get("body", b""))
+                if received > _MAX_BODY_BYTES:
+                    raise _BodyTooLarge()
+            return message
+
+        response_started = False
+
+        async def tracking_send(message):
+            nonlocal response_started
+            if message["type"] == "http.response.start":
+                response_started = True
+            await send(message)
+
+        try:
+            await self.app(scope, limited_receive, tracking_send)
+        except _BodyTooLarge:
+            if not response_started:
+                await _JR({"error": "Request body too large"}, status_code=413)(scope, receive, send)
+
+
+class _BodyTooLarge(Exception):
+    pass
 
 app.add_middleware(SecurityHeadersMiddleware)
+app.add_middleware(SameOriginWriteMiddleware)
 app.add_middleware(BodySizeLimitMiddleware)
 app.add_middleware(WWWRedirectMiddleware)
 

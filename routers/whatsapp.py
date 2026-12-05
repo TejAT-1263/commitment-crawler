@@ -41,7 +41,8 @@ def _verify_whatsapp_signature(body: bytes, signature: str) -> bool:
     Meta signs every webhook payload with HMAC-SHA256 using your app secret.
     Header: X-Hub-Signature-256: sha256=<hex>
     """
-    if not signature.startswith("sha256="):
+    # Never accept a signature made with an empty secret (anyone could forge it).
+    if not settings.whatsapp_app_secret or not signature.startswith("sha256="):
         return False
     expected = hmac.new(
         settings.whatsapp_app_secret.encode(),
@@ -64,7 +65,12 @@ async def whatsapp_verify(request: Request):
     token     = params.get("hub.verify_token")
     challenge = params.get("hub.challenge")
 
-    if mode == "subscribe" and token == settings.whatsapp_verify_token:
+    if (
+        mode == "subscribe"
+        and settings.whatsapp_verify_token
+        and token
+        and hmac.compare_digest(token.encode(), settings.whatsapp_verify_token.encode())
+    ):
         logfire.info("WhatsApp webhook verified")
         return Response(content=challenge, media_type="text/plain")
 

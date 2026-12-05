@@ -2,10 +2,18 @@
 routers/health.py — Liveness + readiness endpoints
 Used by Railway / Render health checks and for quick manual verification.
 """
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Query, Request, HTTPException
 from datetime import datetime, timezone
 
 router = APIRouter(tags=["health"])
+
+
+def _require_admin(request: Request) -> None:
+    """Debug endpoints below can send email or spend LLM credits, so they are
+    restricted to platform owners signed in at /admin/login."""
+    from routers.admin import _check_admin_cookie
+    if not _check_admin_cookie(request):
+        raise HTTPException(status_code=404, detail="Not Found")
 
 
 @router.get("/health", summary="Health check")
@@ -16,8 +24,8 @@ async def health():
     }
 
 
-@router.get("/health/extraction-stats", summary="Extraction reliability metrics")
-async def extraction_stats():
+@router.get("/admin/debug/extraction-stats", summary="Extraction reliability metrics")
+async def extraction_stats(request: Request):
     """
     Returns in-process extraction reliability figures.
 
@@ -32,6 +40,7 @@ async def extraction_stats():
       backoff sleeps). Sampled over the last 1000 calls. Use Logfire p95 for
       production SLA claims; this endpoint is for quick local verification.
     """
+    _require_admin(request)
     from services.extractor import TOTAL_EXTRACTION_FAILURES, LAST_CALL_LATENCIES_MS
     lats = sorted(LAST_CALL_LATENCIES_MS)
     n = len(lats)
@@ -48,12 +57,13 @@ async def extraction_stats():
     }
 
 
-@router.get("/health/pipeline-test", summary="Test commitment extraction for a message")
-async def pipeline_test(msg: str, tz: str = "Asia/Kolkata"):
+@router.get("/admin/debug/pipeline-test", summary="Test commitment extraction for a message")
+async def pipeline_test(request: Request, msg: str = Query(..., max_length=2000), tz: str = "Asia/Kolkata"):
     """
     Dry-run the extractor for a given message without touching Slack or DB.
-    Usage: GET /health/pipeline-test?msg=I will send the report by friday eod
+    Usage: GET /admin/debug/pipeline-test?msg=I will send the report by friday eod
     """
+    _require_admin(request)
     from services.extractor import extract_commitment
     from datetime import datetime, timezone as tz_mod
     result = await extract_commitment(
@@ -74,12 +84,13 @@ async def pipeline_test(msg: str, tz: str = "Asia/Kolkata"):
     }
 
 
-@router.get("/health/email-preview", summary="Preview email templates in browser")
-async def email_preview(t: str = "reset_password"):
+@router.get("/admin/debug/email-preview", summary="Preview email templates in browser")
+async def email_preview(request: Request, t: str = "reset_password"):
     """
     Render any email template as HTML in the browser — no email sent.
     ?t=reset_password | welcome | upgrade | waitlist | integrity | expiry
     """
+    _require_admin(request)
     from fastapi.responses import HTMLResponse
     from services.emailer import _wrap, _h1, _p, _btn, _divider
     from config import settings
@@ -165,12 +176,13 @@ async def email_preview(t: str = "reset_password"):
     return HTMLResponse(content=html)
 
 
-@router.get("/health/email-test", summary="Test email delivery")
-async def email_test(to: str = Query(..., description="Email address to send test to")):
+@router.get("/admin/debug/email-test", summary="Test email delivery")
+async def email_test(request: Request, to: str = Query(..., description="Email address to send test to")):
     """
     Sends a test email and reports which provider succeeded or failed.
-    Usage: GET /health/email-test?to=you@example.com
+    Usage: GET /admin/debug/email-test?to=you@example.com
     """
+    _require_admin(request)
     from config import settings
     from services.emailer import _send_via_brevo, _send_via_resend
 
@@ -185,7 +197,7 @@ async def email_test(to: str = Query(..., description="Email address to send tes
             )
             results["brevo"] = "✓ sent" if ok else "✗ failed (check Railway logs for Brevo error)"
         except Exception as exc:
-            results["brevo"] = f"✗ exception: {exc}"
+            results["brevo"] = f"✗ exception: {type(exc).__name__}"
     else:
         results["brevo"] = "skipped — BREVO_API_KEY not set"
 
@@ -198,7 +210,7 @@ async def email_test(to: str = Query(..., description="Email address to send tes
             )
             results["resend"] = "✓ sent" if ok else "✗ failed (check Railway logs for Resend error)"
         except Exception as exc:
-            results["resend"] = f"✗ exception: {exc}"
+            results["resend"] = f"✗ exception: {type(exc).__name__}"
     else:
         results["resend"] = "skipped — RESEND_API_KEY not set"
 

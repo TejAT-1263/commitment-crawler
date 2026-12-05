@@ -4,6 +4,8 @@ services/emailer.py — Transactional email via Resend (primary) + Brevo (fallba
 Resend:  3,000 emails/month, 100/day — requires verified domain
 Brevo:   9,000 emails/month, 300/day — works with Gmail address, no domain needed
 """
+import html as _html
+
 import logfire
 import httpx
 from config import settings
@@ -196,7 +198,8 @@ async def send_password_reset_email(to: str, reset_url: str) -> bool:
 
 
 async def send_welcome_email(to: str, full_name: str) -> bool:
-    name = full_name.split()[0] if full_name else "there"
+    # User-controlled text is escaped so it can't inject links/HTML into email.
+    name = _html.escape(full_name.split()[0]) if full_name else "there"
     body = (
         _h1(f"Welcome, {name} 👋") +
         _p("Your Commitment Crawler account is ready. "
@@ -211,6 +214,24 @@ async def send_welcome_email(to: str, full_name: str) -> bool:
         to=to,
         subject="Welcome to Commitment Crawler",
         html=_wrap(body, preview_text="Your account is ready — install the Slack bot to get started"),
+    )
+
+
+async def send_verification_email(to: str, full_name: str, verify_url: str) -> bool:
+    name = _html.escape(full_name.split()[0]) if full_name else "there"
+    body = (
+        _h1(f"Confirm your email, {name}") +
+        _p("Thanks for creating a Commitment Crawler account. Please confirm this is your "
+           "email address. The link expires in <strong>48 hours</strong>.") +
+        _btn(verify_url, "Confirm email") +
+        _divider() +
+        _p("If you didn't create this account, you can ignore this email — "
+           "nothing will be connected without a confirmed address.")
+    )
+    return await send_email(
+        to=to,
+        subject="Confirm your Commitment Crawler email",
+        html=_wrap(body, preview_text="Confirm your email to finish setting up Commitment Crawler"),
     )
 
 
@@ -281,7 +302,7 @@ async def send_test_delivery_email(to: str, sent_by: str = "") -> bool:
         _p("This is a test message from Commitment Crawler. "
            "If you're reading this, emails from Commitment Crawler reach your inbox successfully.") +
         _divider() +
-        _p(f"Sent by: <strong>{sent_by or 'workspace admin'}</strong> via the Commitment Crawler dashboard.") +
+        _p(f"Sent by: <strong>{_html.escape(sent_by or 'workspace admin')}</strong> via the Commitment Crawler dashboard.") +
         _p("You can ignore this message — no action is needed.")
     )
     return await send_email(
@@ -299,7 +320,8 @@ async def send_integrity_digest_email(
     total: int,
     open_loops: list[str],
 ) -> bool:
-    name = full_name.split()[0] if full_name else "there"
+    # User-controlled text is escaped so it can't inject links/HTML into email.
+    name = _html.escape(full_name.split()[0]) if full_name else "there"
 
     if score >= 95:
         headline = f"🏆 Outstanding — {score}% follow-through this week."
@@ -313,7 +335,7 @@ async def send_integrity_digest_email(
     open_text = ""
     if open_loops:
         items = "".join(
-            f'<li style="margin-bottom:6px">{loop}</li>'
+            f'<li style="margin-bottom:6px">{_html.escape(str(loop))}</li>'
             for loop in open_loops[:5]
         )
         extra = f"<li style='color:#94a3b8'>+{len(open_loops)-5} more</li>" if len(open_loops) > 5 else ""

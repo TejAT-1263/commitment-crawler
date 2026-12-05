@@ -1,0 +1,22 @@
+# Never bake secrets or local state into the image — docker-compose passes
+# .env at runtime via env_file.
+.env
+.env.*
+!.env.example
+.git
+.gitignore
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.claude/
+.vscode/
+.DS_Store
+
+# Not needed at runtime (and some contain private data)
+output/
+evals/results/
+social_cards/
+*.mp4
+*.pdf
+tests/

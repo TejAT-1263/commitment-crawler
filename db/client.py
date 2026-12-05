@@ -1566,6 +1566,34 @@ async def update_app_user_password(email: str, hashed_password: str) -> bool:
         return False
 
 
+async def set_app_user_email_verified(user_id: str, email: str) -> bool:
+    """Mark an app user's email as verified. Only matches if the email on the
+    account is still the one the link was issued for. Requires migration 015."""
+    client = _get_client()
+    try:
+        res = client.table("app_users").update(
+            {"email_verified": True}
+        ).eq("id", user_id).eq("email", email).execute()
+        return bool(res.data)
+    except Exception as exc:  # noqa: BLE001
+        logfire.error("set_app_user_email_verified failed", error=str(exc))
+        return False
+
+
+async def set_app_user_tokens_invalid_before(user_id: str, when: datetime) -> bool:
+    """Persist a logout / password-reset cutoff so revoked JWTs stay revoked
+    across restarts. Requires migration 014 (app_users.tokens_invalid_before)."""
+    client = _get_client()
+    try:
+        client.table("app_users").update(
+            {"tokens_invalid_before": when.isoformat()}
+        ).eq("id", user_id).execute()
+        return True
+    except Exception as exc:  # noqa: BLE001
+        logfire.error("set_app_user_tokens_invalid_before failed", error=str(exc))
+        return False
+
+
 # ════════════════════════════════════════════════════════════
 #  PROMO CODE helpers
 # ════════════════════════════════════════════════════════════

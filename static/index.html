@@ -204,6 +204,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&display=swap" rel="stylesheet"/>
   <link rel="stylesheet" href="/static/css/sc.css?v=3"/>
 <script defer src="https://grow-or-die.com/grow-or-die.js" data-site-key="god_web_93a801ac36b94dd68c9755aa9d8a254c9b7e97aca31c4a7a879b41a7589eff27"></script>
+<script src="/static/js/actions.js"></script>
 </head>
 <body class="sc-index">
 
@@ -991,35 +992,35 @@
     </div>
     <div class="sc-faq">
       <div class="sc-faq-item">
-        <button class="sc-faq-q" onclick="toggleFaq(this)">Does Commitment Crawler need to be invited to channels?<span class="sc-faq-icon">+</span></button>
+        <button class="sc-faq-q" data-click="toggleFaq">Does Commitment Crawler need to be invited to channels?<span class="sc-faq-icon">+</span></button>
         <div class="sc-faq-a"><div><p>Yes - type <code>/invite @CommitmentCrawler</code> in any channel you want active. This is by design: you choose exactly which channels Commitment Crawler participates in. The admin welcome DM walks you through which channels to start with.</p></div></div>
       </div>
       <div class="sc-faq-item">
-        <button class="sc-faq-q" onclick="toggleFaq(this)">What do other people in the channel see?<span class="sc-faq-icon">+</span></button>
+        <button class="sc-faq-q" data-click="toggleFaq">What do other people in the channel see?<span class="sc-faq-icon">+</span></button>
         <div class="sc-faq-a"><div><p>Nothing. The nudge is an ephemeral Slack message visible only to the person who made the commitment. No public callouts, and no notifications to teammates or managers.</p></div></div>
       </div>
       <div class="sc-faq-item">
-        <button class="sc-faq-q" onclick="toggleFaq(this)">Does it work in direct messages?<span class="sc-faq-icon">+</span></button>
+        <button class="sc-faq-q" data-click="toggleFaq">Does it work in direct messages?<span class="sc-faq-icon">+</span></button>
         <div class="sc-faq-a"><div><p>Commitment Crawler only participates in channels it's been explicitly invited to. Human-to-human DMs are private and completely outside its scope by design. If you message Commitment Crawler directly, those messages will be processed.</p></div></div>
       </div>
       <div class="sc-faq-item">
-        <button class="sc-faq-q" onclick="toggleFaq(this)">Does it work with non-English messages?<span class="sc-faq-icon">+</span></button>
+        <button class="sc-faq-q" data-click="toggleFaq">Does it work with non-English messages?<span class="sc-faq-icon">+</span></button>
         <div class="sc-faq-a"><div><p>Yes - the underlying model understands commitment language across multiple languages. It has been tested with:</p><ul><li><strong>Hindi:</strong> "मैं कल तक रिपोर्ट भेज दूंगा" → <em>I'll send the report by tomorrow</em></li><li><strong>Spanish:</strong> "Lo termino para el viernes" → <em>I'll finish it by Friday</em></li><li><strong>French:</strong> "Je m'en occupe avant jeudi" → <em>I'll handle it before Thursday</em></li><li><strong>German:</strong> "Ich schicke dir das bis Montag" → <em>I'll send you that by Monday</em></li><li><strong>Portuguese:</strong> "Vou entregar até amanhã" → <em>I'll deliver by tomorrow</em></li><li><strong>Japanese:</strong> "明日までに送ります" → <em>I'll send it by tomorrow</em></li></ul><p>Mixed-language messages (e.g. Hinglish like "Main kal tak kar deta hoon") work well too.</p></div></div>
       </div>
       <div class="sc-faq-item">
-        <button class="sc-faq-q" onclick="toggleFaq(this)">What if it picks up things that aren't real commitments?<span class="sc-faq-icon">+</span></button>
+        <button class="sc-faq-q" data-click="toggleFaq">What if it picks up things that aren't real commitments?<span class="sc-faq-icon">+</span></button>
         <div class="sc-faq-a"><div><p>Commitment Crawler is designed to be conservative, and every notification includes a one-tap <strong>Dismiss</strong> so the person who made the message has the final say. That confirmation step matters because the product should feel helpful, not noisy.</p></div></div>
       </div>
       <div class="sc-faq-item">
-        <button class="sc-faq-q" onclick="toggleFaq(this)">Does it work with Google Calendar? What about Outlook?<span class="sc-faq-icon">+</span></button>
+        <button class="sc-faq-q" data-click="toggleFaq">Does it work with Google Calendar? What about Outlook?<span class="sc-faq-icon">+</span></button>
         <div class="sc-faq-a"><div><p>Google Calendar is supported today. Each user can connect it individually, and confirmed commitments can create focus blocks before the deadline on supported plans. Outlook / Microsoft 365 support is on the roadmap, but we are not publishing a release date yet.</p></div></div>
       </div>
       <div class="sc-faq-item">
-        <button class="sc-faq-q" onclick="toggleFaq(this)">Can I cancel my plan any time?<span class="sc-faq-icon">+</span></button>
+        <button class="sc-faq-q" data-click="toggleFaq">Can I cancel my plan any time?<span class="sc-faq-icon">+</span></button>
         <div class="sc-faq-a"><div><p>Yes. Cancel any time from your dashboard. Your plan stays active until the end of the billing period, then automatically moves to Sandbox. Your data stays in your account - no lock-in.</p></div></div>
       </div>
       <div class="sc-faq-item">
-        <button class="sc-faq-q" onclick="toggleFaq(this)">How is our Slack data stored, and can we delete it?<span class="sc-faq-icon">+</span></button>
+        <button class="sc-faq-q" data-click="toggleFaq">How is our Slack data stored, and can we delete it?<span class="sc-faq-icon">+</span></button>
         <div class="sc-faq-a"><div><p>We store the minimum needed to do the job: a short excerpt of the message that triggered a detected commitment, the extracted task summary/deadline, and Slack user IDs - never your full message history or DMs between teammates. Google Calendar access tokens are encrypted at rest. Any team member can run <code>/cc delete</code> in Slack to permanently and immediately erase their commitments, calendar connection, and profile. See our <a href="/security">Security</a>, <a href="/support">Support</a> and <a href="/privacy">Privacy Policy</a> pages for the full breakdown.</p></div></div>
       </div>
     </div>
@@ -1050,7 +1051,7 @@
   <div class="sc-container">
     <div class="sc-founder-inner">
       <div class="sc-founder-photo-wrap">
-        <img src="/static/tej.jpeg" alt="Tej Thakar, founder of Commitment Crawler" class="sc-founder-photo" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"/>
+        <img src="/static/tej.jpeg" alt="Tej Thakar, founder of Commitment Crawler" class="sc-founder-photo" data-error="photoFallback"/>
         <div class="sc-founder-initials" style="display:none">TT</div>
       </div>
       <div class="sc-founder-text">
@@ -1148,288 +1149,9 @@
   <button class="sc-toast-x" id="toastX" aria-label="Dismiss">×</button>
 </div>
 
-<script>
-/* ── MOBILE NAV ── */
-(function(){
-  var b=document.getElementById('burger'),m=document.getElementById('navMobile');
-  if(!b||!m) return;
-  b.addEventListener('click',function(){m.classList.toggle('open')});
-  m.addEventListener('click',function(e){if(e.target.tagName==='A')m.classList.remove('open')});
-})();
+<script src="/static/js/index-main.js"></script>
 
-/* ── COUNTERS ── */
-function runCounter(el){
-  var target=parseFloat(el.dataset.target);
-  var suffix=el.dataset.suffix||'';
-  var prefix=el.dataset.prefix||'';
-  var n=0, step=target/60;
-  var t=setInterval(function(){
-    n=Math.min(n+step,target);
-    el.textContent=prefix+(Number.isInteger(target)?Math.round(n):n.toFixed(1))+suffix;
-    if(n>=target)clearInterval(t);
-  },16);
-}
-
-/* ── SCROLL-IN + COUNTERS ── */
-var io=new IntersectionObserver(function(entries){
-  entries.forEach(function(e){
-    if(!e.isIntersecting) return;
-    var el=e.target;
-    el.classList.add('in');
-    el.querySelectorAll('[data-target]').forEach(function(n){
-      if(!n.dataset.done){n.dataset.done='1';runCounter(n);}
-    });
-    if(el.dataset.target && !el.dataset.done){el.dataset.done='1';runCounter(el);}
-    io.unobserve(el);
-  });
-},{threshold:.2});
-document.querySelectorAll('.sc-anim,[data-target]').forEach(function(el){io.observe(el)});
-
-/* ── NARRATIVE REVEAL ── */
-(function(){
-  var lines=document.querySelectorAll('#reveal p');
-  if(!lines.length) return;
-  var ro=new IntersectionObserver(function(es){
-    es.forEach(function(e){
-      if(e.isIntersecting){e.target.classList.add('lit');}
-      else if(e.boundingClientRect.top>0){e.target.classList.remove('lit');}
-    });
-  },{threshold:.9,rootMargin:'-10% 0px -25% 0px'});
-  lines.forEach(function(l){ro.observe(l)});
-})();
-
-/* ── STEPPER ──
-   The section pins in place (position:sticky) and the scroll distance
-   inside it advances the steps. Once step 04 is reached the section
-   unpins and the page carries on normally. */
-(function(){
-  var section=document.getElementById('how-it-works');
-  var sticky=document.getElementById('hiwSticky');
-  var steps=document.querySelectorAll('#steps .sc-step');
-  var fill=document.getElementById('stepsFill');
-  var cap=document.getElementById('stepsCaption');
-  if(!section||!sticky||!steps.length||!fill||!cap) return;
-
-  var current=-1, ticking=false;
-
-  function pinned(){
-    return window.getComputedStyle(sticky).position==='sticky';
-  }
-
-  function apply(idx,p){
-    fill.style.width=(p*100)+'%';
-    if(idx===current) return;
-    current=idx;
-    steps.forEach(function(s,k){s.classList.toggle('on',k<=idx)});
-    cap.innerHTML=steps[idx].dataset.cap||'';
-  }
-
-  function render(){
-    ticking=false;
-
-    /* Mobile / reduced layouts: everything is shown at once. */
-    if(!pinned()){ apply(steps.length-1,1); return; }
-
-    var topOffset=parseFloat(window.getComputedStyle(sticky).top)||0;
-    var travel=section.offsetHeight-sticky.offsetHeight;
-    if(travel<=0){ apply(0,0); return; }
-
-    var p=(topOffset-section.getBoundingClientRect().top)/travel;
-    p=Math.max(0,Math.min(1,p));
-
-    /* Hold the final step for the last slice so it doesn't flash past. */
-    var idx=Math.min(steps.length-1,Math.floor(p*steps.length));
-    apply(idx,p);
-  }
-
-  function onScroll(){
-    if(ticking) return;
-    ticking=true;
-    window.requestAnimationFrame(render);
-  }
-
-  window.addEventListener('scroll',onScroll,{passive:true});
-  window.addEventListener('resize',onScroll,{passive:true});
-  render();
-})();
-
-/* ── TABS ── */
-(function(){
-  var root=document.getElementById('tabs');
-  if(!root) return;
-  root.querySelectorAll('.sc-tab').forEach(function(btn){
-    btn.addEventListener('click',function(){
-      root.querySelectorAll('.sc-tab').forEach(function(b){b.classList.remove('on')});
-      root.querySelectorAll('.sc-tabpanel').forEach(function(p){p.classList.remove('on')});
-      btn.classList.add('on');
-      var p=document.getElementById(btn.dataset.tab);
-      if(p)p.classList.add('on');
-    });
-  });
-})();
-
-/* ── FAQ ── */
-function toggleFaq(btn){
-  var item=btn.closest('.sc-faq-item'),wasOpen=item.classList.contains('open');
-  document.querySelectorAll('.sc-faq-item').forEach(function(i){i.classList.remove('open')});
-  if(!wasOpen) item.classList.add('open');
-}
-
-/* ── STICKY TOAST ── */
-(function(){
-  var t=document.getElementById('toast'),x=document.getElementById('toastX');
-  if(!t) return;
-  var dismissed=false;
-  try{dismissed=sessionStorage.getItem('cc_toast')==='1'}catch(e){}
-  if(dismissed) return;
-  setTimeout(function(){t.classList.add('show')},2600);
-  if(x)x.addEventListener('click',function(){
-    t.classList.remove('show');
-    try{sessionStorage.setItem('cc_toast','1')}catch(e){}
-  });
-})();
-
-/* ── HERO MOCKUP LOOP ── */
-(function(){
-  var botMsg=document.getElementById('bot-msg');
-  var typing=document.getElementById('m-typing');
-  var card=document.getElementById('m-card');
-  if(!botMsg||!typing||!card) return;
-  function cycle(){
-    botMsg.classList.remove('show');
-    typing.classList.remove('show');
-    card.classList.remove('show');
-    setTimeout(function(){botMsg.classList.add('show');typing.classList.add('show');},700);
-    setTimeout(function(){typing.classList.remove('show');card.classList.add('show');},1900);
-  }
-  cycle();
-  setInterval(cycle,7500);
-})();
-
-/* ── ENGAGEMENT ANALYTICS TRACKER ── */
-(function() {
-  function getSessionId() {
-    try {
-      let sid = sessionStorage.getItem('cc_sid');
-      if (!sid) {
-        sid = 'cc-' + Math.random().toString(36).slice(2, 10) + '-' + Date.now().toString(36);
-        sessionStorage.setItem('cc_sid', sid);
-      }
-      return sid;
-    } catch(e) {
-      return 'cc-' + Math.random().toString(36).slice(2, 10);
-    }
-  }
-
-  const SESSION_ID = getSessionId();
-  const PAGE_START = Date.now();
-  let maxScrollPct = 0;
-  const firedScrollMilestones = new Set();
-  const firedSections = new Set();
-
-  function sendEvent(eventType, eventValue) {
-    try {
-      fetch('/analytics/event', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          session_id: SESSION_ID,
-          event_type: eventType,
-          event_value: String(eventValue),
-          page: window.location.pathname,
-        }),
-        keepalive: true,
-      }).catch(function(){});
-    } catch(e) {}
-  }
-
-  function onScroll() {
-    var scrolled = window.scrollY + window.innerHeight;
-    var total = document.documentElement.scrollHeight;
-    var pct = Math.min(100, Math.round((scrolled / total) * 100));
-    if (pct > maxScrollPct) maxScrollPct = pct;
-    [25, 50, 75, 100].forEach(function(milestone) {
-      if (pct >= milestone && !firedScrollMilestones.has(milestone)) {
-        firedScrollMilestones.add(milestone);
-        sendEvent('scroll_depth', milestone);
-      }
-    });
-  }
-  window.addEventListener('scroll', onScroll, { passive: true });
-
-  document.addEventListener('click', function(e) {
-    var el = e.target.closest('[data-cta-name]');
-    if (el) {
-      sendEvent('cta_click', el.getAttribute('data-cta-name'));
-    }
-  }, true);
-
-  // Section visibility tracking - ids match the anchors used on the page
-  var sectionMap = {
-    'features': 'features',
-    'how-it-works': 'how_it_works',
-    'pricing': 'pricing',
-    'faq': 'faq',
-  };
-  var sectionObserver = new IntersectionObserver(function(entries) {
-    entries.forEach(function(entry) {
-      if (entry.isIntersecting) {
-        var name = sectionMap[entry.target.id] || entry.target.id;
-        if (name && !firedSections.has(name)) {
-          firedSections.add(name);
-          sendEvent('section_view', name);
-        }
-      }
-    });
-  }, { threshold: 0.15 });
-  Object.keys(sectionMap).forEach(function(id) {
-    var el = document.getElementById(id);
-    if (el) sectionObserver.observe(el);
-  });
-
-  function onUnload() {
-    var secs = Math.round((Date.now() - PAGE_START) / 1000);
-    sendEvent('session_end', secs);
-  }
-  window.addEventListener('beforeunload', onUnload);
-  window.addEventListener('pagehide', onUnload);
-})();
-</script>
-
-<script>
-// Live stats counter
-(function() {
-  function animateCount(el, target) {
-    if (!el || target === 0) { if (el) el.textContent = '0'; return; }
-    var start = 0;
-    var duration = 1400;
-    var startTime = null;
-    function easeOut(t) { return 1 - Math.pow(1 - t, 3); }
-    function step(ts) {
-      if (!startTime) startTime = ts;
-      var progress = Math.min((ts - startTime) / duration, 1);
-      var val = Math.floor(easeOut(progress) * target);
-      el.textContent = val.toLocaleString();
-      if (progress < 1) requestAnimationFrame(step);
-      else el.textContent = target.toLocaleString();
-    }
-    requestAnimationFrame(step);
-  }
-
-  fetch('/api/stats')
-    .then(function(r) { return r.json(); })
-    .then(function(data) {
-      animateCount(document.getElementById('stat-commitments'), data.commitments || 0);
-      animateCount(document.getElementById('stat-workspaces'), data.workspaces || 0);
-    })
-    .catch(function() {
-      var c = document.getElementById('stat-commitments');
-      var w = document.getElementById('stat-workspaces');
-      if (c) c.textContent = '—';
-      if (w) w.textContent = '—';
-    });
-})();
-</script>
+<script src="/static/js/index-stats.js"></script>
 
 </body>
 </html>

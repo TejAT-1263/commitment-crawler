@@ -129,7 +129,13 @@ router = APIRouter(tags=["slack"])
 # ── Signature verification ─────────────────────────────────────────────────────
 
 def _verify_slack_signature(body: bytes, timestamp: str, signature: str) -> bool:
-    if abs(time.time() - float(timestamp)) > 300:
+    # Never accept a signature made with an empty secret (anyone could forge it).
+    if not settings.slack_signing_secret or not timestamp or not signature:
+        return False
+    try:
+        if abs(time.time() - int(timestamp)) > 300:
+            return False
+    except ValueError:
         return False
     sig_basestring = f"v0:{timestamp}:{body.decode('utf-8')}"
     expected = "v0=" + hmac.new(
@@ -144,7 +150,8 @@ def _require_valid_signature(request: Request, body: bytes) -> None:
     timestamp = request.headers.get("X-Slack-Request-Timestamp", "")
     signature = request.headers.get("X-Slack-Signature", "")
     if not _verify_slack_signature(body, timestamp, signature):
-        client_ip = request.headers.get("X-Forwarded-For", request.client.host if request.client else "unknown")
+        from security import get_client_ip
+        client_ip = get_client_ip(request)
         endpoint = request.url.path
         print(f"[security] INVALID_SLACK_SIGNATURE ip={client_ip} endpoint={endpoint} ts={timestamp!r} sig_present={bool(signature)}")
         logfire.warn("Invalid Slack signature", ip=client_ip, endpoint=endpoint)

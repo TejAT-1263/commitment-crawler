@@ -29,7 +29,7 @@ from fastapi.responses import RedirectResponse, HTMLResponse
 from datetime import datetime, timezone
 
 from config import settings
-from security import make_calendar_token, verify_calendar_token
+from security import make_calendar_token, verify_calendar_token, decode_calendar_token
 from db.client import (
     get_org_by_team_id,
     get_org_by_id,
@@ -62,20 +62,20 @@ async def connect_gmail(user: str, org: str, token: str = ""):
     if not verify_calendar_token(token, user, org):
         raise HTTPException(status_code=403, detail="Invalid or expired Gmail link. Please request a new one from Slack.")
 
+    from urllib.parse import urlencode
     redirect_uri = f"{settings.app_base_url}/connect-gmail/callback"
-    scope = "https://www.googleapis.com/auth/gmail.readonly"
-    state = f"{user}|{org}"   # passed through OAuth to identify the user on callback
-
-    auth_url = (
-        f"https://accounts.google.com/o/oauth2/v2/auth"
-        f"?client_id={settings.gmail_client_id}"
-        f"&redirect_uri={redirect_uri}"
-        f"&response_type=code"
-        f"&scope={scope}"
-        f"&access_type=offline"
-        f"&prompt=consent"
-        f"&state={state}"
-    )
+    # The signed, expiring token is the OAuth state, so the callback can trust
+    # who the user is. (A plain "user|org" string could be forged to attach a
+    # Gmail account to someone else.)
+    auth_url = "https://accounts.google.com/o/oauth2/v2/auth?" + urlencode({
+        "client_id": settings.gmail_client_id,
+        "redirect_uri": redirect_uri,
+        "response_type": "code",
+        "scope": "https://www.googleapis.com/auth/gmail.readonly",
+        "access_type": "offline",
+        "prompt": "consent",
+        "state": token,
+    })
     return RedirectResponse(url=auth_url)
 
 
@@ -86,13 +86,15 @@ async def connect_gmail_callback(code: str = "", state: str = "", error: str = "
     We exchange the code for tokens and store them.
     """
     if error:
-        raise HTTPException(status_code=400, detail=f"Gmail OAuth error: {error}")
+        raise HTTPException(status_code=400, detail="Gmail OAuth was cancelled or failed.")
+    if not code:
+        raise HTTPException(status_code=400, detail="Missing authorization code")
 
-    # Parse state to recover user_id and team_id
-    try:
-        user_id, team_id = state.split("|", 1)
-    except ValueError:
-        raise HTTPException(status_code=400, detail="Invalid state parameter")
+    # Recover user_id and team_id from the signed state token
+    decoded = decode_calendar_token(state)
+    if not decoded:
+        raise HTTPException(status_code=403, detail="Invalid or expired Gmail link. Please request a new one from Slack.")
+    user_id, team_id = decoded
 
     redirect_uri = f"{settings.app_base_url}/connect-gmail/callback"
 
@@ -111,7 +113,8 @@ async def connect_gmail_callback(code: str = "", state: str = "", error: str = "
     token_data = resp.json()
 
     if "refresh_token" not in token_data:
-        logfire.error("Gmail token exchange failed", response=token_data)
+        # Log only the error fields, never the token payload.
+        logfire.error("Gmail token exchange failed", error=token_data.get("error"), description=token_data.get("error_description"))
         raise HTTPException(status_code=400, detail="Failed to get Gmail refresh token")
 
     # Look up org and user

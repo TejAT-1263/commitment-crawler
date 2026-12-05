@@ -94,9 +94,13 @@ elif _provider_str == "modal":
             "       Then add the printed URL to .env as MODAL_ENDPOINT_URL=https://..."
         )
         sys.exit(2)
-    # vLLM accepts any non-empty API key string; "modal" is a readable sentinel.
+    # The endpoint requires the VLLM_API_KEY configured in the Modal secret.
+    _modal_key = os.environ.get("MODAL_API_KEY", "")
+    if not _modal_key:
+        print("[eval] ERROR: --provider modal requires MODAL_API_KEY in .env (same value as the Modal secret VLLM_API_KEY)")
+        sys.exit(2)
     os.environ["LLM_BASE_URL"] = f"{_endpoint}/v1"
-    os.environ["LLM_API_KEY"]  = os.environ.get("MODAL_API_KEY", "modal")
+    os.environ["LLM_API_KEY"]  = _modal_key
     # Model name must match SERVED_MODEL_NAME in modal_serve.py (default: "llm")
     # Use the full HF model name, not the "llm" alias, so _response_format_for()
     # returns json_schema strict (constrained decoding) instead of json_object.

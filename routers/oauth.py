@@ -46,18 +46,21 @@ async def slack_oauth_callback(request: Request):
     Requires a valid logged-in user ID in the `state` param — installs
     from unknown/unauthenticated sources are rejected.
     """
+    from security import verify_slack_install_state, SLACK_STATE_COOKIE
+
     code  = request.query_params.get("code")
     error = request.query_params.get("error")
-    state = request.query_params.get("state", "")   # must be a valid app_users UUID
+    state = request.query_params.get("state", "")   # signed by /api/slack/install-url
 
     if error or not code:
-        raise HTTPException(status_code=400, detail=f"Slack OAuth error: {error or 'no code'}")
+        raise HTTPException(status_code=400, detail="Slack OAuth error: " + html.escape(error or "no code"))
 
-    # Verify state is a valid UUID belonging to a real logged-in user
-    import re as _re
-    _UUID_RE = _re.compile(r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$', _re.I)
-    if not state or not _UUID_RE.match(state):
-        return HTMLResponse(_install_rejected_page("You must be signed in to add Commitment Crawler to Slack. Please sign in at commitmentcrawler.com/auth first."), status_code=401)
+    # The state must be signed by us, unexpired, and match the nonce cookie set
+    # in THIS browser when the install link was generated (blocks OAuth CSRF).
+    state_user_id = verify_slack_install_state(state, request.cookies.get(SLACK_STATE_COOKIE, ""))
+    if not state_user_id:
+        return HTMLResponse(_install_rejected_page("This install link is invalid or has expired. Please sign in at commitmentcrawler.com/auth and click Add to Slack from your dashboard."), status_code=401)
+    state = state_user_id
 
     auth_user = await get_app_user_by_id(state)
     if not auth_user:
@@ -93,6 +96,7 @@ async def slack_oauth_callback(request: Request):
             admin_slack_user_id=admin_id,
         )
 
+    org_plan = "sandbox"
     if org_id:
         # Fetch org plan so the welcome DM is honest about what's available
         fresh_org = await get_org_by_team_id(team_id)
@@ -110,7 +114,9 @@ async def slack_oauth_callback(request: Request):
         await link_org_to_auth_user(org_id, state, admin_email=auth_user.get("email", ""))
         logfire.info("Org linked to auth user", org_id=org_id, user_id=state)
 
-    return HTMLResponse(content=_success_page(team_name, plan=org_plan), status_code=200)
+    resp = HTMLResponse(content=_success_page(team_name, plan=org_plan), status_code=200)
+    resp.delete_cookie(SLACK_STATE_COOKIE, path="/oauth")
+    return resp
 
 
 # ── Employee Google Calendar connect ─────────────────────────────────────────
@@ -363,17 +369,15 @@ p{{color:#64748b;font-size:.97rem;line-height:1.7;margin-bottom:20px}}
   <div class="step"><span class="step-num">3</span>{step3}</div>
 </div>
 <div class="btn-row">
-  <button onclick="openSlack()" class="btn">Open Slack</button>
+  <button data-click="openSlack" class="btn">Open Slack</button>
   <a href="{settings.app_base_url}/app" class="btn-outline">Your Dashboard →</a>
 </div>
 <p style="margin-top:14px;font-size:.82rem;color:#94a3b8">
   If Slack doesn't open, <a href="https://app.slack.com" style="color:#4f46e5">open it in your browser →</a>
 </p>
 </div>
-<script>
-function openSlack(){{window.location.href='slack://open';setTimeout(function(){{window.location.href='https://app.slack.com'}},1500);}}
-window.addEventListener('load',function(){{setTimeout(function(){{window.location.href='slack://open'}},800);}});
-</script>
+<script src="/static/js/actions.js"></script>
+<script src="/static/js/open-slack.js"></script>
 </body></html>"""
 
 
@@ -408,20 +412,13 @@ p{color:#64748b;font-size:.97rem;line-height:1.7;margin-bottom:20px}
   Any commitments you've already confirmed have been retroactively scheduled too.<br/>
   Check your Slack DMs for a confirmation.
 </div>
-<button onclick="openSlack()" class="btn">Open Slack</button>
+<button data-click="openSlack" class="btn">Open Slack</button>
 <p style="margin-top:14px;font-size:.82rem;color:#94a3b8">
   If Slack doesn't open, <a href="https://app.slack.com" style="color:#4f46e5">open it in your browser →</a>
 </p>
 </div>
-<script>
-function openSlack(){
-  window.location.href='slack://open';
-  setTimeout(function(){window.location.href='https://app.slack.com'},1500);
-}
-window.addEventListener('load',function(){
-  setTimeout(function(){window.location.href='slack://open'},800);
-});
-</script>
+<script src="/static/js/actions.js"></script>
+<script src="/static/js/open-slack.js"></script>
 </body></html>"""
 
 

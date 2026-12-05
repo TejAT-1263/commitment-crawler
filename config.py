@@ -186,7 +186,7 @@ class Settings(BaseSettings):
     whatsapp_access_token: str = ""
     whatsapp_phone_number_id: str = ""
     whatsapp_app_secret: str = ""
-    whatsapp_verify_token: str = "commitment_crawler_verify"   # Set this in Meta dashboard
+    whatsapp_verify_token: str = ""   # Set a random value here AND in the Meta dashboard
 
     # ── Gmail OAuth ────────────────────────────────────────────────────────────
     gmail_client_id: str = ""
@@ -210,7 +210,7 @@ class Settings(BaseSettings):
     # ── Auth (JWT) ─────────────────────────────────────────────────────────────
     jwt_secret: str = "change-this-to-a-long-random-secret-in-production"
     jwt_algorithm: str = "HS256"
-    jwt_expiry_days: int = 30
+    jwt_expiry_days: int = 7   # session cookie lifetime
 
     # ── Paddle Billing ────────────────────────────────────────────────────────
     paddle_api_key: str = ""               # from Paddle dashboard → Developer → Authentication

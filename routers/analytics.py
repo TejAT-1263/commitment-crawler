@@ -88,7 +88,8 @@ async def track_event(request: Request):
     Silently drops malformed or rate-limited requests — never returns errors
     that could break the page JS.
     """
-    ip = request.client.host if request.client else "unknown"
+    from security import get_client_ip
+    ip = get_client_ip(request)
     record_attempt(ip, "analytics")
     # Allow up to 120 events per IP per hour (generous — one heavy session is ~30 events)
     if rate_check(ip, "analytics", 120, 3600):

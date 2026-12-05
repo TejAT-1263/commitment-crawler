@@ -1225,7 +1225,7 @@ async def extract_commitment(
     # is indistinguishable from "not a commitment", so callers cannot tell.
     #
     # OBSERVABILITY:
-    #   TOTAL_EXTRACTION_FAILURES — in-process counter read by /health/extraction-stats
+    #   TOTAL_EXTRACTION_FAILURES — in-process counter read by /admin/debug/extraction-stats
     #   logfire "All extraction models failed" — durable count across restarts:
     #     SELECT count() FROM logfire WHERE message = 'All extraction models failed'
     global TOTAL_EXTRACTION_FAILURES

@@ -28,7 +28,8 @@ _EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
 @router.post("/waitlist")
 async def join_waitlist(request: Request):
-    ip = request.client.host if request.client else "unknown"
+    from security import get_client_ip
+    ip = get_client_ip(request)
     record_attempt(ip, "waitlist")
     if rate_check(ip, "waitlist", 5, 3600):
         return JSONResponse({"error": "Too many requests. Please try again later."}, status_code=429)
@@ -161,7 +162,7 @@ async def admin_waitlist_csv(request: Request):
 
     rows = await get_waitlist_signups()
     lines = ["email,source,created_at"] + [
-        f"{r.get('email','')},{r.get('source','')},{r.get('created_at','')[:19]}"
+        f"{_csv_cell(r.get('email',''))},{_csv_cell(r.get('source',''))},{_csv_cell((r.get('created_at') or '')[:19])}"
         for r in rows
     ]
     from fastapi.responses import Response
@@ -170,3 +171,12 @@ async def admin_waitlist_csv(request: Request):
         media_type="text/csv",
         headers={"Content-Disposition": "attachment; filename=waitlist.csv"},
     )
+
+
+def _csv_cell(value) -> str:
+    """Quote a CSV cell and neutralise spreadsheet formula injection
+    (cells starting with = + - @ are executed by Excel/Sheets)."""
+    v = str(value or "")
+    if v[:1] in ("=", "+", "-", "@", "\t", "\r"):
+        v = "'" + v
+    return '"' + v.replace('"', '""') + '"'

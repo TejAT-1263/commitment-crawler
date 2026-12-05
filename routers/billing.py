@@ -48,6 +48,9 @@ def _price_to_plan() -> dict[str, str]:
     }
 
 
+_PADDLE_SIG_TOLERANCE_SECS = 300
+
+
 def _verify_paddle_signature(raw_body: bytes, paddle_signature: str) -> bool:
     """
     Paddle sends: Paddle-Signature: ts=<timestamp>;h1=<hash>
@@ -60,6 +63,11 @@ def _verify_paddle_signature(raw_body: bytes, paddle_signature: str) -> bool:
         parts = dict(p.split("=", 1) for p in paddle_signature.split(";"))
         ts = parts.get("ts", "")
         h1 = parts.get("h1", "")
+        # Reject stale timestamps so a captured webhook can't be replayed later.
+        # (Paddle re-signs retries with a fresh ts.)
+        import time as _time
+        if not ts or abs(_time.time() - int(ts)) > _PADDLE_SIG_TOLERANCE_SECS:
+            return False
         signed_payload = f"{ts}:{raw_body.decode('utf-8')}"
         expected = hmac.new(
             secret.encode("utf-8"),
@@ -112,7 +120,20 @@ async def get_checkout_info(request: Request, plan: str, org_id: str = "", email
     Returns the Paddle price_id + client_token so the frontend can open
     the Paddle.js overlay checkout directly — no redirect needed.
     Passes org_id + plan_key as customData so the webhook can identify the org.
+
+    Requires a signed-in user. org_id and email are always taken from that
+    user's account; the query parameters are accepted only for backward
+    compatibility and ignored.
     """
+    from routers.auth_api import _require_user, _require_verified
+    from db.client import get_org_by_admin_user_id
+    user = await _require_user(request)
+    if (blocked := _require_verified(user)):
+        return blocked
+    org = await get_org_by_admin_user_id(str(user["id"]))
+    org_id = str(org["id"]) if org else ""
+    email = user.get("email", "")
+
     price_map = {
         "professional": settings.paddle_price_professional,
         "workspace":    settings.paddle_price_workspace,
@@ -122,24 +143,6 @@ async def get_checkout_info(request: Request, plan: str, org_id: str = "", email
     price_id   = price_map.get(plan_lower, "")
     if not price_id or not price_id.strip():
         raise HTTPException(status_code=400, detail=f"Plan '{plan}' not configured — set PADDLE_PRICE_* in .env")
-
-    # Resolve org_id + email from the authenticated user if not passed by frontend
-    if not org_id or not email:
-        try:
-            from routers.auth_api import _require_user
-            from db.client import get_org_by_admin_user_id, get_org_by_admin_email
-            auth_header = request.headers.get("Authorization", "")
-            user = await _require_user(auth_header)
-            if not org_id:
-                org = await get_org_by_admin_user_id(str(user["id"]))
-                if not org:
-                    org = await get_org_by_admin_email(user["email"])
-                if org:
-                    org_id = str(org["id"])
-            if not email:
-                email = user.get("email", "")
-        except Exception as e:
-            logfire.warn("checkout-url: could not resolve org from auth", error=str(e))
 
     plan_cfg = PLAN_CONFIG.get(plan_lower, {})
 
@@ -296,8 +299,8 @@ async def paddle_webhook(
 async def billing_status(request: Request):
     from routers.auth_api import _require_user
     from db.client import get_org_by_admin_user_id, get_effective_plan
-    user_id, _ = await _require_user(request)
-    org = await get_org_by_admin_user_id(user_id)
+    user = await _require_user(request)
+    org = await get_org_by_admin_user_id(str(user["id"]))
     if not org:
         return {"plan": "sandbox", "status": "none"}
     plan_key = get_effective_plan(org)
@@ -335,12 +338,13 @@ async def update_seats(request: Request, body: UpdateSeatsRequest):
     subscription.updated webhook is what actually persists paid_seats — this endpoint
     just requests the change from Paddle.
     """
-    from routers.auth_api import _require_user
-    from db.client import get_org_by_admin_user_id, get_org_by_admin_email
+    from routers.auth_api import _require_user, _require_verified
+    from db.client import get_org_by_admin_user_id
 
-    auth_header = request.headers.get("Authorization", "")
-    user = await _require_user(auth_header)
-    org = await get_org_by_admin_user_id(str(user["id"])) or await get_org_by_admin_email(user["email"])
+    user = await _require_user(request)
+    if (blocked := _require_verified(user)):
+        return blocked
+    org = await get_org_by_admin_user_id(str(user["id"]))
     if not org:
         raise HTTPException(status_code=404, detail="No organization found for this account")
 

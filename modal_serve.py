@@ -16,6 +16,7 @@ DEPLOY:
 ADD TO .env:
     MODAL_ENDPOINT_URL=https://<workspace>--commitment-llm-serve.modal.run
     MODAL_MODEL_NAME=llm
+    MODAL_API_KEY=<same value as the VLLM_API_KEY Modal secret>
 
 RUN EVALS (once endpoint is live):
     python -m evals.test_extraction --provider modal --delay 0
@@ -84,6 +85,10 @@ app = modal.App("commitment-llm")
     gpu=f"H100:{N_GPU}",
     timeout=30 * 60,             # 30-min container timeout; covers model load
     scaledown_window=10 * 60,    # stay warm 10 min; covers back-to-back eval runs
+    # SECURITY: the endpoint is public, so vLLM must require an API key.
+    # Create once:  modal secret create commitment-llm-key VLLM_API_KEY=<random>
+    # and set the same value as MODAL_API_KEY (evals) / LLM_API_KEY (app).
+    secrets=[modal.Secret.from_name("commitment-llm-key")],
     volumes={
         "/root/.cache/huggingface": hf_cache_vol,
         "/root/.cache/vllm":        vllm_cache_vol,
@@ -101,7 +106,7 @@ def serve():
         POST <MODAL_URL>/v1/chat/completions
 
     OpenAI SDK usage:
-        AsyncOpenAI(base_url="<MODAL_URL>/v1", api_key="unused")
+        AsyncOpenAI(base_url="<MODAL_URL>/v1", api_key=os.environ["MODAL_API_KEY"])
 
     Clients can use either model name:
         model="openai/gpt-oss-120b"   or   model="llm"
@@ -136,5 +141,14 @@ def serve():
     if MODEL_REVISION:
         cmd += ["--revision", MODEL_REVISION]
 
-    print("[modal] Starting:", " ".join(cmd))
+    import os
+    api_key = os.environ.get("VLLM_API_KEY", "")
+    if not api_key:
+        raise RuntimeError(
+            "VLLM_API_KEY missing — refusing to start an unauthenticated public LLM endpoint. "
+            "Run: modal secret create commitment-llm-key VLLM_API_KEY=<random>"
+        )
+    cmd += ["--api-key", api_key]
+
+    print("[modal] Starting:", " ".join(c if c != api_key else "***" for c in cmd))
     subprocess.Popen(cmd)

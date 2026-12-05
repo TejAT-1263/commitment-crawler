@@ -296,7 +296,8 @@ async def admin_login_submit(request: Request):
         status_code=401,
     )
 
-    client_ip = request.headers.get("X-Forwarded-For", request.client.host if request.client else "unknown")
+    from security import get_client_ip
+    client_ip = get_client_ip(request)
 
     # CSRF check — form token must match the cookie set on GET
     if not csrf_form or not csrf_cookie or not hmac.compare_digest(csrf_form, csrf_cookie):
@@ -1034,7 +1035,7 @@ input::placeholder{{color:#334155}}
         <input type="number" id="expires_days" placeholder="30" min="1"/>
       </div>
       <div class="gen-submit">
-        <button class="btn-primary" onclick="generate()">Generate Code</button>
+        <button class="btn-primary" data-click="generatePromo">Generate Code</button>
         <div class="msg" id="gen-msg"></div>
       </div>
     </div>
@@ -1060,48 +1061,8 @@ input::placeholder{{color:#334155}}
   </div>
 </div>
 
-<script>
-async function generate() {{
-  const btn = document.querySelector('.btn-primary');
-  const msg = document.getElementById('gen-msg');
-  msg.style.display = 'none';
-  btn.disabled = true; btn.textContent = 'Generating…';
-
-  const body = {{
-    code:        document.getElementById('code').value.trim(),
-    description: document.getElementById('desc').value.trim(),
-    trial_days:  parseInt(document.getElementById('trial_days').value) || 30,
-  }};
-  const mu = document.getElementById('max_uses').value.trim();
-  if (mu) body.max_uses = parseInt(mu);
-  const ed = document.getElementById('expires_days').value.trim();
-  if (ed) body.expires_in_days = parseInt(ed);
-
-  try {{
-    const r = await fetch('/admin/api/promo/generate', {{
-      method: 'POST',
-      headers: {{'Content-Type': 'application/json'}},
-      body: JSON.stringify(body),
-    }});
-    const d = await r.json();
-    if (r.ok) {{
-      msg.className = 'msg ok';
-      msg.textContent = '✓ Code created: ' + d.promo_code.code;
-      msg.style.display = 'block';
-      setTimeout(() => window.location.reload(), 1200);
-    }} else {{
-      msg.className = 'msg err';
-      msg.textContent = d.error || 'Something went wrong.';
-      msg.style.display = 'block';
-    }}
-  }} catch(e) {{
-    msg.className = 'msg err';
-    msg.textContent = 'Network error — try again.';
-    msg.style.display = 'block';
-  }}
-  btn.disabled = false; btn.textContent = 'Generate Code';
-}}
-</script>
+<script src="/static/js/actions.js"></script>
+<script src="/static/js/admin-promo.js"></script>
 </body></html>"""
 
     return HTMLResponse(html)
@@ -1244,7 +1205,7 @@ async def admin_users(request: Request):
 
         toggle_id = f"org-{idx}"
         org_rows_html += f"""
-        <tr class="org-row" onclick="toggle('{toggle_id}')" style="cursor:pointer">
+        <tr class="org-row" data-click="toggleOrg" data-target="{toggle_id}" style="cursor:pointer">
           <td class="td">
             <span style="color:#475569;font-size:.75rem;margin-right:6px" id="arr-{toggle_id}">▶</span>
             <strong style="color:#f8fafc">{_h(name)}</strong>
@@ -1419,7 +1380,7 @@ tr:last-child .td{{border-bottom:none}}
       <span class="count">{total_orgs} total</span>
     </div>
     <div class="search-row">
-      <input id="search" type="text" placeholder="Search workspace name, email, plan…" oninput="filterRows(this.value)"/>
+      <input id="search" type="text" placeholder="Search workspace name, email, plan…" data-input="filterRows"/>
     </div>
     <table id="orgs-table">
       <thead>
@@ -1440,30 +1401,8 @@ tr:last-child .td{{border-bottom:none}}
   </div>
 
 </div>
-<script>
-function toggle(id) {{
-  const el = document.getElementById(id);
-  const arr = document.getElementById('arr-' + id);
-  const open = el.style.display === 'table-row';
-  el.style.display = open ? 'none' : 'table-row';
-  if (arr) arr.textContent = open ? '▶' : '▼';
-}}
-
-function filterRows(q) {{
-  q = q.toLowerCase().trim();
-  const rows = document.querySelectorAll('#orgs-tbody tr.org-row');
-  rows.forEach(row => {{
-    const text = row.textContent.toLowerCase();
-    const show = !q || text.includes(q);
-    row.style.display = show ? '' : 'none';
-    // also hide the user-detail row
-    const next = row.nextElementSibling;
-    if (next && !next.classList.contains('org-row')) {{
-      next.style.display = 'none'; // always collapse on filter
-    }}
-  }});
-}}
-</script>
+<script src="/static/js/actions.js"></script>
+<script src="/static/js/admin-orgs.js"></script>
 </body>
 </html>"""
 
