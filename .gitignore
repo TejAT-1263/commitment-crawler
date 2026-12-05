@@ -34,3 +34,6 @@ scripts/generate_decision_memo_pdf.py
 scripts/generate_market_entry_scope_pdf.py
 evals/results/*
 !evals/results/README.md
+
+# Local git backups (contain the pre-cleanup history)
+*.bundle
