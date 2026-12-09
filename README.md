@@ -71,9 +71,22 @@ flowchart TD
 | `/cc delete` | Permanently delete all your data |
 | `/cc help` | The help message |
 
+## What you need
+
+| | Required? | What it's for | Where to get it |
+|---|---|---|---|
+| **Python 3.11+** | Yes | Runs the app | [python.org](https://python.org) |
+| **Supabase project** | Yes | Database. The app talks to Postgres through the Supabase API, so a bare Postgres server isn't enough. | [supabase.com](https://supabase.com) (the free tier is enough to try it) |
+| **Slack app** | Yes | Reads messages and sends the private prompts. You need admin rights in a Slack workspace, or permission to install apps there. | [api.slack.com/apps](https://api.slack.com/apps) |
+| **LLM API key** | Yes | Commitment detection. Works with any OpenAI-compatible endpoint; OpenRouter is the default. Usage is billed by your provider. | [openrouter.ai](https://openrouter.ai), or Groq or Together |
+| **A public HTTPS URL** | Yes | Slack has to reach your webhooks. On your own machine, use a tunnel. | [ngrok](https://ngrok.com) or [cloudflared](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/) |
+| **Google Cloud OAuth client** | Optional | Calendar blocking with `/cc connect` | [console.cloud.google.com](https://console.cloud.google.com) |
+| **Resend or Brevo key** | Optional | Email for signup verification and password resets | [resend.com](https://resend.com) or [brevo.com](https://brevo.com) |
+| **Gmail / WhatsApp / Logfire** | Optional | Extra inputs and tracing | See `.env.example` |
+
 ## Quick start
 
-**You'll need:** Python 3.11+, a [Supabase](https://supabase.com) project, a Slack app, and an API key for an OpenAI-compatible LLM provider. You'll also need a Google Cloud OAuth client if you want calendar blocking.
+### 1. Install and start it
 
 ```bash
 git clone https://github.com/TejAT-1263/commitment-crawler.git
@@ -81,27 +94,47 @@ cd commitment-crawler
 
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
+cp .env.example .env
+```
 
-cp .env.example .env      # fill in the values, see Configuration below
+Generate the two secrets and paste them into `.env`:
+
+```bash
+python -c "import secrets; print(secrets.token_hex(32))"                                   # JWT_SECRET
+python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"   # ENCRYPTION_KEY
+```
+
+```bash
 uvicorn main:app --reload --port 8000
 ```
 
-Open `http://localhost:8000/health` to check it's running. Interactive API docs are at `/docs`.
+Open `http://localhost:8000/health` to check it's running. Interactive API docs are at `/docs`. The app starts even before Slack and Supabase are filled in, so you can set them up one at a time.
 
-### 1. Set up the database
+### 2. Set up the database
 
-Run every file in `db/migrations/` in the Supabase SQL editor, in filename order. [CONTRIBUTING.md](CONTRIBUTING.md) explains the order for the few files that share a number.
+1. Create a Supabase project. Under **Project Settings → API**, copy the project URL into `SUPABASE_URL` and the `service_role` key into `SUPABASE_SERVICE_KEY`.
+2. Open the **SQL editor** and run every file in `db/migrations/` in filename order. Where two files share a number, run `002_multitenancy` before `002_add_auth_billing`, and `003_analytics` before `003_composio_column_rename`.
 
-### 2. Create the Slack app
+### 3. Get a public URL
 
-1. Go to [api.slack.com/apps](https://api.slack.com/apps), choose **Create New App**, then **From a manifest**.
-2. Paste `slack-app-manifest.example.yaml` and replace `https://example.com` with your public URL. For local development, a tunnel such as ngrok or cloudflared works.
-3. Copy the signing secret, client ID and client secret into `.env`.
-4. Install the app to your workspace through `GET /oauth/callback`. The **Add to Slack** button on the landing page does this for you.
+Run `ngrok http 8000` (or `cloudflared tunnel --url http://localhost:8000`) and set `APP_BASE_URL` in `.env` to the https address it prints. Restart the app afterwards.
 
-### 3. Connect Google Calendar (optional)
+### 4. Create the Slack app
 
-Create an OAuth client in Google Cloud. Add `{APP_BASE_URL}/connect-calendar/callback` as a redirect URI, and set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`. Each user then runs `/cc connect`.
+1. Go to [api.slack.com/apps](https://api.slack.com/apps), then **Create New App → From a manifest**.
+2. Paste in `slack-app-manifest.example.yaml`. Replace every `https://example.com` with your `APP_BASE_URL`; this covers the events, interactivity, slash command and `/oauth/callback` redirect URLs.
+3. From **Basic Information**, copy the signing secret, client ID and client secret into `.env`.
+4. Restart the app, open `APP_BASE_URL`, and click **Add to Slack** to install it into your workspace.
+5. Invite the bot to a channel (`/invite @Commitment Crawler`) and type something like *"I'll send the deck by Friday"*. You should get a private prompt.
+
+### 5. Connect Google Calendar (optional)
+
+1. In Google Cloud, enable the **Google Calendar API**, configure the OAuth consent screen, and create a **Web application** OAuth client.
+2. Add `{APP_BASE_URL}/connect-calendar/callback` as an authorised redirect URI.
+3. Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`, and restart the app.
+4. While the consent screen is in testing mode, add each user's Google account as a test user. Each user then runs `/cc connect`.
+
+`bash start.sh` handles the install steps in one go and runs a quick live LLM check before starting the server.
 
 ### Deploying
 

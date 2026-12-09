@@ -36,6 +36,7 @@ logfire==6.0.1
 # ── Auth (JWT + password hashing) ─────────────────────────────
 PyJWT==2.15.1   # replaces unmaintained python-jose
 bcrypt==5.1.0
+cryptography==51.0.1   # Fernet encryption of stored OAuth tokens (db/client.py)
 python-multipart==0.0.32
 
 # ── Tests ─────────────────────────────────────────────────────
