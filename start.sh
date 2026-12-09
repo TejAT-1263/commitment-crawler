@@ -1,6 +1,6 @@
 #!/bin/bash
 # Commitment Crawler — one-click setup & start
-# Run this from inside the commitment-crawler folder:
+# Run this from the repository root:
 #   bash start.sh
 
 set -e
@@ -33,9 +33,13 @@ source .venv/bin/activate
 echo "[2/4] Installing dependencies (this takes ~60 seconds the first time)..."
 pip install -r requirements.txt --quiet
 
-# 5. Check .env exists
+# 5. Make sure .env exists
 if [ ! -f ".env" ]; then
-  echo "ERROR: .env file not found. It should already be there — something went wrong."
+  cp .env.example .env
+  echo "[3/4] Created .env from .env.example."
+  echo ""
+  echo "      Fill in at least SLACK_*, SUPABASE_*, JWT_SECRET, ENCRYPTION_KEY and"
+  echo "      an LLM key (e.g. OPENROUTER_API_KEY), then run: bash start.sh"
   exit 1
 fi
 echo "[3/4] .env file found."

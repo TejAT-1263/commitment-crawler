@@ -25,11 +25,8 @@ from db.client import (
     get_org_weekly_stats,
     get_all_org_user_ids,
     get_unblocked_confirmed_commitments,
-    count_calendar_blocks_this_month,
     link_org_to_auth_user,
     get_app_user_by_id,
-    get_effective_plan,
-    PLAN_CONFIG,
 )
 from services.onboarder import send_admin_welcome_dm, send_calendar_connected_dm
 
@@ -59,12 +56,12 @@ async def slack_oauth_callback(request: Request):
     # in THIS browser when the install link was generated (blocks OAuth CSRF).
     state_user_id = verify_slack_install_state(state, request.cookies.get(SLACK_STATE_COOKIE, ""))
     if not state_user_id:
-        return HTMLResponse(_install_rejected_page("This install link is invalid or has expired. Please sign in at commitmentcrawler.com/auth and click Add to Slack from your dashboard."), status_code=401)
+        return HTMLResponse(_install_rejected_page(f"This install link is invalid or has expired. Please sign in at {settings.app_base_url}/auth and click Add to Slack from your dashboard."), status_code=401)
     state = state_user_id
 
     auth_user = await get_app_user_by_id(state)
     if not auth_user:
-        return HTMLResponse(_install_rejected_page("Your session is invalid or expired. Please sign in again at commitmentcrawler.com/auth."), status_code=401)
+        return HTMLResponse(_install_rejected_page(f"Your session is invalid or expired. Please sign in again at {settings.app_base_url}/auth."), status_code=401)
 
     # Exchange code for token
     async with httpx.AsyncClient() as http:
@@ -96,17 +93,12 @@ async def slack_oauth_callback(request: Request):
             admin_slack_user_id=admin_id,
         )
 
-    org_plan = "sandbox"
     if org_id:
-        # Fetch org plan so the welcome DM is honest about what's available
-        fresh_org = await get_org_by_team_id(team_id)
-        org_plan = fresh_org.get("plan", "sandbox") if fresh_org else "sandbox"
         await send_admin_welcome_dm(
             admin_user_id=admin_id,
             team_name=team_name,
             bot_token=bot_token,
             team_id=team_id,
-            plan=org_plan,
         )
         logfire.info("Org registered", team=team_name, org_id=org_id)
 
@@ -114,7 +106,7 @@ async def slack_oauth_callback(request: Request):
         await link_org_to_auth_user(org_id, state, admin_email=auth_user.get("email", ""))
         logfire.info("Org linked to auth user", org_id=org_id, user_id=state)
 
-    resp = HTMLResponse(content=_success_page(team_name, plan=org_plan), status_code=200)
+    resp = HTMLResponse(content=_success_page(team_name), status_code=200)
     resp.delete_cookie(SLACK_STATE_COOKIE, path="/oauth")
     return resp
 
@@ -236,25 +228,12 @@ async def connect_calendar_callback(request: Request, code: str = "", state: str
     bot_token = org_record.get("bot_token", "")
 
     # Retroactively block any commitments confirmed before calendar was connected.
-    # Applies to paid plans AND sandbox users who still have free slots.
-    plan_key = get_effective_plan(org_record)
-    plan_cfg = PLAN_CONFIG.get(plan_key, PLAN_CONFIG["sandbox"])
-    _FREE = 10
-    blocks_used = 0
-    if not plan_cfg["calendar_blocking"]:
-        blocks_used = await count_calendar_blocks_this_month(user, org_record["id"])
-
-    # On paid plan → always block; on sandbox → only if free slots remain
-    should_retroblock = plan_cfg["calendar_blocking"] or blocks_used < _FREE
     blocked_tasks: list[str] = []
 
-    if should_retroblock and bot_token:
+    if bot_token:
         pending = await get_unblocked_confirmed_commitments(user, org_record["id"])
         if pending:
             from services.calendar import schedule_commitment_block
-            # Sandbox: cap at remaining free slots so we don't exceed the 10-block limit
-            if not plan_cfg["calendar_blocking"]:
-                pending = pending[: _FREE - blocks_used]
             print(f"[calendar-callback] Blocking {len(pending)} pending commitment(s) for {user}")
             for record in pending:
                 if record.id:
@@ -325,15 +304,10 @@ a:hover{{background:#4338ca}}
 </div></body></html>"""
 
 
-def _success_page(team_name: str, plan: str = "sandbox") -> str:
+def _success_page(team_name: str) -> str:
     import html as html_lib
     safe_name = html_lib.escape(team_name)
-    is_paid = plan not in ("sandbox", "")
-    step3 = (
-        "<span>Every Sunday your team gets a personal integrity score. You get the full org view in your dashboard.</span>"
-        if is_paid else
-        "<span>Upgrade your plan to unlock calendar blocking, integrity scores, and admin insights — <a href='/app' style='color:#4f46e5'>open your dashboard →</a></span>"
-    )
+    step3 = "<span>Every Sunday your team gets a personal integrity score. You get the full org view in your dashboard.</span>"
     return f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
 <title>Commitment Crawler — Installation complete</title>

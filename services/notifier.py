@@ -90,10 +90,7 @@ def _build_confirmation_blocks(
             "action_id": "confirm_commitment_free",
             "value": record_id,
         }
-        context_text = (
-            f"Commitment Crawler · Confidence {extraction.confidence_score:.0%} · "
-            "_Calendar blocking available on paid plans_"
-        )
+        context_text = f"Commitment Crawler · Confidence {extraction.confidence_score:.0%}"
 
     blocks: list[dict] = []
 

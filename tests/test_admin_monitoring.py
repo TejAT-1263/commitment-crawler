@@ -15,14 +15,10 @@ def test_build_monitor_metrics_rolls_up_activation_and_retention():
     orgs = [
         {
             "id": "org-1",
-            "plan": "workspace",
-            "plan_status": "active",
             "created_at": "2026-07-01T00:00:00+00:00",
         },
         {
             "id": "org-2",
-            "plan": "sandbox",
-            "plan_status": "active",
             "created_at": "2026-08-10T00:00:00+00:00",
         },
     ]
@@ -56,7 +52,6 @@ def test_build_monitor_metrics_rolls_up_activation_and_retention():
     metrics = _build_monitor_metrics(orgs, users, commitments, now=now)
 
     assert metrics["total_orgs"] == 2
-    assert metrics["paid_orgs"] == 1
     assert metrics["calendar_connected_orgs"] == 1
     assert metrics["captured_orgs"] == 2
     assert metrics["followed_up_orgs"] == 1

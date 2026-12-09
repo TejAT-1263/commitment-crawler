@@ -92,28 +92,6 @@ def test_whatsapp_signature_rejects_empty_secret(monkeypatch):
     assert wa._verify_whatsapp_signature(body, sig) is False
 
 
-def _paddle_sig(secret: str, ts: int, body: bytes) -> str:
-    h1 = hmac.new(secret.encode(), f"{ts}:{body.decode()}".encode(), hashlib.sha256).hexdigest()
-    return f"ts={ts};h1={h1}"
-
-
-def test_paddle_signature_fresh_ok_stale_rejected(monkeypatch):
-    from routers import billing
-    monkeypatch.setattr(billing.settings, "paddle_webhook_secret", "whsec")
-    body = b'{"event_type":"x"}'
-    assert billing._verify_paddle_signature(body, _paddle_sig("whsec", int(time.time()), body))
-    stale = int(time.time()) - 3600
-    assert not billing._verify_paddle_signature(body, _paddle_sig("whsec", stale, body))
-
-
-# ── CSV formula injection ────────────────────────────────────────────────────
-
-def test_csv_cell_neutralises_formulas():
-    from routers.waitlist import _csv_cell
-    assert _csv_cell("=HYPERLINK(\"x\")") == '"\'=HYPERLINK(""x"")"'
-    assert _csv_cell("a@b.com") == '"a@b.com"'
-
-
 # ── Debug endpoints require admin ────────────────────────────────────────────
 
 @pytest.fixture
@@ -474,12 +452,8 @@ def origin_client():
     async def thing():
         return {"ok": True}
 
-    @app.post("/api/billing/webhook")
-    async def hook():
-        return {"ok": True}
-
     app.add_middleware(SameOriginWriteMiddleware)
-    return TestClient(app, base_url="https://www.commitmentcrawler.com")
+    return TestClient(app, base_url="https://cc.example.com")
 
 
 def test_cross_site_post_blocked(origin_client):
@@ -488,12 +462,8 @@ def test_cross_site_post_blocked(origin_client):
 
 
 def test_same_site_post_allowed(origin_client):
-    assert origin_client.post("/api/thing", headers={"origin": "https://www.commitmentcrawler.com"}).status_code == 200
+    assert origin_client.post("/api/thing", headers={"origin": "https://cc.example.com"}).status_code == 200
     assert origin_client.post("/api/thing", headers={"sec-fetch-site": "same-origin"}).status_code == 200
-
-
-def test_webhook_exempt_from_origin_check(origin_client):
-    assert origin_client.post("/api/billing/webhook", headers={"origin": "https://paddle.com"}).status_code == 200
 
 
 # ── CSP: no inline JavaScript anywhere ───────────────────────────────────────

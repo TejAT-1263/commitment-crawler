@@ -3,10 +3,6 @@
 window.CC_ACTIONS = window.CC_ACTIONS || {};
 Object.assign(window.CC_ACTIONS, {
   toggleFaq: function(el){ toggleFaq(el); },
-  photoFallback: function(el){
-    el.style.display = 'none';
-    if (el.nextElementSibling) el.nextElementSibling.style.display = 'flex';
-  },
 });
 
 /* ── MOBILE NAV ── */
@@ -135,20 +131,6 @@ function toggleFaq(btn){
   if(!wasOpen) item.classList.add('open');
 }
 
-/* ── STICKY TOAST ── */
-(function(){
-  var t=document.getElementById('toast'),x=document.getElementById('toastX');
-  if(!t) return;
-  var dismissed=false;
-  try{dismissed=sessionStorage.getItem('cc_toast')==='1'}catch(e){}
-  if(dismissed) return;
-  setTimeout(function(){t.classList.add('show')},2600);
-  if(x)x.addEventListener('click',function(){
-    t.classList.remove('show');
-    try{sessionStorage.setItem('cc_toast','1')}catch(e){}
-  });
-})();
-
 /* ── HERO MOCKUP LOOP ── */
 (function(){
   var botMsg=document.getElementById('bot-msg');
@@ -228,7 +210,6 @@ function toggleFaq(btn){
   var sectionMap = {
     'features': 'features',
     'how-it-works': 'how_it_works',
-    'pricing': 'pricing',
     'faq': 'faq',
   };
   var sectionObserver = new IntersectionObserver(function(entries) {
@@ -253,11 +234,4 @@ function toggleFaq(btn){
   }
   window.addEventListener('beforeunload', onUnload);
   window.addEventListener('pagehide', onUnload);
-})();
-
-
-// If the founder photo already failed before this script loaded, apply the fallback now.
-(function(){
-  var img = document.querySelector('img[data-error="photoFallback"]');
-  if (img && img.complete && img.naturalWidth === 0) window.CC_ACTIONS.photoFallback(img);
 })();

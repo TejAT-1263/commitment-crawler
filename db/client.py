@@ -548,7 +548,7 @@ async def get_upcoming_unreminded_commitments(hours_ahead: int = 4) -> list[dict
 
     Deliberately does NOT require calendar_event_id. get_expired_unresolved_
     commitments() filters on it, which silently excludes every user without
-    Google Calendar connected (all Sandbox-plan users) from accountability
+    Google Calendar connected from accountability
     entirely. A reminder should not depend on a calendar integration.
 
     Requires a `reminder_sent_at TIMESTAMPTZ` column on `commitments`:
@@ -648,28 +648,6 @@ async def save_integrity_score(
         print(f"[db] save_integrity_score FAILED user={user_id}: {exc}")
         logfire.error("save_integrity_score failed", user=user_id, error=str(exc))
         return False
-
-
-async def count_calendar_blocks_this_month(user_id: str, org_id: str) -> int:
-    """Count calendar-blocked commitments for a user in the current calendar month."""
-    from datetime import datetime, timezone
-    client = _get_client()
-    try:
-        now = datetime.now(timezone.utc)
-        month_start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0).isoformat()
-        res = (
-            client.table("commitments")
-            .select("id", count="exact")
-            .eq("user_id", user_id)
-            .eq("org_id", org_id)
-            .not_.is_("calendar_event_id", "null")
-            .gte("created_at", month_start)
-            .execute()
-        )
-        return res.count or 0
-    except Exception as exc:
-        print(f"[db] count_calendar_blocks_this_month FAILED user={user_id}: {exc}")
-        return 0
 
 
 async def delete_user_commitments(user_id: str, org_id: str) -> int:
@@ -942,110 +920,6 @@ async def get_page_view_stats() -> dict:
         return {"total": 0, "today": 0, "week": 0, "daily": {}}
 
 
-async def get_waitlist_signups() -> list[dict]:
-    """Fetch all waitlist signups sorted newest first."""
-    client = _get_client()
-    try:
-        res = (
-            client.table("waitlist")
-            .select("email, source, created_at")
-            .order("created_at", desc=True)
-            .execute()
-        )
-        return res.data or []
-    except Exception as exc:  # noqa: BLE001
-        print(f"[db] get_waitlist_signups FAILED: {exc}")
-        return []
-
-
-async def save_waitlist_email(email: str, source: str = "landing") -> bool:
-    """Store an email address on the waitlist. Silently ignores duplicates."""
-    client = _get_client()
-    try:
-        client.table("waitlist").upsert(
-            {"email": email, "source": source},
-            on_conflict="email",
-        ).execute()
-        return True
-    except Exception as exc:  # noqa: BLE001
-        print(f"[db] save_waitlist_email FAILED email={email}: {exc}")
-        logfire.error("save_waitlist_email failed", error=str(exc))
-        return False
-
-
-# ════════════════════════════════════════════════════════════
-#  PLAN CONFIG  (single source of truth for feature limits)
-# ════════════════════════════════════════════════════════════
-
-PLAN_CONFIG: dict[str, dict] = {
-    "sandbox": {
-        "display_name": "Free",
-        "price_display": "Free",
-        "user_limit": 1,
-        "monthly_commitment_limit": 10,
-        "calendar_blocking": False,
-        "follow_ups": False,
-        "integrity_scores": False,
-        "admin_dashboard": False,
-    },
-    "professional": {
-        "display_name": "Professional",
-        "price_display": "$9 / mo",
-        "user_min": 1,
-        "user_limit": 1,
-        "monthly_commitment_limit": None,
-        "calendar_blocking": True,
-        "follow_ups": True,
-        "integrity_scores": True,
-        "admin_dashboard": False,
-    },
-    "workspace": {
-        "display_name": "Workspace",
-        "price_display": "$7 / user / mo",
-        "user_min": 2,
-        "user_limit": 20,
-        "monthly_commitment_limit": None,
-        "calendar_blocking": True,
-        "follow_ups": True,
-        "integrity_scores": True,
-        "admin_dashboard": True,
-    },
-    "growth": {
-        "display_name": "Growth",
-        "price_display": "$5 / user / mo",
-        "user_min": 20,
-        "user_limit": 100,
-        "monthly_commitment_limit": None,
-        "calendar_blocking": True,
-        "follow_ups": True,
-        "integrity_scores": True,
-        "admin_dashboard": True,
-    },
-    "team": {
-        "display_name": "Workspace",
-        "price_display": "$7 / user / mo",
-        "user_min": 5,
-        "user_limit": 20,
-        "monthly_commitment_limit": None,
-        "calendar_blocking": True,
-        "follow_ups": True,
-        "integrity_scores": True,
-        "admin_dashboard": True,
-    },
-    # Promo-code trial — full professional features, shown as "Trial"
-    "trial": {
-        "display_name": "Trial",
-        "price_display": "Free Trial",
-        "user_limit": 1,
-        "monthly_commitment_limit": None,
-        "calendar_blocking": True,
-        "follow_ups": True,
-        "integrity_scores": True,
-        "admin_dashboard": False,
-    },
-}
-
-
 # ════════════════════════════════════════════════════════════
 #  APP USER helpers  (web auth accounts, not Slack users)
 # ════════════════════════════════════════════════════════════
@@ -1104,7 +978,7 @@ async def touch_app_user_login(user_id: str) -> None:
 
 
 # ════════════════════════════════════════════════════════════
-#  PLAN / BILLING helpers
+#  ORG / WORKSPACE helpers
 # ════════════════════════════════════════════════════════════
 
 async def get_org_by_admin_user_id(admin_user_id: str) -> Optional[dict]:
@@ -1155,114 +1029,6 @@ async def link_org_to_auth_user(org_id: str, admin_user_id: str, admin_email: st
         return False
 
 
-def get_effective_plan(org: dict) -> str:
-    """
-    Return the plan that should actually be enforced for this org right now.
-
-    Downgrades to 'sandbox' if any of these are true:
-      1. plan_status is 'canceled' or 'past_due'
-      2. plan_expires_at is set and the date has passed
-
-    This is the single source of truth used by the Slack pipeline,
-    scheduler, and integrity score service. When Paddle webhooks land,
-    they set plan_status and plan_expires_at — no other
-    code needs to change.
-    """
-    plan = org.get("plan") or "sandbox"
-    if plan == "sandbox":
-        return "sandbox"
-
-    # Status-based downgrade (set by Paddle webhook or manual admin action)
-    status = org.get("plan_status") or "active"
-    if status in ("canceled", "past_due"):
-        return "sandbox"
-
-    # Time-based downgrade — paid billing period lapsed without renewal
-    expires_raw = org.get("plan_expires_at")
-    if expires_raw:
-        try:
-            from dateutil import parser as dp
-            exp = dp.parse(str(expires_raw))
-            if exp.tzinfo is None:
-                exp = exp.replace(tzinfo=timezone.utc)
-            if exp < datetime.now(timezone.utc):
-                return "sandbox"
-        except Exception:
-            pass
-
-    return plan
-
-
-async def update_org_plan(
-    org_id: str,
-    plan_key: str,
-    plan_status: str = "active",
-    plan_expires_at: Optional[datetime] = None,
-    paid_seats: Optional[int] = None,
-    subscription_id: Optional[str] = None,
-    paddle_customer_id: Optional[str] = None,
-) -> bool:
-    """
-    Update an org's plan.
-    paid_seats — how many seats the admin actually purchased (from LS quantity).
-                 This is the real per-org user limit, enforced by the pipeline.
-    paddle_customer_id — Paddle ctm_xxx ID, stored for Paddle Retain (pwCustomer).
-    """
-    client = _get_client()
-    payload: dict = {"plan": plan_key, "plan_status": plan_status}
-    if plan_expires_at is not None:
-        payload["plan_expires_at"] = plan_expires_at.isoformat()
-    if paid_seats is not None:
-        payload["paid_seats"] = paid_seats
-    if subscription_id is not None:
-        payload["subscription_id"] = subscription_id
-    if paddle_customer_id is not None:
-        payload["paddle_customer_id"] = paddle_customer_id
-    try:
-        client.table("organizations").update(payload).eq("id", org_id).execute()
-        return True
-    except Exception as exc:
-        print(f"[db] update_org_plan FAILED org_id={org_id}: {exc}")
-        return False
-
-
-async def downgrade_expired_orgs() -> list[str]:
-    """
-    Find all orgs whose plan_expires_at has passed and downgrade them to sandbox.
-    Called by the daily scheduler job.
-    Returns list of org_ids that were downgraded.
-    """
-    client = _get_client()
-    now = datetime.now(timezone.utc).isoformat()
-    try:
-        res = (
-            client.table("organizations")
-            .select("id, slack_team_name, plan, bot_token, admin_slack_user_id")
-            .neq("plan", "sandbox")
-            .not_.is_("plan_expires_at", "null")
-            .lt("plan_expires_at", now)
-            .execute()
-        )
-        expired_orgs = res.data or []
-    except Exception as exc:
-        print(f"[db] downgrade_expired_orgs query FAILED: {exc}")
-        return []
-
-    downgraded = []
-    for org in expired_orgs:
-        org_id = org["id"]
-        try:
-            client.table("organizations").update(
-                {"plan": "sandbox", "plan_status": "canceled"}
-            ).eq("id", org_id).execute()
-            downgraded.append(org_id)
-            print(f"[billing] Downgraded {org.get('slack_team_name')} (org {org_id}) to sandbox — plan expired")
-        except Exception as exc:
-            print(f"[db] downgrade_expired_orgs update FAILED org_id={org_id}: {exc}")
-
-    return downgraded
-
-
 async def get_org_user_count(org_id: str) -> int:
     """Count distinct Slack users in an org (from the users table)."""
     client = _get_client()
@@ -1297,43 +1063,13 @@ async def get_org_monthly_commitment_count(org_id: str) -> int:
         return 0
 
 
-async def get_plan_notified_at(org_id: str) -> Optional[datetime]:
-    """Return the last time admin was DM'd about a plan limit."""
-    client = _get_client()
-    try:
-        res = (
-            client.table("organizations")
-            .select("plan_notified_at")
-            .eq("id", org_id)
-            .single()
-            .execute()
-        )
-        if res.data and res.data.get("plan_notified_at"):
-            from dateutil import parser as dp
-            return dp.parse(res.data["plan_notified_at"])
-        return None
-    except Exception:
-        return None
-
-
-async def set_plan_notified_now(org_id: str) -> None:
-    """Record that admin was just DM'd about a plan limit."""
-    client = _get_client()
-    try:
-        client.table("organizations").update(
-            {"plan_notified_at": datetime.now(timezone.utc).isoformat()}
-        ).eq("id", org_id).execute()
-    except Exception:
-        pass
-
-
 async def get_all_organizations_admin() -> list[dict]:
     """Superadmin: every org row, newest first."""
     client = _get_client()
     try:
         res = (
             client.table("organizations")
-            .select("id,slack_team_id,slack_team_name,plan,plan_status,plan_expires_at,admin_email,created_at")
+            .select("id,slack_team_id,slack_team_name,admin_email,created_at")
             .order("created_at", desc=True)
             .execute()
         )
@@ -1427,22 +1163,6 @@ async def get_commitment_activity_admin() -> list[dict]:
     except Exception as exc:
         print(f"[db] get_commitment_activity_admin FAILED: {exc}")
         return []
-
-
-async def get_org_by_subscription_id(sub_id: str) -> Optional[dict]:
-    """Find an org by its legacy subscription-id column if present."""
-    client = _get_client()
-    try:
-        res = (
-            client.table("organizations")
-            .select("*")
-            .eq("razorpay_subscription_id", sub_id)
-            .single()
-            .execute()
-        )
-        return res.data
-    except Exception:
-        return None
 
 
 async def save_gmail_token(user_id: str, org_id: str, token_data: dict) -> bool:
@@ -1592,151 +1312,3 @@ async def set_app_user_tokens_invalid_before(user_id: str, when: datetime) -> bo
     except Exception as exc:  # noqa: BLE001
         logfire.error("set_app_user_tokens_invalid_before failed", error=str(exc))
         return False
-
-
-# ════════════════════════════════════════════════════════════
-#  PROMO CODE helpers
-# ════════════════════════════════════════════════════════════
-
-async def get_promo_code(code: str) -> Optional[dict]:
-    """
-    Fetch a promo_codes row by the code string.
-    Returns None if not found or not active.
-    Does NOT enforce expiry or use-count — callers must check those.
-    """
-    client = _get_client()
-    try:
-        res = (
-            client.table("promo_codes")
-            .select("*")
-            .eq("code", code.upper().strip())
-            .eq("is_active", True)
-            .single()
-            .execute()
-        )
-        return res.data
-    except Exception as exc:
-        if "PGRST116" not in str(exc) and "no rows" not in str(exc).lower():
-            print(f"[db] get_promo_code FAILED code={code}: {exc}")
-        return None
-
-
-async def validate_promo_code(code: str) -> tuple[bool, str, Optional[dict]]:
-    """
-    Validate a promo code for use.
-    Returns (is_valid, error_message, promo_row).
-    error_message is "" when is_valid is True.
-    """
-    row = await get_promo_code(code)
-    if not row:
-        return False, "Invalid or inactive promo code.", None
-
-    # Check code expiry (the code itself, not the trial)
-    if row.get("expires_at"):
-        from dateutil.parser import parse as _parse_dt
-        try:
-            exp = _parse_dt(row["expires_at"])
-            if exp.tzinfo is None:
-                exp = exp.replace(tzinfo=timezone.utc)
-            if exp < datetime.now(timezone.utc):
-                return False, "This promo code has expired.", None
-        except Exception:
-            pass
-
-    # Check use limit
-    max_uses = row.get("max_uses")
-    if max_uses is not None and row.get("uses_count", 0) >= max_uses:
-        return False, "This promo code has already been used the maximum number of times.", None
-
-    return True, "", row
-
-
-async def redeem_promo_code(code_id: str, user_id: str) -> bool:
-    """
-    Record a redemption and increment uses_count atomically.
-    Returns False if the user already redeemed a code (UNIQUE constraint).
-    """
-    client = _get_client()
-    try:
-        # Insert redemption (UNIQUE on user_id prevents double-dipping)
-        client.table("promo_code_redemptions").insert({
-            "code_id": code_id,
-            "user_id": user_id,
-        }).execute()
-        # Increment uses_count
-        client.rpc("increment_promo_uses", {"code_id_arg": code_id}).execute()
-        return True
-    except Exception as exc:
-        err = str(exc)
-        if "duplicate" in err.lower() or "unique" in err.lower() or "23505" in err:
-            print(f"[db] redeem_promo_code: user {user_id} already redeemed a code")
-            return False
-        print(f"[db] redeem_promo_code FAILED code_id={code_id} user_id={user_id}: {exc}")
-        logfire.error("redeem_promo_code failed", code_id=code_id, user_id=user_id, error=err)
-        return False
-
-
-async def set_app_user_trial(user_id: str, trial_ends_at: datetime) -> bool:
-    """Set the trial_ends_at field on an app_users row."""
-    client = _get_client()
-    try:
-        client.table("app_users").update(
-            {"trial_ends_at": trial_ends_at.isoformat()}
-        ).eq("id", user_id).execute()
-        return True
-    except Exception as exc:  # noqa: BLE001
-        print(f"[db] set_app_user_trial FAILED user_id={user_id}: {exc}")
-        logfire.error("set_app_user_trial failed", user_id=user_id, error=str(exc))
-        return False
-
-
-async def create_promo_code(
-    code: str,
-    created_by: str,
-    description: str = "",
-    max_uses: Optional[int] = 1,
-    trial_days: int = 30,
-    expires_at: Optional[datetime] = None,
-) -> Optional[dict]:
-    """
-    Insert a new promo_codes row. Returns the row, or None if code already exists.
-    code is uppercased before insert.
-    """
-    client = _get_client()
-    payload: dict = {
-        "code": code.upper().strip(),
-        "created_by": created_by,
-        "description": description,
-        "max_uses": max_uses,
-        "trial_days": trial_days,
-        "is_active": True,
-    }
-    if expires_at is not None:
-        payload["expires_at"] = expires_at.isoformat()
-    try:
-        res = client.table("promo_codes").insert(payload).execute()
-        return res.data[0] if res.data else None
-    except Exception as exc:
-        err = str(exc)
-        if "duplicate" in err.lower() or "unique" in err.lower() or "23505" in err:
-            return None
-        print(f"[db] create_promo_code FAILED code={code}: {exc}")
-        logfire.error("create_promo_code failed", code=code, error=err)
-        return None
-
-
-async def get_all_promo_codes() -> list[dict]:
-    """Return all promo codes ordered by creation date (newest first). For admin use."""
-    client = _get_client()
-    try:
-        res = (
-            client.table("promo_codes")
-            .select("id,code,created_by,description,max_uses,uses_count,trial_days,expires_at,is_active,created_at")
-            .order("created_at", desc=True)
-            .execute()
-        )
-        return res.data or []
-    except Exception as exc:
-        print(f"[db] get_all_promo_codes FAILED: {exc}")
-        logfire.error("get_all_promo_codes failed", error=str(exc))
-        return []

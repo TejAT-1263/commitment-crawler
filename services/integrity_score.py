@@ -5,7 +5,7 @@ Every Sunday evening the agent sends each user a personalised DM:
   "You carried out 18 out of 19 commitments this week.
    Your integrity score is 94%. One open loop: [Follow up with Dennis]."
 
-Also generates org-level team digests for workspace plan admins.
+Also generates org-level team digests for workspace admins.
 """
 import logfire
 from slack_sdk.web.async_client import AsyncWebClient
@@ -14,9 +14,7 @@ from db.client import (
     get_all_org_user_ids,
     get_weekly_stats,
     get_org_by_team_id,
-    get_effective_plan,
     save_integrity_score,
-    PLAN_CONFIG,
 )
 from config import settings
 
@@ -121,14 +119,8 @@ async def send_user_integrity_digest(
 async def send_org_integrity_digests(org: dict) -> None:
     """
     Send the weekly digest to every user in an org.
-    Workspace / Professional plans also send the admin an org-wide summary.
-    Skipped for sandbox orgs — integrity scores are a paid feature.
+    The workspace admin also receives an org-wide summary.
     """
-    plan_key = get_effective_plan(org)
-    plan_cfg = PLAN_CONFIG.get(plan_key, {})
-    if not plan_cfg.get("integrity_scores", False):
-        return  # sandbox / lapsed plan doesn't get weekly scores
-
     org_id    = org["id"]
     bot_token = org["bot_token"]
     team_name = org["slack_team_name"]
@@ -150,16 +142,15 @@ async def send_org_integrity_digests(org: dict) -> None:
         except Exception as exc:  # noqa: BLE001
             logfire.error("Digest failed for user", user=slack_user_id, error=str(exc))
 
-    # Admin org summary (Workspace plan only — admin_dashboard feature)
-    if plan_cfg.get("admin_dashboard", False):
-        admin_id = org.get("admin_slack_user_id", "")
-        if admin_id and all_stats:
-            await _send_admin_org_digest(
-                admin_slack_id=admin_id,
-                team_name=team_name,
-                bot_token=bot_token,
-                user_stats=all_stats,
-            )
+    # Admin org summary
+    admin_id = org.get("admin_slack_user_id", "")
+    if admin_id and all_stats:
+        await _send_admin_org_digest(
+            admin_slack_id=admin_id,
+            team_name=team_name,
+            bot_token=bot_token,
+            user_stats=all_stats,
+        )
 
 
 async def _send_admin_org_digest(

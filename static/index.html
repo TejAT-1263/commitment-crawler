@@ -3,207 +3,15 @@
 <head>
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width,initial-scale=1"/>
-  <title>Slack Client Follow-Up Tool for Agencies | Commitment Crawler</title>
-  <meta name="description" content="Commitment Crawler helps agencies and client-service teams catch promises made in Slack, prevent missed follow-ups, and protect client trust before customers chase."/>
+  <title>Commitment Crawler - catch promises made in Slack</title>
+  <meta name="description" content="Commitment Crawler is a free, open-source Slack bot that catches promises made in chat, nudges the owner privately, and can block Google Calendar time before the deadline."/>
   <meta name="theme-color" content="#ffffff"/>
-
-  <!-- Open Graph -->
-  <meta property="og:type" content="website"/>
-  <meta property="og:title" content="Slack Client Follow-Up Tool for Agencies | Commitment Crawler"/>
-  <meta property="og:description" content="Prevent missed client follow-ups by catching promises made in Slack and nudging the right person privately."/>
-  <meta property="og:image" content="https://www.commitmentcrawler.com/static/og-image.png"/>
-  <meta property="og:image:width" content="1200"/>
-  <meta property="og:image:height" content="630"/>
-  <meta property="og:url" content="https://www.commitmentcrawler.com"/>
-  <meta property="og:site_name" content="Commitment Crawler"/>
-
-  <!-- Twitter Card -->
-  <meta name="twitter:card" content="summary_large_image"/>
-  <meta name="twitter:title" content="Slack Client Follow-Up Tool for Agencies | Commitment Crawler"/>
-  <meta name="twitter:description" content="Prevent missed client follow-ups by catching promises made in Slack and nudging the right person privately."/>
-  <meta name="twitter:image" content="https://www.commitmentcrawler.com/static/og-image.png"/>
-  <link rel="canonical" href="https://www.commitmentcrawler.com/"/>
-  <script type="application/ld+json">
-  {
-    "@context": "https://schema.org",
-    "@type": "WebSite",
-    "name": "Commitment Crawler",
-    "url": "https://www.commitmentcrawler.com",
-    "description": "Slack client follow-up tool for agencies and client-service teams. AI detects commitments in conversation and privately nudges the owner before deadlines.",
-    "publisher": {
-      "@type": "Organization",
-      "name": "Commitment Crawler AI",
-      "url": "https://www.commitmentcrawler.com",
-      "logo": {"@type": "ImageObject", "url": "https://www.commitmentcrawler.com/static/logo.png"},
-      "sameAs": [
-        "https://www.linkedin.com/company/commitment-crawler/",
-        "https://www.youtube.com/@CommitmentCrawler"
-      ]
-    }
-  }
-  </script>
-  <script type="application/ld+json">
-  {
-    "@context": "https://schema.org",
-    "@type": "SoftwareApplication",
-    "name": "Commitment Crawler",
-    "applicationCategory": "BusinessApplication",
-    "operatingSystem": "Slack",
-    "description": "Slack client follow-up tool for agencies and client-service teams that catches commitments in conversation before client work slips.",
-    "keywords": "slack follow-through tool, slack client follow-up tracking, slack accountability for agencies, slack commitment tracker",
-    "url": "https://www.commitmentcrawler.com",
-    "logo": "https://www.commitmentcrawler.com/static/logo.png",
-    "screenshot": "https://www.commitmentcrawler.com/static/og-image.png",
-    "offers": [
-      {
-        "@type": "Offer",
-        "name": "Sandbox",
-        "price": "0",
-        "priceCurrency": "USD",
-        "description": "1 user, 10 commitments/month"
-      },
-      {
-        "@type": "Offer",
-        "name": "Professional",
-        "price": "9",
-        "priceCurrency": "USD",
-        "description": "1 user, unlimited commitments, calendar blocking, and follow-ups"
-      },
-      {
-        "@type": "Offer",
-        "name": "Workspace",
-        "price": "7",
-        "priceCurrency": "USD",
-        "description": "2-20 users, per user per month, all core team features"
-      },
-      {
-        "@type": "Offer",
-        "name": "Growth",
-        "price": "5",
-        "priceCurrency": "USD",
-        "description": "20-100 users, per user per month"
-      }
-    ],
-    "publisher": {
-      "@type": "Organization",
-      "name": "Commitment Crawler AI",
-      "url": "https://www.commitmentcrawler.com"
-    }
-  }
-  </script>
-  <script type="application/ld+json">
-  {
-    "@context": "https://schema.org",
-    "@type": "Organization",
-    "name": "Commitment Crawler AI",
-    "url": "https://www.commitmentcrawler.com",
-    "logo": "https://www.commitmentcrawler.com/static/logo.png",
-    "contactPoint": {
-      "@type": "ContactPoint",
-      "email": "commitmentcrawler@gmail.com",
-      "contactType": "customer support"
-    },
-    "sameAs": [
-      "https://www.linkedin.com/company/commitment-crawler/",
-      "https://www.youtube.com/@CommitmentCrawler"
-    ]
-  }
-  </script>
-  <script type="application/ld+json">
-  {
-    "@context": "https://schema.org",
-    "@type": "FAQPage",
-    "mainEntity": [
-      {
-        "@type": "Question",
-        "name": "Does Commitment Crawler need to be invited to Slack channels?",
-        "acceptedAnswer": {
-          "@type": "Answer",
-          "text": "Yes - type /invite @CommitmentCrawler in any channel you want active. This is by design: you choose exactly which channels Commitment Crawler participates in. The admin welcome DM walks you through which channels to start with."
-        }
-      },
-      {
-        "@type": "Question",
-        "name": "What do other people in the channel see when a commitment is detected?",
-        "acceptedAnswer": {
-          "@type": "Answer",
-          "text": "Nothing. The nudge is an ephemeral Slack message visible only to the person who made the commitment. No public callouts, and no notifications to teammates or managers."
-        }
-      },
-      {
-        "@type": "Question",
-        "name": "Does Commitment Crawler work in Slack direct messages?",
-        "acceptedAnswer": {
-          "@type": "Answer",
-          "text": "Commitment Crawler only participates in channels it's been explicitly invited to. Human-to-human DMs are private and completely outside its scope by design."
-        }
-      },
-      {
-        "@type": "Question",
-        "name": "Does Commitment Crawler work with non-English Slack messages?",
-        "acceptedAnswer": {
-          "@type": "Answer",
-          "text": "Yes - the underlying AI model understands commitment language across multiple languages including Hindi, Spanish, French, German, Portuguese, Japanese, and mixed-language messages like Hinglish."
-        }
-      },
-      {
-        "@type": "Question",
-        "name": "What if Commitment Crawler picks up things that aren't real commitments?",
-        "acceptedAnswer": {
-          "@type": "Answer",
-          "text": "Commitment Crawler is designed to be conservative, and every notification includes a one-tap Dismiss so the person who made the message has the final say. That confirmation step matters because the product should feel helpful, not noisy."
-        }
-      },
-      {
-        "@type": "Question",
-        "name": "Does Commitment Crawler work with Google Calendar? What about Outlook?",
-        "acceptedAnswer": {
-          "@type": "Answer",
-          "text": "Google Calendar is supported today. Each user can connect it individually, and confirmed commitments can create focus blocks before the deadline on supported plans. Outlook and Microsoft 365 are on the roadmap."
-        }
-      },
-      {
-        "@type": "Question",
-        "name": "Can I cancel my Commitment Crawler plan any time?",
-        "acceptedAnswer": {
-          "@type": "Answer",
-          "text": "Yes. Cancel any time from your dashboard. Your plan stays active until the end of the billing period, then automatically moves to the free Sandbox tier. Your data stays in your account - no lock-in."
-        }
-      },
-      {
-        "@type": "Question",
-        "name": "How is Slack data stored in Commitment Crawler, and can I delete it?",
-        "acceptedAnswer": {
-          "@type": "Answer",
-          "text": "Commitment Crawler stores only a short excerpt of the message that triggered a detected commitment, the extracted task summary and deadline, and Slack user IDs - never your full message history or DMs. Google Calendar access tokens are encrypted at rest. Any team member can run /cc delete in Slack to permanently erase their commitments, calendar connection, and profile."
-        }
-      },
-      {
-        "@type": "Question",
-        "name": "How much does Commitment Crawler cost?",
-        "acceptedAnswer": {
-          "@type": "Answer",
-          "text": "Commitment Crawler offers a free Sandbox tier (1 user, 10 commitments/month), a Professional plan at $9/month (1 user, unlimited commitments), a Workspace plan at $7/user/month (2-20 users), and a Growth plan at $5/user/month (20-100 users). All paid plans include calendar blocking and accountability follow-ups."
-        }
-      },
-      {
-        "@type": "Question",
-        "name": "How is Commitment Crawler different from Slack AI or Slack's built-in reminders?",
-        "acceptedAnswer": {
-          "@type": "Answer",
-          "text": "Slack AI helps after the conversation with summaries and search. Commitment Crawler acts at the moment a promise is made - catching 'I'll send it' or 'I'll follow up' in real-time, sending a private nudge only to the person who committed, and auto-blocking their calendar before the deadline. It specializes in follow-through, not recall."
-        }
-      }
-    ]
-  }
-  </script>
   <link rel="icon" href="/favicon.ico" sizes="any"/><link rel="icon" type="image/png" sizes="48x48" href="/static/favicon-48.png"/><link rel="icon" type="image/png" sizes="96x96" href="/static/favicon-96.png"/><link rel="icon" type="image/png" sizes="192x192" href="/static/favicon-192.png"/><link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png"/>
   <link rel="preconnect" href="https://fonts.googleapis.com"/>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
   <link href="https://fonts.googleapis.com/css2?family=Platypi:ital,wght@0,300..800;1,300..800&display=swap" rel="stylesheet"/>
   <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&display=swap" rel="stylesheet"/>
   <link rel="stylesheet" href="/static/css/sc.css?v=3"/>
-<script defer src="https://grow-or-die.com/grow-or-die.js" data-site-key="god_web_93a801ac36b94dd68c9755aa9d8a254c9b7e97aca31c4a7a879b41a7589eff27"></script>
 <script src="/static/js/actions.js"></script>
 </head>
 <body class="sc-index">
@@ -217,12 +25,9 @@
       <div class="sc-nav-pill">
         <a href="#how-it-works">How it works</a>
         <a href="#features">Features</a>
-        <a href="#pricing">Pricing</a>
-        <a href="/blog">Blog</a>
-        <a href="/changelog">Changelog</a>
         <a href="#faq">FAQ</a>
       </div>
-      <a href="/auth?mode=signup" class="sc-btn sc-btn-primary" data-cta-name="nav_cta">Get started<span class="sc-btn-suffix"> - Free</span></a>
+      <a href="/auth?mode=signup" class="sc-btn sc-btn-primary" data-cta-name="nav_cta">Get started</a>
       <a href="/auth" class="sc-nav-icon" aria-label="Sign in" title="Sign in">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
       </a>
@@ -235,9 +40,6 @@
 <div class="sc-nav-mobile" id="navMobile">
   <a href="#how-it-works">How it works</a>
   <a href="#features">Features</a>
-  <a href="#pricing">Pricing</a>
-  <a href="/blog">Blog</a>
-  <a href="/changelog">Changelog</a>
   <a href="#faq">FAQ</a>
   <a href="/auth">Sign in</a>
 </div>
@@ -248,21 +50,16 @@
   <div class="sc-container">
    <div class="sc-hero-grid">
     <div>
-    <a href="/slack-admin-review" class="sc-hero-badge">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3Z"/><path d="m9 12 2 2 4-4"/></svg>
-      <span>Slack Marketplace listing submitted</span>
-    </a>
-
     <h1 class="sc-h1">Stop client promises from<br/><span class="sc-em">disappearing in Slack.</span></h1>
 
-    <p class="sc-lead">When someone says &ldquo;I'll send it today,&rdquo; &ldquo;I'll follow up,&rdquo; or &ldquo;I'll get that to the client by Friday&rdquo; in Slack, that promise should not die in the scroll. <a href="/commitment-tracker" class="sc-link">Commitment Crawler</a> catches the promise in-channel, nudges the right person privately, and helps client-facing work get done before a customer has to chase.</p>
+    <p class="sc-lead">When someone says &ldquo;I'll send it today,&rdquo; &ldquo;I'll follow up,&rdquo; or &ldquo;I'll get that to the client by Friday&rdquo; in Slack, that promise should not die in the scroll. Commitment Crawler catches the promise in-channel, nudges the right person privately, and helps client-facing work get done before a customer has to chase.</p>
 
-    <p class="sc-hero-meta">Admin install · Invited channels only · Optional Google Calendar per user</p>
+    <p class="sc-hero-meta">Free and open source (MIT) · Invited channels only · Optional Google Calendar per user</p>
 
     <div class="sc-hero-ctas">
       <a href="/auth?mode=signup" id="hero-cta" class="sc-btn sc-btn-primary sc-btn-lg" data-cta-name="hero_add_to_slack">
         <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M5.042 15.165a2.528 2.528 0 0 1-2.52 2.523A2.528 2.528 0 0 1 0 15.165a2.527 2.527 0 0 1 2.522-2.52h2.52v2.52zM6.313 15.165a2.527 2.527 0 0 1 2.521-2.52 2.527 2.527 0 0 1 2.521 2.52v6.313A2.528 2.528 0 0 1 8.834 24a2.528 2.528 0 0 1-2.521-2.522v-6.313zM8.834 5.042a2.528 2.528 0 0 1-2.521-2.52A2.528 2.528 0 0 1 8.834 0a2.528 2.528 0 0 1 2.521 2.522v2.52H8.834zM8.834 6.313a2.528 2.528 0 0 1 2.521 2.521 2.528 2.528 0 0 1-2.521 2.521H2.522A2.528 2.528 0 0 1 0 8.834a2.528 2.528 0 0 1 2.522-2.521h6.312zM18.956 8.834a2.528 2.528 0 0 1 2.522-2.521A2.528 2.528 0 0 1 24 8.834a2.528 2.528 0 0 1-2.522 2.521h-2.522V8.834zM17.688 8.834a2.528 2.528 0 0 1-2.523 2.521 2.527 2.527 0 0 1-2.52-2.521V2.522A2.527 2.527 0 0 1 15.165 0a2.528 2.528 0 0 1 2.523 2.522v6.312zM15.165 18.956a2.528 2.528 0 0 1 2.523 2.522A2.528 2.528 0 0 1 15.165 24a2.527 2.527 0 0 1-2.52-2.522v-2.522h2.52zM15.165 17.688a2.527 2.527 0 0 1-2.52-2.523 2.526 2.526 0 0 1 2.52-2.52h6.313A2.527 2.527 0 0 1 24 15.165a2.528 2.528 0 0 1-2.522 2.523h-6.313z"/></svg>
-        Add to Slack - Free
+        Add to Slack
       </a>
       <a href="#how-it-works" class="sc-btn sc-btn-outline sc-btn-lg">See the rollout</a>
     </div>
@@ -385,120 +182,6 @@
   </div>
 </section>
 
-<!-- ══════════ BUILT-FOR BAND ══════════ -->
-<div class="sc-band" style="margin-top:76px">
-  <span class="sc-band-label">Built for</span>
-  <div class="sc-band-mask">
-    <div class="sc-band-track">
-      <span>Agencies &amp; consultants</span><span>Client-services teams</span><span>Account managers</span><span>Delivery leads</span><span>Agencies &amp; consultants</span><span>Client-services teams</span><span>Account managers</span><span>Delivery leads</span>
-    </div>
-  </div>
-</div>
-
-
-<!-- ══════════ LISTED ON ══════════ -->
-<div class="sc-listed-bar" aria-label="Featured and listed on">
-  <div class="sc-listed-inner">
-    <span class="sc-listed-label">Listed on</span>
-    <a href="https://www.producthunt.com/products/commitment-crawler-ai-for-slack-teams" target="_blank" rel="noopener" class="sc-listed-item" aria-label="Product Hunt">
-      <svg viewBox="0 0 40 40" width="20" height="20" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="20" cy="20" r="20" fill="#DA552F"/><path d="M22.5 20a2.5 2.5 0 0 0 0-5H16v10h2v-5h4.5zm0-7A4.5 4.5 0 0 1 27 17.5a4.5 4.5 0 0 1-4.5 4.5H18V25h-4V13h8.5z" fill="#fff"/></svg>
-      <span>Product Hunt</span>
-    </a>
-    <span class="sc-listed-sep" aria-hidden="true">·</span>
-    <div class="sc-listed-item sc-listed-slack" aria-label="Slack Marketplace (under review)">
-      <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M5.042 15.165a2.528 2.528 0 0 1-2.52 2.523A2.528 2.528 0 0 1 0 15.165a2.527 2.527 0 0 1 2.522-2.52h2.52v2.52zM6.313 15.165a2.527 2.527 0 0 1 2.521-2.52 2.527 2.527 0 0 1 2.521 2.52v6.313A2.528 2.528 0 0 1 8.834 24a2.528 2.528 0 0 1-2.521-2.522v-6.313zM8.834 5.042a2.528 2.528 0 0 1-2.521-2.52A2.528 2.528 0 0 1 8.834 0a2.528 2.528 0 0 1 2.521 2.522v2.52H8.834zM8.834 6.313a2.528 2.528 0 0 1 2.521 2.521 2.528 2.528 0 0 1-2.521 2.521H2.522A2.528 2.528 0 0 1 0 8.834a2.528 2.528 0 0 1 2.522-2.521h6.312zM18.956 8.834a2.528 2.528 0 0 1 2.522-2.521A2.528 2.528 0 0 1 24 8.834a2.528 2.528 0 0 1-2.522 2.521h-2.522V8.834zM17.688 8.834a2.528 2.528 0 0 1-2.523 2.521 2.527 2.527 0 0 1-2.52-2.521V2.522A2.527 2.527 0 0 1 15.165 0a2.528 2.528 0 0 1 2.523 2.522v6.312zM15.165 18.956a2.528 2.528 0 0 1 2.523 2.522A2.528 2.528 0 0 1 15.165 24a2.527 2.527 0 0 1-2.52-2.522v-2.522h2.52zM15.165 17.688a2.527 2.527 0 0 1-2.52-2.523 2.526 2.526 0 0 1 2.52-2.52h6.313A2.527 2.527 0 0 1 24 15.165a2.528 2.528 0 0 1-2.522 2.523h-6.313z"/></svg>
-      <span>Slack Marketplace <em>(review pending)</em></span>
-    </div>
-  </div>
-</div>
-
-<!-- ══════════ TRUST BAR ══════════ -->
-<div class="sc-trust-bar" aria-label="Trust signals">
-  <div class="sc-trust-bar-inner">
-    <div class="sc-trust-item">
-      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" width="16" height="16"><path d="M10 2a8 8 0 1 0 0 16A8 8 0 0 0 10 2z"/><path d="m7 10 2 2 4-4" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      <span>Slack-reviewed &amp; listed</span>
-    </div>
-    <span class="sc-trust-sep" aria-hidden="true">·</span>
-    <div class="sc-trust-item">
-      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" width="16" height="16"><rect x="3" y="11" width="14" height="8" rx="2"/><path d="M7 11V7a3 3 0 0 1 6 0v4" stroke-linecap="round"/></svg>
-      <span>Private nudges, no public callouts</span>
-    </div>
-    <span class="sc-trust-sep" aria-hidden="true">·</span>
-    <div class="sc-trust-item">
-      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" width="16" height="16"><path d="M10 2v4M10 14v4M4.22 4.22l2.83 2.83M12.95 12.95l2.83 2.83M2 10h4M14 10h4M4.22 15.78l2.83-2.83M12.95 7.05l2.83-2.83"/></svg>
-      <span>30-second setup</span>
-    </div>
-    <span class="sc-trust-sep" aria-hidden="true">·</span>
-    <div class="sc-trust-item">
-      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" width="16" height="16"><path d="M3 10h14M3 6h14M3 14h9" stroke-linecap="round"/></svg>
-      <span>No manual entry ever</span>
-    </div>
-    <span class="sc-trust-sep" aria-hidden="true">·</span>
-    <div class="sc-trust-item">
-      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" width="16" height="16"><path d="M10 2a6 6 0 0 1 6 6c0 4-6 10-6 10S4 12 4 8a6 6 0 0 1 6-6z"/><circle cx="10" cy="8" r="2" fill="currentColor" stroke="none"/></svg>
-      <span>Free to start</span>
-    </div>
-  </div>
-</div>
-
-<!-- ══════════ LIVE STATS ══════════ -->
-<div class="sc-stats-bar">
-  <div class="sc-stats-bar-inner">
-    <div class="sc-stat">
-      <span class="sc-stat-num" id="stat-commitments">—</span>
-      <span class="sc-stat-label">commitments tracked</span>
-    </div>
-    <div class="sc-stat">
-      <span class="sc-stat-num" id="stat-workspaces">—</span>
-      <span class="sc-stat-label">Slack workspaces</span>
-    </div>
-    <div class="sc-stat">
-      <span class="sc-stat-num">Live</span>
-      <span class="sc-stat-label">updated in real time</span>
-    </div>
-  </div>
-</div>
-
-<!-- ══════════ ACTIVITY STRIP ══════════ -->
-<div class="sc-activity-strip" aria-label="Recent activity">
-  <div class="sc-activity-inner">
-    <span class="sc-activity-live"><span class="sc-activity-dot"></span>Recent installs</span>
-    <span class="sc-activity-item"><span class="sc-activity-dot"></span>14-person agency added to client channels</span>
-    <span class="sc-activity-item"><span class="sc-activity-dot"></span>Delivery team caught 3 missed follow-ups in week 1</span>
-    <span class="sc-activity-item"><span class="sc-activity-dot"></span>SaaS team activated Google Calendar sync</span>
-    <span class="sc-activity-item"><span class="sc-activity-dot"></span>Consulting firm connected 8 channels</span>
-  </div>
-</div>
-
-<!-- ══════════ VALUE STORY ══════════ -->
-<section class="sc-section sc-dots">
-  <div class="sc-container">
-    <div class="sc-center" style="margin-bottom:56px">
-      <span class="sc-eyebrow">Where it pays off</span>
-      <h2 class="sc-h2">Turn vague pain into<br/>client-facing outcomes.</h2>
-      <p class="sc-lead" style="margin:20px auto 0;text-align:center">The product is strongest where missed promises create awkward chasing, rework, and trust erosion with clients or internal stakeholders.</p>
-    </div>
-    <div class="sc-cards">
-      <div class="sc-card sc-anim">
-        <svg class="sc-card-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a2 2 0 0 1 2 2c0 .74-.4 1.39-1 1.73V7h1a7 7 0 0 1 7 7h1a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1h-1v1a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-1H2a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1h1a7 7 0 0 1 7-7h1V5.73c-.6-.34-1-.99-1-1.73a2 2 0 0 1 2-2z"/><circle cx="9" cy="14" r="1" fill="currentColor"/><circle cx="15" cy="14" r="1" fill="currentColor"/></svg>
-        <h4>Recover client follow-ups before they go stale</h4>
-        <p>When someone says they will send pricing, a recap, or a revision, the system catches the promise before the client has to ask what happened.</p>
-      </div>
-      <div class="sc-card sc-anim">
-        <svg class="sc-card-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>
-        <h4>Reduce dropped deliverables and rework</h4>
-        <p>The expensive miss is often not the work itself. It is the re-explanation, re-planning, and status chasing that happens after a promise quietly disappears.</p>
-      </div>
-      <div class="sc-card sc-anim">
-        <svg class="sc-card-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
-        <h4>Cut awkward chasing time for leads and PMs</h4>
-        <p>Nudges stay private to the person who made the promise, which helps teams recover follow-through without turning every miss into a public escalation.</p>
-      </div>
-    </div>
-  </div>
-</section>
-
 <!-- ══════════ HOW IT WORKS ══════════ -->
 <section class="sc-hiw" id="how-it-works">
  <div class="sc-hiw-sticky" id="hiwSticky">
@@ -517,7 +200,7 @@
         <h4>Detect</h4>
         <p>Action item, owner, deadline</p>
       </div>
-      <div class="sc-step" data-cap="A private nudge asks the owner to confirm or dismiss. If they connect Google Calendar and their plan supports it, one tap creates a focus block before the deadline.">
+      <div class="sc-step" data-cap="A private nudge asks the owner to confirm or dismiss. If they connect Google Calendar, one tap creates a focus block before the deadline.">
         <div class="sc-step-n">03</div>
         <h4>Confirm</h4>
         <p>Confirm, then optionally block time</p>
@@ -537,146 +220,6 @@
     </div>
   </div>
  </div>
-</section>
-
-<!-- ══════════ DIFFERENTIATION ══════════ -->
-<section class="sc-section">
-  <div class="sc-container">
-    <div class="sc-split" style="margin-bottom:32px;align-items:end">
-      <div>
-        <span class="sc-eyebrow">Where it fits</span>
-        <h2 class="sc-h2">Not another task board.<br/>A follow-through layer for client-facing Slack work.</h2>
-      </div>
-      <p class="sc-lead">Buyers usually place Commitment Crawler against manual task capture, meeting note tools, or Slack's native features. The cleanest explanation is this: it specializes in promises made in conversation before they become missed client-facing work.</p>
-    </div>
-    <div class="sc-resource-grid">
-      <a class="sc-resource-card" href="/slack-accountability-bot">
-        <span class="sc-resource-kicker">Slack accountability bot</span>
-        <h3 class="sc-resource-title">Auto-detect commitments without manual entry</h3>
-        <p class="sc-resource-copy">Commitment Crawler is a Slack accountability bot that reads channels, catches promises in real time, and privately nudges only the person who made them. Nothing to type, nothing to remember.</p>
-      </a>
-      <a class="sc-resource-card" href="/track-slack-tasks">
-        <span class="sc-resource-kicker">Track Slack tasks</span>
-        <h3 class="sc-resource-title">Stop losing tasks that live as sentences in Slack</h3>
-        <p class="sc-resource-copy">Most Slack tasks are never captured. They're born as "I'll send it" and disappear into scroll. Here's why that happens and how to stop it automatically.</p>
-      </a>
-      <a class="sc-resource-card" href="/slack-lists-vs-commitment-crawler">
-        <span class="sc-resource-kicker">Compared to task tools</span>
-        <h3 class="sc-resource-title">It catches the promise before anyone creates a task</h3>
-        <p class="sc-resource-copy">Slack Lists and task managers help once someone logs the work. Commitment Crawler focuses on the moment a commitment is made and would otherwise disappear into scroll.</p>
-      </a>
-      <a class="sc-resource-card" href="/meeting-follow-up-accountability">
-        <span class="sc-resource-kicker">Compared to meeting note tools</span>
-        <h3 class="sc-resource-title">It is built for follow-through, not just recap</h3>
-        <p class="sc-resource-copy">Meeting tools summarize what happened after the call. Commitment Crawler helps the owner actually act on the promise that was made in Slack around the work.</p>
-      </a>
-      <a class="sc-resource-card" href="/agency-accountability-slack">
-        <span class="sc-resource-kicker">Compared to generic productivity tools</span>
-        <h3 class="sc-resource-title">It is clearest for client-facing teams</h3>
-        <p class="sc-resource-copy">Agencies, consultants, and delivery teams feel the pain fastest because dropped promises turn into churn, rework, and awkward client follow-ups.</p>
-      </a>
-    </div>
-  </div>
-</section>
-
-<section class="sc-section-tight">
-  <div class="sc-container">
-    <div class="sc-frame sc-frame-pad">
-      <div class="sc-split sc-split-narrow" style="align-items:start">
-        <div>
-          <span class="sc-eyebrow">Trust strip</span>
-          <h2 class="sc-h2" style="font-size:clamp(1.7rem,2.8vw,2.3rem)">Built to feel safe enough for real workspace rollout</h2>
-        </div>
-        <div>
-          <div class="sc-secure">
-            <span>Slack Marketplace listing submitted</span>
-            <span>Invited channels only</span>
-            <span>Private nudges only</span>
-            <span>No full-message history storage</span>
-            <span>Self-serve deletion with <code>/cc delete</code></span>
-          </div>
-          <p class="sc-body" style="margin-top:18px">If you are evaluating the product as an admin, use the <a href="/slack-admin-review" class="sc-link">Slack admin review page</a>. If you are deciding whether this feels safe as a team member, use the <a href="/team-member-guide" class="sc-link">team member guide</a>.</p>
-        </div>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- ══════════ ANTI-SLACK-AI ══════════ -->
-<section class="sc-section-tight">
-  <div class="sc-container">
-    <div class="sc-frame sc-frame-pad">
-      <div class="sc-split sc-split-narrow" style="align-items:start">
-        <div>
-          <span class="sc-eyebrow">Why not just Slack AI?</span>
-          <h2 class="sc-h2" style="font-size:clamp(1.8rem,3vw,2.7rem)">Slack AI helps after the conversation.<br/>Commitment Crawler helps at the moment a promise is made.</h2>
-          <p class="sc-body" style="margin-top:18px;max-width:52ch">Slack is getting better at summaries, search, and workflow automation. That is real. Commitment Crawler is narrower on purpose: it specializes in the specific moment someone says “I’ll send it,” “I’ll follow up,” or “I’ll take care of it” and helps that promise survive beyond the scroll.</p>
-          <div class="cta-actions" style="margin-top:24px">
-            <a class="sc-btn sc-btn-primary" href="/slack-ai-vs-commitment-crawler" data-cta-name="slack_ai_compare_cta">See the comparison</a>
-            <a class="sc-btn sc-btn-outline" href="/agency-accountability-slack" data-cta-name="slack_ai_agency_cta">See best-fit teams</a>
-          </div>
-        </div>
-        <div class="sc-compare sc-anim">
-          <div class="sc-compare-before">
-            <h4>Slack AI is strongest for</h4>
-            <ul>
-              <li>Conversation summaries and recaps</li>
-              <li>Searching across messages and files</li>
-              <li>General workflow automation inside Slack</li>
-              <li>Helping teams remember what was said</li>
-            </ul>
-          </div>
-          <div class="sc-compare-after">
-            <h4>Commitment Crawler is strongest for</h4>
-            <ul>
-              <li>Catching promises the moment they are made</li>
-              <li>Private nudges instead of public callouts</li>
-              <li>Turning confirmed commitments into protected calendar time</li>
-              <li>Helping client-facing teams follow through before work slips</li>
-            </ul>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- ══════════ BEFORE / AFTER ══════════ -->
-<section class="sc-section-tight">
-  <div class="sc-container">
-    <div class="sc-split" style="margin-bottom:0">
-      <div>
-        <span class="sc-eyebrow">The difference</span>
-        <h2 class="sc-h2">What changes after the message is sent</h2>
-        <p class="sc-lead" style="margin-top:22px">Nothing about how your team talks has to change. The shift is that commitments stop living only in memory, Slack scroll, and good intentions.</p>
-        <a href="/auth?mode=signup" class="sc-btn sc-btn-outline" style="margin-top:26px" data-cta-name="compare_cta">Add to Slack - Free <span class="sc-arrow">→</span></a>
-      </div>
-      <div class="sc-compare sc-anim">
-        <div class="sc-compare-before">
-          <h4>Without Commitment Crawler</h4>
-          <ul>
-            <li>&ldquo;Messages get buried&rdquo; - you scrolled past it and forgot</li>
-            <li>&ldquo;I forgot I promised that&rdquo; - until someone asked you</li>
-            <li>Half your day copying things from Slack into a system of record</li>
-            <li>&ldquo;Who owns this?&rdquo; - no one, apparently</li>
-            <li>Meetings just to re-align on what was already agreed</li>
-            <li>Dropped commitments nobody noticed until it was too late</li>
-          </ul>
-        </div>
-        <div class="sc-compare-after">
-          <h4>With Commitment Crawler</h4>
-          <ul>
-            <li>Every &ldquo;I'll handle it&rdquo; is captured automatically - zero manual entry</li>
-            <li>Confirmed commitments auto-block your Google Calendar instantly</li>
-            <li>Missed deadlines get a private nudge - never a public callout</li>
-            <li>No more switching apps, copying, pasting, or hoping you remember</li>
-            <li>Private weekly follow-through review - visible only to you by default</li>
-            <li>Follow-through becomes a lightweight habit, not another tool to manage</li>
-          </ul>
-        </div>
-      </div>
-    </div>
-  </div>
 </section>
 
 <!-- ══════════ INSTALL / TERMINAL ══════════ -->
@@ -781,208 +324,6 @@
   </div>
 </section>
 
-<!-- ══════════ PRICING ══════════ -->
-<section class="sc-section" id="pricing">
-  <div class="sc-container">
-    <div class="sc-center" style="margin-bottom:56px">
-      <span class="sc-eyebrow">Pricing</span>
-      <h2 class="sc-h2">Simple pricing.<br/>Built for a low-risk pilot.</h2>
-      <p class="sc-lead" style="margin:20px auto 0;text-align:center">Start in one channel, prove that follow-through improves, then expand. Last updated August 30, 2026.</p>
-    </div>
-
-    <div class="sc-plans">
-      <div class="sc-plan">
-        <div class="sc-plan-tier">Sandbox</div>
-        <div class="sc-plan-price">$0<sub>/ month</sub></div>
-        <div class="sc-plan-desc">Best for one person validating the core capture loop.</div>
-        <ul>
-          <li>1 user</li>
-          <li>10 commitments / month</li>
-          <li>Slack integration</li>
-          <li>Commitment detection</li>
-          <li class="off">Calendar blocking</li>
-          <li class="off">Accountability follow-ups</li>
-          <li class="off">Admin dashboard</li>
-        </ul>
-        <a href="/auth?plan=sandbox&mode=signup" class="sc-btn sc-btn-outline sc-btn-block" data-cta-name="pricing_free">Get started <span class="sc-arrow">→</span></a>
-      </div>
-
-      <div class="sc-plan">
-        <div class="sc-plan-tier">Professional</div>
-        <div class="sc-plan-price">$9<sub>/ month</sub></div>
-        <div class="sc-plan-desc">Best for one operator or account owner who wants the full follow-through loop.</div>
-        <ul>
-          <li>1 user - flat rate</li>
-          <li>Unlimited commitments</li>
-          <li>Slack integration</li>
-          <li>Commitment detection</li>
-          <li>Calendar blocking</li>
-          <li>Accountability follow-ups</li>
-          <li>Weekly integrity score</li>
-          <li class="off">Admin dashboard</li>
-          <li class="off">Team reports</li>
-        </ul>
-        <a href="/auth?plan=professional&mode=signup" class="sc-btn sc-btn-outline sc-btn-block" data-cta-name="pricing_professional">Get started <span class="sc-arrow">→</span></a>
-      </div>
-
-      <div class="sc-plan featured">
-        <span class="sc-plan-badge">Most popular</span>
-        <div class="sc-plan-tier">Workspace</div>
-        <div class="sc-plan-price">$7<sub>/ user / month</sub></div>
-        <div class="sc-plan-desc">Best for small client-facing teams rolling out accountability across delivery work.</div>
-        <ul>
-          <li>2–20 users</li>
-          <li>Unlimited commitments</li>
-          <li>Slack integration</li>
-          <li>Commitment detection</li>
-          <li>Calendar blocking for all</li>
-          <li>Accountability follow-ups</li>
-          <li>Weekly integrity score</li>
-          <li>Weekly team digest</li>
-          <li>Admin dashboard</li>
-        </ul>
-        <a href="/auth?plan=workspace&mode=signup" class="sc-btn sc-btn-primary sc-btn-block" data-cta-name="pricing_workspace">Get started <span class="sc-arrow">→</span></a>
-      </div>
-
-      <div class="sc-plan">
-        <div class="sc-plan-tier">Growth</div>
-        <div class="sc-plan-price">$5<sub>/ user / month</sub></div>
-        <div class="sc-plan-desc">Best for larger teams that already proved the workflow in a smaller pilot.</div>
-        <ul>
-          <li>20–100 users</li>
-          <li>Unlimited commitments</li>
-          <li>Slack integration</li>
-          <li>Commitment detection</li>
-          <li>Calendar blocking for all</li>
-          <li>Accountability follow-ups</li>
-          <li>Weekly integrity score</li>
-          <li>Weekly team digest</li>
-          <li>Admin dashboard</li>
-          <li>Priority email support</li>
-        </ul>
-        <a href="/auth?plan=growth&mode=signup" class="sc-btn sc-btn-outline sc-btn-block" data-cta-name="pricing_growth">Get started <span class="sc-arrow">→</span></a>
-      </div>
-    </div>
-
-    <div class="sc-table-wrap sc-matrix-wrap">
-      <table class="sc-matrix">
-        <thead>
-          <tr>
-            <th style="width:38%">Feature</th>
-            <th>Sandbox</th>
-            <th>Professional</th>
-            <th>Workspace</th>
-            <th>Growth</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr class="cat-row"><td colspan="5">Core</td></tr>
-          <tr><td>Users</td><td class="dash">1</td><td class="dash">1 (flat $9/mo)</td><td class="dash">2–20 ($7/user)</td><td class="dash">20–100 ($5/user)</td></tr>
-          <tr><td>Commitments tracked</td><td class="dash">10 / mo</td><td class="check">Unlimited</td><td class="check">Unlimited</td><td class="check">Unlimited</td></tr>
-          <tr><td>Slack integration</td><td class="check">✓</td><td class="check">✓</td><td class="check">✓</td><td class="check">✓</td></tr>
-          <tr><td>AI commitment detection</td><td class="check">✓</td><td class="check">✓</td><td class="check">✓</td><td class="check">✓</td></tr>
-
-          <tr class="cat-row"><td colspan="5">Accountability</td></tr>
-          <tr><td>Calendar blocking</td><td class="dash">-</td><td class="check">✓</td><td class="check">✓</td><td class="check">✓</td></tr>
-          <tr><td>Accountability follow-ups</td><td class="dash">-</td><td class="check">✓</td><td class="check">✓</td><td class="check">✓</td></tr>
-          <tr><td>Weekly integrity score</td><td class="dash">-</td><td class="check">✓</td><td class="check">✓</td><td class="check">✓</td></tr>
-
-          <tr class="cat-row"><td colspan="5">Team</td></tr>
-          <tr><td>Weekly team digest</td><td class="dash">-</td><td class="dash">-</td><td class="check">✓</td><td class="check">✓</td></tr>
-          <tr><td>Admin dashboard</td><td class="dash">-</td><td class="dash">-</td><td class="check">✓</td><td class="check">✓</td></tr>
-
-          <tr class="cat-row"><td colspan="5">Support</td></tr>
-          <tr><td>Email support</td><td class="check">✓</td><td class="check">✓</td><td class="check">✓</td><td class="check">✓</td></tr>
-          <tr><td>Priority email support</td><td class="dash">-</td><td class="dash">-</td><td class="dash">-</td><td class="check">✓</td></tr>
-        </tbody>
-      </table>
-    </div>
-
-    
-<!-- Pricing trust badges -->
-<div class="sc-pricing-trust">
-  <div class="sc-pricing-trust-item">
-    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" width="15" height="15"><path d="M10 2a8 8 0 1 0 0 16A8 8 0 0 0 10 2z"/><path d="m7 10 2 2 4-4" stroke-linecap="round" stroke-linejoin="round"/></svg>
-    No credit card required
-  </div>
-  <span aria-hidden="true">·</span>
-  <div class="sc-pricing-trust-item">
-    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" width="15" height="15"><path d="M6 9V6a4 4 0 0 1 8 0v3"/><rect x="3" y="9" width="14" height="10" rx="2"/></svg>
-    Private nudges. The channel sees nothing.
-  </div>
-  <span aria-hidden="true">·</span>
-  <div class="sc-pricing-trust-item">
-    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" width="15" height="15"><path d="M10 2a6 6 0 0 1 6 6c0 4-6 10-6 10S4 12 4 8a6 6 0 0 1 6-6z"/><circle cx="10" cy="8" r="2" fill="currentColor" stroke="none"/></svg>
-    Cancel any time
-  </div>
-  <span aria-hidden="true">·</span>
-  <div class="sc-pricing-trust-item">
-    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" width="15" height="15"><path d="M10 2 12.5 7H18l-4.5 3.5 1.75 5.5L10 13l-5.25 3 1.75-5.5L2 7h5.5L10 2z"/></svg>
-    Slack-reviewed &amp; listed
-  </div>
-  <span aria-hidden="true">·</span>
-  <div class="sc-pricing-trust-item">
-    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" width="15" height="15"><path d="M17 11c0 5-7 8-7 8s-7-3-7-8V4l7-2 7 2v7z"/></svg>
-    Data encrypted in transit &amp; at rest
-  </div>
-</div>
-
-    <p class="sc-small" style="text-align:center;margin-top:20px">Need 100+ users? <a href="mailto:commitmentcrawler@gmail.com?subject=Enterprise inquiry" class="sc-link">Contact us for Enterprise pricing →</a> Start with the <a href="/slack-admin-review" class="sc-link">admin review</a> if you are evaluating a workspace rollout.</p>
-  </div>
-</section>
-
-
-<!-- ══════════ TESTIMONIALS ══════════ -->
-<section class="sc-section-tight" id="testimonials">
-  <div class="sc-container">
-    <div class="sc-center" style="margin-bottom:40px">
-      <span class="sc-eyebrow">What teams say</span>
-      <h2 class="sc-h2" style="font-size:clamp(1.6rem,2.5vw,2.2rem)">Quiet accountability.<br/>Visible results.</h2>
-    </div>
-    <div class="sc-testimonial-grid">
-      <figure class="sc-testimonial">
-        <blockquote>
-          <p>"Honestly I was a little skeptical because we'd tried Slack reminders before and people just dismissed them. But the nudge only goes to the person who made the promise, nobody else sees it, so there's no awkward public thing. One of my team members told me she didn't even realize she'd been followed up on. That's kind of the point."</p>
-        </blockquote>
-        <figcaption>
-          <div class="sc-test-avatar">RK</div>
-          <div>
-            <div class="sc-test-name">Riya K.</div>
-            <div class="sc-test-role">Account Manager, digital agency · 14-person team</div>
-          </div>
-        </figcaption>
-      </figure>
-      <figure class="sc-testimonial">
-        <blockquote>
-          <p>"I used to spend every Thursday morning writing a message like 'quick check-in on...' to four different people. I hated doing it, they hated getting it. I added this to our client channels two weeks ago and I haven't sent that message once. It catches the thing when it's said, not three days later when it's already awkward."</p>
-        </blockquote>
-        <figcaption>
-          <div class="sc-test-avatar">MP</div>
-          <div>
-            <div class="sc-test-name">Marcus P.</div>
-            <div class="sc-test-role">Delivery Lead, SaaS client-services team</div>
-          </div>
-        </figcaption>
-      </figure>
-      <figure class="sc-testimonial">
-        <blockquote>
-          <p>"It flags a few things that aren't real commitments, which was annoying for the first day. But then I started noticing what it was also catching. One was a client I'd promised a proposal to on a Friday. It pinged me Monday morning. I hadn't thought about it once over the weekend."</p>
-        </blockquote>
-        <figcaption>
-          <div class="sc-test-avatar">SL</div>
-          <div>
-            <div class="sc-test-name">Sunita L.</div>
-            <div class="sc-test-role">Founder, remote-first consulting firm</div>
-          </div>
-        </figcaption>
-      </figure>
-    </div>
-    <div style="text-align:center;margin-top:32px">
-      <a href="/customers" class="sc-link" style="font-size:.88rem">See how different teams use Commitment Crawler →</a>
-    </div>
-  </div>
-</section>
-
 <!-- ══════════ FAQ ══════════ -->
 <section class="sc-section" id="faq">
   <div class="sc-container">
@@ -1013,11 +354,7 @@
       </div>
       <div class="sc-faq-item">
         <button class="sc-faq-q" data-click="toggleFaq">Does it work with Google Calendar? What about Outlook?<span class="sc-faq-icon">+</span></button>
-        <div class="sc-faq-a"><div><p>Google Calendar is supported today. Each user can connect it individually, and confirmed commitments can create focus blocks before the deadline on supported plans. Outlook / Microsoft 365 support is on the roadmap, but we are not publishing a release date yet.</p></div></div>
-      </div>
-      <div class="sc-faq-item">
-        <button class="sc-faq-q" data-click="toggleFaq">Can I cancel my plan any time?<span class="sc-faq-icon">+</span></button>
-        <div class="sc-faq-a"><div><p>Yes. Cancel any time from your dashboard. Your plan stays active until the end of the billing period, then automatically moves to Sandbox. Your data stays in your account - no lock-in.</p></div></div>
+        <div class="sc-faq-a"><div><p>Google Calendar is supported today. Each user can connect it individually, and confirmed commitments can create focus blocks before the deadline. Outlook / Microsoft 365 support is on the roadmap, but we are not publishing a release date yet.</p></div></div>
       </div>
       <div class="sc-faq-item">
         <button class="sc-faq-q" data-click="toggleFaq">How is our Slack data stored, and can we delete it?<span class="sc-faq-icon">+</span></button>
@@ -1037,7 +374,7 @@
       <div class="sc-cta-btns">
         <a href="/auth?mode=signup" class="sc-btn sc-btn-primary sc-btn-lg" data-cta-name="bottom_add_to_slack">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M5.042 15.165a2.528 2.528 0 0 1-2.52 2.523A2.528 2.528 0 0 1 0 15.165a2.527 2.527 0 0 1 2.522-2.52h2.52v2.52zM6.313 15.165a2.527 2.527 0 0 1 2.521-2.52 2.527 2.527 0 0 1 2.521 2.52v6.313A2.528 2.528 0 0 1 8.834 24a2.528 2.528 0 0 1-2.521-2.522v-6.313zM8.834 5.042a2.528 2.528 0 0 1-2.521-2.52A2.528 2.528 0 0 1 8.834 0a2.528 2.528 0 0 1 2.521 2.522v2.52H8.834zM8.834 6.313a2.528 2.528 0 0 1 2.521 2.521 2.528 2.528 0 0 1-2.521 2.521H2.522A2.528 2.528 0 0 1 0 8.834a2.528 2.528 0 0 1 2.522-2.521h6.312zM18.956 8.834a2.528 2.528 0 0 1 2.522-2.521A2.528 2.528 0 0 1 24 8.834a2.528 2.528 0 0 1-2.522 2.521h-2.522V8.834zM17.688 8.834a2.528 2.528 0 0 1-2.523 2.521 2.527 2.527 0 0 1-2.52-2.521V2.522A2.527 2.527 0 0 1 15.165 0a2.528 2.528 0 0 1 2.523 2.522v6.312zM15.165 18.956a2.528 2.528 0 0 1 2.523 2.522A2.528 2.528 0 0 1 15.165 24a2.527 2.527 0 0 1-2.52-2.522v-2.522h2.52zM15.165 17.688a2.527 2.527 0 0 1-2.52-2.523 2.526 2.526 0 0 1 2.52-2.52h6.313A2.527 2.527 0 0 1 24 15.165a2.528 2.528 0 0 1-2.522 2.523h-6.313z"/></svg>
-          Add to Slack - Free
+          Add to Slack
         </a>
         <a href="/slack-admin-review" class="sc-btn sc-btn-outline sc-btn-lg">Review for admins</a>
       </div>
@@ -1046,112 +383,41 @@
   </div>
 </section>
 
-<!-- ══════════ FOUNDER ══════════ -->
-<section class="sc-founder-section">
-  <div class="sc-container">
-    <div class="sc-founder-inner">
-      <div class="sc-founder-photo-wrap">
-        <img src="/static/tej.jpeg" alt="Tej Thakar, founder of Commitment Crawler" class="sc-founder-photo" data-error="photoFallback"/>
-        <div class="sc-founder-initials" style="display:none">TT</div>
-      </div>
-      <div class="sc-founder-text">
-        <span class="sc-eyebrow">From the founder</span>
-        <p class="sc-founder-name">Tej Thakar</p>
-        <p class="sc-founder-role">Solo founder · Commitment Crawler</p>
-        <p class="sc-founder-bio">I built this because I kept watching "I'll handle it" vanish into Slack threads. Three weeks later, nobody remembered. I looked for a tool that watched the conversation and followed up automatically. Couldn't find one, so I built it.</p>
-        <p class="sc-founder-bio" style="margin-top:10px">I answer every support email personally. If something doesn't work the way you expect, reply and I'll fix it.</p>
-        <div class="sc-founder-links">
-          <a href="https://x.com/thakar_tej33409" target="_blank" rel="noopener" class="sc-founder-link">
-            <svg viewBox="0 0 24 24" fill="currentColor" width="15" height="15"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-4.714-6.231-5.401 6.231H2.746l7.73-8.835L1.254 2.25H8.08l4.259 5.63zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
-            @thakar_tej33409
-          </a>
-          <a href="mailto:commitmentcrawler@gmail.com" class="sc-founder-link">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="15" height="15"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m2 7 10 7 10-7" stroke-linecap="round"/></svg>
-            commitmentcrawler@gmail.com
-          </a>
-        </div>
-      </div>
-    </div>
-  </div>
-</section>
-
 <!-- ══════════ FOOTER ══════════ -->
-<footer class="sc-footer">
+<footer class="sc-footer" data-shared-footer="true">
   <div class="sc-container">
-    <div class="sc-footer-grid sc-footer-grid-home">
+    <div class="sc-footer-grid">
       <div class="sc-footer-brand">
         <div class="sc-footer-logo"><img src="/static/logo.png" alt="Commitment Crawler"/></div>
-        <p>Built for agencies, client-services teams, account managers, and delivery leads who cannot afford missed follow-ups in Slack.</p>
-        <div class="sc-footer-social"><a href="https://www.linkedin.com/company/commitment-crawler/" target="_blank" rel="noopener" aria-label="LinkedIn"><svg viewBox="0 0 24 24" fill="currentColor" width="18" height="18"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 0 1-2.063-2.065 2.064 2.064 0 1 1 2.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg></a><a href="https://www.youtube.com/@CommitmentCrawler" target="_blank" rel="noopener" aria-label="YouTube"><svg viewBox="0 0 24 24" fill="currentColor" width="18" height="18"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg></a></div>
+        <p>Open-source Slack bot that turns promises made in chat into tracked commitments.</p>
       </div>
       <div class="sc-footer-col">
         <h4>Product</h4>
-        <a href="#how-it-works">How it works</a>
-        <a href="#features">Features</a>
-        <a href="#pricing">Pricing</a>
-        <a href="#faq">FAQ</a>
+        <a href="/#how-it-works">How it works</a>
+        <a href="/#features">Features</a>
+        <a href="/#faq">FAQ</a>
         <a href="/auth?mode=signup">Get started</a>
+      </div>
+      <div class="sc-footer-col">
+        <h4>Docs</h4>
         <a href="/team-member-guide">Team member guide</a>
-      </div>
-      <div class="sc-footer-col">
-        <h4>Use cases</h4>
-        <a href="/agency-accountability-slack">Agencies</a>
-        <a href="/client-deliverables-tracking">Client deliverables</a>
-        <a href="/sales-follow-up-tracking">Sales follow-up</a>
-        <a href="/meeting-follow-up-accountability">Meeting follow-up</a>
-      </div>
-      <div class="sc-footer-col">
-        <h4>Compare</h4>
-        <a href="/slack-lists-vs-commitment-crawler">vs Slack Lists</a>
-        <a href="/slack-ai-vs-commitment-crawler">vs Slack AI</a>
-        <a href="/vs-slack-reminders">vs Slack reminders</a>
-        <a href="/chat-platforms-comparison">Slack vs other chat platforms</a>
-        <a href="/slack-task-management">Slack task management</a>
-      </div>
-      <div class="sc-footer-col">
-        <h4>Resources</h4>
-        <a href="/slack-accountability-bot">Slack accountability bot</a>
-        <a href="/track-slack-tasks">Track Slack tasks</a>
-        <a href="/commitment-tracker">Commitment tracker</a>
-        <a href="/action-items-tracking">Action items tracking</a>
-        <a href="/ai-commitment-detection">AI commitment detection</a>
-      </div>
-      <div class="sc-footer-col">
-        <h4>Company</h4>
-        <a href="/about">About</a>
-        <a href="/blog">Blog</a>
-        <a href="/changelog">Changelog</a>
-        <a href="/support">Support</a>
         <a href="/slack-admin-review">Slack admin review</a>
+        <a href="/support">Support</a>
       </div>
       <div class="sc-footer-col">
         <h4>Legal</h4>
         <a href="/security">Security</a>
         <a href="/privacy">Privacy Policy</a>
         <a href="/terms">Terms of Service</a>
-        <a href="/refund">Refund Policy</a>
+        <a href="/subprocessors">Sub-processors</a>
       </div>
     </div>
     <div class="sc-footer-bottom">
-      <span>© 2026 Commitment Crawler AI. All rights reserved.</span>
-      <span>Built for teams that need follow-through, not more Slack scroll.</span>
+      <span>Commitment Crawler is free and open source under the MIT License.</span>
     </div>
   </div>
 </footer>
 
-<!-- ══════════ STICKY CTA ══════════ -->
-<div class="sc-toast" id="toast">
-  <div class="sc-toast-txt">
-    <strong>Free to start</strong>
-    <span>Admin install · invited channels only</span>
-  </div>
-  <a href="/auth?mode=signup" class="sc-btn sc-btn-primary sc-btn-sm" data-cta-name="toast_cta">Add to Slack</a>
-  <button class="sc-toast-x" id="toastX" aria-label="Dismiss">×</button>
-</div>
-
 <script src="/static/js/index-main.js"></script>
-
-<script src="/static/js/index-stats.js"></script>
-
 </body>
 </html>

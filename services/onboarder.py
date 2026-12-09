@@ -21,36 +21,24 @@ async def send_admin_welcome_dm(
     team_name: str,
     bot_token: str,
     team_id: str = "",
-    plan: str = "sandbox",
 ) -> None:
     """
     Sent to the workspace admin immediately after install.
-    Copy is honest about what the current plan includes.
     Dashboard link goes to /app — no tokens in DMs.
     """
     client = AsyncWebClient(token=bot_token)
     dashboard_url = f"{settings.app_base_url}/app"
 
-    is_paid = plan not in ("sandbox", "")
-
     step2 = (
         "*Step 2 — Your team connects their calendars:*\n"
         "Each person connects Google Calendar once (30 seconds). After that, "
         "every confirmed commitment auto-blocks focus time for them — no manual entry ever."
-        if is_paid else
-        "*Step 2 — Your team confirms their commitments:*\n"
-        "Each person gets a private in-channel popup when they make a commitment. "
-        "One tap to confirm — nobody else in the channel sees it."
     )
 
     step3 = (
         "*Step 3 — Watch the culture shift:*\n"
         "Every Sunday evening your team gets a personal integrity score. "
         "You'll see the org-wide view in your dashboard."
-        if is_paid else
-        "*Step 3 — Upgrade for the full experience:*\n"
-        "Calendar auto-blocking, accountability follow-ups, and weekly integrity scores "
-        f"are available on paid plans. <{settings.app_base_url}/app|Upgrade from your dashboard →>"
     )
 
     blocks = [

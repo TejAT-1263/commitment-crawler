@@ -9,32 +9,12 @@ Object.assign(window.CC_ACTIONS, {
   doSignUp:      function(){ doSignUp(); },
   doForgot:      function(){ doForgot(); },
   strengthCheck: function(el){ strengthCheck(el.value); },
-  upperCase:     function(el){ el.value = el.value.toUpperCase(); },
 });
 
 // ── URL params ────────────────────────────────────────────────────────────────
 const P = new URLSearchParams(location.search);
-const PLAN = P.get('plan') || '';
 const MODE = P.get('mode') || 'signin';
-const PROMO = (P.get('promo') || '').trim().toUpperCase();
 
-// ── Plan banner ───────────────────────────────────────────────────────────────
-const PLAN_INFO = {
-  sandbox:      {title:'Sandbox - Free',           desc:'1 user · 10 commitments/month · No credit card'},
-  professional: {title:'Professional - $9/mo flat', desc:'1 user · Calendar blocking · Unlimited commitments'},
-  workspace:    {title:'Workspace - $7/user/mo',     desc:'2–20 users · All features included'},
-  growth:       {title:'Growth - $5/user/mo',      desc:'20–100 users · All features + priority support'},
-};
-if(PLAN && PLAN_INFO[PLAN]){
-  const b=document.getElementById('plan-banner');
-  b.classList.add('visible');
-  document.getElementById('plan-title').textContent = PLAN_INFO[PLAN].title;
-  document.getElementById('plan-desc').textContent  = PLAN_INFO[PLAN].desc;
-}
-if(PROMO){
-  const promoInput=document.getElementById('su-promo-code');
-  if(promoInput) promoInput.value = PROMO;
-}
 if(MODE==='signup') switchTab('signup');
 
 // ── Session ───────────────────────────────────────────────────────────────────
@@ -42,7 +22,7 @@ if(MODE==='signup') switchTab('signup');
 // Already signed in (cookie, or a legacy localStorage token the dashboard will
 // migrate)? Go straight to the dashboard.
 (function(){
-  const dest = '/app' + (PLAN ? '?plan='+encodeURIComponent(PLAN) : '');
+  const dest = '/app';
   let legacy = null;
   try{ legacy = localStorage.getItem('cc_token'); }catch(_){}
   if(legacy){ window.location.href = dest; return; }
@@ -130,7 +110,7 @@ async function doSignIn(){
     const data=await res.json();
     if(!res.ok){showMsg(data.error||'Incorrect email or password.');setLoading('si-btn',false,'Sign in →');return;}
     showMsg('Welcome back! Redirecting…','success');
-    setTimeout(()=>window.location.href='/app'+(PLAN?'?plan='+encodeURIComponent(PLAN):''),600);
+    setTimeout(()=>window.location.href='/app',600);
   }catch{showMsg('Network error - please try again.');setLoading('si-btn',false,'Sign in →');}
 }
 
@@ -138,17 +118,16 @@ async function doSignUp(){
   const name=(document.getElementById('su-name').value||'').trim();
   const email=(document.getElementById('su-email').value||'').trim().toLowerCase();
   const password=document.getElementById('su-password').value;
-  const promoCode=(document.getElementById('su-promo-code').value||'').trim().toUpperCase();
   if(!name){showMsg('Please enter your name.');shakeInput('su-name');return;}
   if(!EMAIL_RE.test(email)){showMsg('Please enter a valid email.');shakeInput('su-email');return;}
   if(password.length<8){showMsg('Password must be at least 8 characters.');shakeInput('su-password');return;}
   setLoading('su-btn',true,'Create account →'); clearMsg();
   try{
-    const res=await fetch('/api/auth/signup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({full_name:name,email,password,promo_code:promoCode})});
+    const res=await fetch('/api/auth/signup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({full_name:name,email,password})});
     const data=await res.json();
     if(!res.ok){showMsg(data.error||'Something went wrong.');setLoading('su-btn',false,'Create account →');return;}
     showMsg('Account created! Check your inbox to confirm your email. Opening your dashboard…','success');
-    setTimeout(()=>window.location.href='/app'+(PLAN?'?plan='+encodeURIComponent(PLAN):''),1400);
+    setTimeout(()=>window.location.href='/app',1400);
   }catch{showMsg('Network error - please try again.');setLoading('su-btn',false,'Create account →');}
 }
 

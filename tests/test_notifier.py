@@ -33,6 +33,7 @@ class TestConfirmationDM:
     async def test_dm_sent_successfully(self):
         extraction = make_extraction()
         mock_client = AsyncMock()
+        mock_client.conversations_open = AsyncMock(return_value={"channel": {"id": "D0BOTDM"}})
         mock_client.chat_postMessage = AsyncMock(return_value={"ok": True})
 
         from services.notifier import send_confirmation_dm
@@ -44,9 +45,11 @@ class TestConfirmationDM:
         )
 
         assert result is True
+        # With no channel_id the notifier opens a bot DM with the user and posts there.
+        mock_client.conversations_open.assert_awaited_once_with(users=["U012AB3CD"])
         mock_client.chat_postMessage.assert_called_once()
         call_kwargs = mock_client.chat_postMessage.call_args.kwargs
-        assert call_kwargs["channel"] == "U012AB3CD"
+        assert call_kwargs["channel"] == "D0BOTDM"
 
     @pytest.mark.asyncio
     async def test_dm_blocks_contain_task(self):
