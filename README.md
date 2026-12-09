@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="static/logo-act.png" alt="Commitment Crawler" width="96" />
+<img src="static/n_logo.png" alt="Commitment Crawler" width="96" />
 
 # Commitment Crawler
 
