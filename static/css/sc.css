@@ -812,7 +812,7 @@ code{
    20. FOOTER
    ========================================================================= */
 .sc-footer{background:#0f172a;color:#94a3b8;padding:78px 0 34px}
-.sc-footer-grid{display:grid;grid-template-columns:1.5fr repeat(5,1fr);gap:32px}
+.sc-footer-grid{display:grid;grid-template-columns:1.5fr repeat(3,1fr);gap:32px}
 .sc-footer-grid-home{grid-template-columns:1.35fr repeat(6,minmax(0,1fr));gap:24px}
 .sc-footer-logo img{height:54px;width:auto;filter:brightness(0) invert(1);opacity:.9;margin-bottom:18px}
 .sc-footer-brand p{font-size:.87rem;color:#64748b;line-height:1.65;max-width:32ch}

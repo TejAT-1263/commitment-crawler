@@ -7,11 +7,10 @@ pydantic==2.14.4
 pydantic-settings==2.15.0
 certifi==2026.11.20
 python-dateutil==3.0.0
+pytz==2026.6   # user timezones in services/calendar.py + notifier.py
 
 # ── AI Extraction ─────────────────────────────────────────────
-pydantic-ai-slim[openai]==1.107.11   # only the OpenAI model is used; 2.x removed OpenAIModel (used by growth/reddit/classifier.py)
 openai==3.65.0   # imported directly by services/extractor.py
-anthropic==2.17.0
 
 # ── Slack ─────────────────────────────────────────────────────
 slack-sdk==3.49.0
@@ -37,16 +36,9 @@ logfire==6.0.1
 # ── Auth (JWT + password hashing) ─────────────────────────────
 PyJWT==2.15.1   # replaces unmaintained python-jose
 bcrypt==5.1.0
+cryptography==51.0.1   # Fernet encryption of stored OAuth tokens (db/client.py)
 python-multipart==0.0.32
-
-# ── Payments (Paddle) ─────────────────────────────────────────
-# No backend SDK needed — Paddle webhooks are verified with HMAC-SHA256 (stdlib)
-# paddle-python-sdk>=1.0.0  # optional: uncomment if you want the management API
-
-# ── Reddit (growth / opportunity scanner) ─────────────────────
-praw==8.0.3
 
 # ── Tests ─────────────────────────────────────────────────────
 pytest==9.2.0
 pytest-asyncio==1.5.0
-pytz==2026.6

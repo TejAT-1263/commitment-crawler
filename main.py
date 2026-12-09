@@ -18,7 +18,7 @@ import logfire
 from fastapi import FastAPI, Request
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, RedirectResponse
+from fastapi.responses import FileResponse
 from starlette.middleware.base import BaseHTTPMiddleware
 from contextlib import asynccontextmanager
 import os
@@ -30,10 +30,8 @@ from routers.whatsapp import router as whatsapp_router
 from routers.gmail import router as gmail_router
 from routers.oauth import router as oauth_router
 from routers.pages import router as pages_router
-from routers.waitlist import router as waitlist_router
 from routers.admin import router as admin_router
 from routers.auth_api import router as auth_router
-from routers.billing import router as billing_router
 from routers.analytics import router as analytics_router
 from services.scheduler import start_scheduler, stop_scheduler
 
@@ -65,7 +63,6 @@ async def lifespan(app: FastAPI):
     print(f"   Slack token   : {'✓' if settings.slack_bot_token else '✗ MISSING'}")
     print(f"   Supabase URL  : {settings.supabase_url or '✗ MISSING'}")
     print(f"   Google OAuth  : {'✓' if settings.google_client_id else '✗ MISSING'}")
-    print(f"   Paddle        : {'✓' if settings.paddle_webhook_secret else '✗ MISSING'}")
     _DEFAULT_JWT = "change-this-to-a-long-random-secret-in-production"
     jwt_ok     = settings.jwt_secret != _DEFAULT_JWT and len(settings.jwt_secret) >= 32
     admin_ok   = bool(settings.superadmin_email_set)
@@ -102,13 +99,6 @@ async def lifespan(app: FastAPI):
 
     start_scheduler()
 
-    if settings.indexnow_auto_submit and settings.indexnow_key:
-        from routers.pages import public_urls
-        from services.indexnow import submit_urls
-        import asyncio
-
-        asyncio.create_task(submit_urls(public_urls()))
-
     yield
 
     stop_scheduler()
@@ -136,11 +126,7 @@ app = FastAPI(
 if settings.logfire_token:
     logfire.instrument_fastapi(app, excluded_urls=["/health"])
 
-_cors_origins = (
-    [settings.app_base_url, "https://commitmentcrawler.com", "https://www.commitmentcrawler.com"]
-    if settings.is_production
-    else ["*"]
-)
+_cors_origins = [settings.app_base_url] if settings.is_production else ["*"]
 app.add_middleware(
     CORSMiddleware,
     allow_origins=_cors_origins,
@@ -155,25 +141,16 @@ app.add_middleware(
 # styles cannot execute code.)
 _CSP = (
     "default-src 'self'; "
-    "script-src 'self' https://cdn.jsdelivr.net https://*.paddle.com https://public.profitwell.com https://grow-or-die.com https://static.cloudflareinsights.com; "
-    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://*.paddle.com; "
-    "font-src https://fonts.gstatic.com https://*.paddle.com; "
+    "script-src 'self'; "
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
+    "font-src https://fonts.gstatic.com; "
     "img-src 'self' data: https:; "
-    "connect-src 'self' https://*.paddle.com https://public.profitwell.com https://checkout-service.paddle.com; "
-    "frame-src https://*.paddle.com; "
+    "connect-src 'self'; "
     "frame-ancestors 'none'; "
     "object-src 'none'; "
     "base-uri 'self'; "
     "form-action 'self'"
 )
-
-class WWWRedirectMiddleware(BaseHTTPMiddleware):
-    async def dispatch(self, request: Request, call_next):
-        host = request.headers.get("host", "").split(":")[0]
-        if host == "commitmentcrawler.com":
-            url = str(request.url).replace("://commitmentcrawler.com", "://www.commitmentcrawler.com", 1)
-            return RedirectResponse(url=url, status_code=301)
-        return await call_next(request)
 
 class SecurityHeadersMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next):
@@ -190,19 +167,18 @@ class SameOriginWriteMiddleware:
     """
     CSRF defence for cookie-authenticated endpoints. Browser requests that
     change state (POST/PUT/PATCH/DELETE) under /api/ and /admin/ must come from
-    our own pages. Browsers always send Origin (or Sec-Fetch-Site) on these
-    requests, so a cross-site form or fetch is rejected. Server-to-server
-    webhooks don't use cookies and are exempt.
+    our own pages (APP_BASE_URL or the request's own host). Browsers always send
+    Origin (or Sec-Fetch-Site) on these requests, so a cross-site form or fetch
+    is rejected. Slack/WhatsApp webhooks live under /webhooks/ and are not affected.
     """
 
     _UNSAFE = {"POST", "PUT", "PATCH", "DELETE"}
     _PREFIXES = ("/api/", "/admin/")
-    _EXEMPT = {"/api/billing/webhook"}
 
     def __init__(self, app):
         self.app = app
         from urllib.parse import urlparse
-        allowed = {"https://commitmentcrawler.com", "https://www.commitmentcrawler.com"}
+        allowed: set[str] = set()
         base = urlparse(settings.app_base_url)
         if base.scheme and base.netloc:
             allowed.add(f"{base.scheme}://{base.netloc}")
@@ -219,7 +195,6 @@ class SameOriginWriteMiddleware:
             scope["type"] == "http"
             and scope.get("method") in self._UNSAFE
             and scope.get("path", "").startswith(self._PREFIXES)
-            and scope.get("path") not in self._EXEMPT
         ):
             headers = dict(scope.get("headers", []))
             origin = headers.get(b"origin", b"").decode("latin-1")
@@ -296,14 +271,11 @@ class _BodyTooLarge(Exception):
 app.add_middleware(SecurityHeadersMiddleware)
 app.add_middleware(SameOriginWriteMiddleware)
 app.add_middleware(BodySizeLimitMiddleware)
-app.add_middleware(WWWRedirectMiddleware)
 
 # ── Routers ────────────────────────────────────────────────────────────────────
 app.include_router(health_router)
 app.include_router(auth_router)                               # /auth, /app, /api/auth/*, /api/me
-app.include_router(billing_router)                            # /api/billing/*
-app.include_router(pages_router)                              # /privacy, /terms, /about, /security, /changelog
-app.include_router(waitlist_router)                           # /waitlist, /admin/waitlist
+app.include_router(pages_router)                              # /privacy, /terms, /security, /support, ...
 app.include_router(admin_router)                              # /admin
 app.include_router(analytics_router)                          # /analytics/event
 app.include_router(oauth_router)                              # /oauth/callback, /connect-*, /dashboard
@@ -324,23 +296,3 @@ if os.path.isdir(static_dir):
         ua  = request.headers.get("user-agent", "")
         asyncio.create_task(log_page_view("/", ref, ua))
         return FileResponse(os.path.join(static_dir, "index.html"))
-
-    @app.get("/ads.txt", include_in_schema=False)
-    async def ads_txt():
-        from fastapi.responses import Response
-        return Response(
-            content="google.com, pub-9993044037444900, DIRECT, f08c47fec0942fa0",
-            media_type="text/plain"
-        )
-
-    @app.get("/d0ae673c5fc2b12dbc4203ff8856daf4.txt", include_in_schema=False)
-    async def indexnow_key():
-        from fastapi.responses import Response
-        return Response(
-            content="d0ae673c5fc2b12dbc4203ff8856daf4",
-            media_type="text/plain"
-        )
-
-    @app.get("/product", include_in_schema=False)
-    async def product_redirect():
-        return RedirectResponse("/", status_code=301)

@@ -88,7 +88,7 @@ async def pipeline_test(request: Request, msg: str = Query(..., max_length=2000)
 async def email_preview(request: Request, t: str = "reset_password"):
     """
     Render any email template as HTML in the browser — no email sent.
-    ?t=reset_password | welcome | upgrade | waitlist | integrity | expiry
+    ?t=reset_password | welcome | integrity
     """
     _require_admin(request)
     from fastapi.responses import HTMLResponse
@@ -111,7 +111,7 @@ async def email_preview(request: Request, t: str = "reset_password"):
 
     elif etype == "welcome":
         body = (
-            _h1("Welcome, Tej 👋") +
+            _h1("Welcome, Alex 👋") +
             _p("Your Commitment Crawler account is ready. You can now install the Slack bot for your team, connect your Google Calendar, and start tracking commitments automatically.") +
             _p("<strong>Next step:</strong> Install the Slack bot for your workspace to get started.") +
             _btn(base + "/app", "Go to Dashboard") +
@@ -120,27 +120,6 @@ async def email_preview(request: Request, t: str = "reset_password"):
         )
         html = _wrap(body, "Your account is ready — install the Slack bot to get started")
 
-    elif etype == "upgrade":
-        body = (
-            _h1("You're on Workspace 🎉") +
-            _p("Your workspace <strong>Acme Corp</strong> has been upgraded to the <strong>Workspace</strong> plan.") +
-            _p("All features are now active for your team. Your calendar blocking, accountability loops, and integrity scores are live.") +
-            _btn(base + "/app", "Go to Dashboard") +
-            _divider() +
-            _p("Thank you for supporting Commitment Crawler. If you ever have questions about your plan, just reply to this email.")
-        )
-        html = _wrap(body, "Your upgrade to Workspace is confirmed")
-
-    elif etype == "waitlist":
-        body = (
-            _h1("You're on the list ✅") +
-            _p("Thanks for signing up! You're now on the Commitment Crawler early access list.") +
-            _p("We're onboarding teams in small batches to make sure every workspace gets a great experience. We'll email you the moment your spot is ready — usually within a few days.") +
-            _divider() +
-            _p("In the meantime, if you have questions or want to skip the queue, reply to this email and say hi.")
-        )
-        html = _wrap(body, "You're in — we'll reach out when your spot is ready")
-
     elif etype == "integrity":
         from services.emailer import _wrap, _h1, _p, _divider
         items_html = "".join(
@@ -148,7 +127,7 @@ async def email_preview(request: Request, t: str = "reset_password"):
             for item in ["Send proposal draft", "Review budget", "Loop in legal"]
         )
         body = (
-            _h1("Hey Tej — your weekly integrity score") +
+            _h1("Hey Alex — your weekly integrity score") +
             f'<p style="margin:0 0 16px;font-size:1.1rem;font-weight:700;color:#0f172a">✅ Solid week — 83% follow-through.</p>' +
             _p("You completed <strong>5 out of 6</strong> commitments this week.") +
             f'<p style="margin:16px 0 8px;font-size:.9rem;font-weight:700;color:#0f172a">Open loops:</p>' +
@@ -158,20 +137,8 @@ async def email_preview(request: Request, t: str = "reset_password"):
         )
         html = _wrap(body, "83% follow-through this week — 5/6 commitments completed")
 
-    elif etype == "expiry":
-        body = (
-            _h1("Your plan has expired") +
-            _p("Your Commitment Crawler plan for <strong>Acme Corp</strong> has expired.") +
-            _p("Your workspace has been moved to the <strong>Free plan</strong> (1 user · 10 commitments/month · no calendar blocking).") +
-            _p("To restore full access for your team, renew your plan:") +
-            _btn(base + "/app", "Renew Plan") +
-            _divider() +
-            _p("All your existing commitment data is safe — nothing has been deleted. Renewing restores access immediately.")
-        )
-        html = _wrap(body, "Your plan expired — renew to restore full access")
-
     else:
-        return {"error": f"Unknown type '{etype}'. Use: reset_password, welcome, upgrade, waitlist, integrity, expiry"}
+        return {"error": f"Unknown type '{etype}'. Use: reset_password, welcome, integrity"}
 
     return HTMLResponse(content=html)
 

@@ -1,11 +1,11 @@
 """
-routers/auth_api.py — Custom JWT authentication + plan API.
+routers/auth_api.py — Custom JWT authentication + account API.
 
 Endpoints
 ---------
 POST /api/auth/signup    — Create a new account (email + password)
 POST /api/auth/login     — Login, returns signed JWT
-GET  /api/me             — Return current user + linked org + plan (requires JWT)
+GET  /api/me             — Return current user + linked org (requires JWT)
 GET  /api/workspace/members    — Tracked Slack members + emails (admin only)
 POST /api/workspace/test-email — Send test email to verify deliverability (admin only)
 GET  /auth               — Serve auth.html
@@ -55,11 +55,7 @@ from db.client import (
     update_app_user_password,
     set_app_user_tokens_invalid_before,
     set_app_user_email_verified,
-    validate_promo_code,
-    redeem_promo_code,
-    set_app_user_trial,
     get_org_members,
-    PLAN_CONFIG,
 )
 from services.emailer import (
     send_password_reset_email, send_welcome_email, send_test_delivery_email,
@@ -337,7 +333,6 @@ async def signup(request: Request):
             return JSONResponse({"error": "Too many signup attempts for this email. Try again later."}, status_code=429)
     password = (body.get("password") or "").strip()
     full_name = (body.get("full_name") or "").strip()[:100]
-    promo_code_raw = (body.get("promo_code") or "").strip()
 
     if not _EMAIL_RE.match(email):
         return JSONResponse({"error": "Please enter a valid email address."}, status_code=400)
@@ -346,13 +341,6 @@ async def signup(request: Request):
     if not full_name:
         return JSONResponse({"error": "Please enter your name."}, status_code=400)
 
-    # Validate promo code before creating the user (fail fast)
-    promo_row = None
-    if promo_code_raw:
-        is_valid, err_msg, promo_row = await validate_promo_code(promo_code_raw)
-        if not is_valid:
-            return JSONResponse({"error": err_msg}, status_code=400)
-
     hashed = _hash_password(password)
     user = await create_app_user(email=email, full_name=full_name, hashed_password=hashed)
 
@@ -360,20 +348,6 @@ async def signup(request: Request):
         return JSONResponse({"error": "An account with this email already exists."}, status_code=409)
 
     user_id = str(user["id"])
-
-    # Apply promo trial if a valid code was provided
-    if promo_row:
-        import asyncio as _asyncio
-        trial_days = promo_row.get("trial_days", 30)
-        trial_ends_at = datetime.now(timezone.utc) + timedelta(days=trial_days)
-        # Redeem code and set trial (fire in parallel, failures are non-fatal)
-        redeemed = await redeem_promo_code(promo_row["id"], user_id)
-        if redeemed:
-            await set_app_user_trial(user_id, trial_ends_at)
-        else:
-            # Code was already redeemed (race) — still create the account, just no trial
-            import logfire as _logfire
-            _logfire.warn("promo code redemption conflict", code=promo_code_raw, user_id=user_id)
 
     # Fire-and-forget verification email — don't block the signup response.
     # (The welcome email goes out once the address is confirmed.)
@@ -515,7 +489,7 @@ async def reset_password(request: Request):
 @router.get("/api/me")
 async def get_me(request: Request):
     """
-    Return the current user, their linked org, plan config, and usage stats.
+    Return the current user, their linked org, and usage stats.
     Called by the dashboard on every load.
     """
     user = await _require_user(request)
@@ -526,29 +500,6 @@ async def get_me(request: Request):
     # anyone who registers an admin's address see that workspace.)
     org = await get_org_by_admin_user_id(user_id)
 
-    # Check active promo trial on the user account
-    trial_ends_at_raw = user.get("trial_ends_at")
-    trial_active = False
-    trial_ends_str = None
-    if trial_ends_at_raw:
-        try:
-            from dateutil.parser import parse as _parse_dt
-            _trial_end = _parse_dt(trial_ends_at_raw)
-            if _trial_end.tzinfo is None:
-                _trial_end = _trial_end.replace(tzinfo=timezone.utc)
-            if _trial_end > datetime.now(timezone.utc):
-                trial_active = True
-                trial_ends_str = _trial_end.date().isoformat()
-        except Exception:
-            pass
-
-    # Build response — trial overrides org plan when active
-    if trial_active:
-        plan_key = "trial"
-    else:
-        plan_key = (org.get("plan") or "sandbox") if org else "sandbox"
-    plan_cfg = PLAN_CONFIG.get(plan_key, PLAN_CONFIG["sandbox"])
-
     org_data = None
     if org:
         user_count = await get_org_user_count(org["id"])
@@ -557,14 +508,8 @@ async def get_me(request: Request):
             "id": str(org["id"]),
             "slack_team_id": org.get("slack_team_id", ""),
             "slack_team_name": org.get("slack_team_name", ""),
-            "plan": plan_key,
-            "plan_status": org.get("plan_status", "active"),
             "user_count": user_count,
-            "user_limit": plan_cfg["user_limit"],
             "monthly_commitments": monthly_commitments,
-            "monthly_limit": plan_cfg["monthly_commitment_limit"],
-            "paid_seats": org.get("paid_seats"),
-            "has_subscription": bool(org.get("subscription_id")),
         }
 
     return JSONResponse({
@@ -576,18 +521,6 @@ async def get_me(request: Request):
             "email_verified": _is_verified(user),
         },
         "org": org_data,
-        "plan": {
-            "key": plan_key,
-            "display_name": plan_cfg["display_name"],
-            "price_display": plan_cfg["price_display"],
-            "user_min": plan_cfg.get("user_min"),
-            "calendar_blocking": plan_cfg["calendar_blocking"],
-            "follow_ups": plan_cfg["follow_ups"],
-            "integrity_scores": plan_cfg["integrity_scores"],
-            "admin_dashboard": plan_cfg["admin_dashboard"],
-            "trial_active": trial_active,
-            "trial_ends": trial_ends_str,  # "YYYY-MM-DD" or null
-        },
     })
 
 

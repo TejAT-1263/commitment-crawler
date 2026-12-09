@@ -63,16 +63,6 @@ def start_scheduler() -> None:
         replace_existing=True,
     )
 
-    # ── Daily plan expiry check — every day at 2 AM UTC ───────────────────────
-    scheduler.add_job(
-        _downgrade_expired_plans,
-        trigger=CronTrigger(hour=2, minute=0),
-        id="plan_expiry_check",
-        name="Downgrade expired paid plans to sandbox",
-        replace_existing=True,
-        misfire_grace_time=3600,
-    )
-
     # ── Weekly eval harvest — every Monday at 7 AM UTC ────────────────────────
     # Pulls last 7 days of dismissed commitments and emails the dev team
     # formatted Case() objects ready to paste into evals/cases.py.
@@ -84,19 +74,6 @@ def start_scheduler() -> None:
         name="Weekly eval harvest — dismissed cases → dev team email",
         replace_existing=True,
         misfire_grace_time=3600,
-    )
-
-    # ── Reddit opportunity scan — every 6 hours ───────────────────────────────
-    # Searches target subreddits for posts describing the commitment-tracking
-    # and Slack accountability pain point. Each post is classified by the LLM
-    # and saved to the reddit_posts table for human review and reply approval.
-    scheduler.add_job(
-        _scan_reddit,
-        trigger=IntervalTrigger(hours=6),
-        id="reddit_scan",
-        name="Reddit opportunity scanner",
-        replace_existing=True,
-        misfire_grace_time=1800,
     )
 
     scheduler.start()
@@ -143,20 +120,11 @@ async def _run_accountability_loops() -> None:
                 continue
 
             if org_id not in org_cache:
-                from supabase import create_client
-                from db.client import PLAN_CONFIG, get_effective_plan
                 client = create_client(settings.supabase_url, settings.supabase_service_key)
                 res = client.table("organizations").select(
-                    "bot_token, plan, plan_status, plan_expires_at"
+                    "bot_token"
                 ).eq("id", org_id).single().execute()
-                if res.data:
-                    effective = get_effective_plan(res.data)
-                    if not PLAN_CONFIG.get(effective, {}).get("follow_ups", False):
-                        org_cache[org_id] = ""  # expired/sandbox = skip
-                    else:
-                        org_cache[org_id] = res.data.get("bot_token", "")
-                else:
-                    org_cache[org_id] = ""
+                org_cache[org_id] = (res.data or {}).get("bot_token", "")
 
             bot_token = org_cache.get(org_id, "")
             if not bot_token:
@@ -181,14 +149,10 @@ async def _send_deadline_reminders() -> None:
     Nudge confirmed commitments that are due soon but not yet complete.
 
     Unlike _run_accountability_loops this does NOT require a calendar event, so
-    Sandbox users and anyone without Google Calendar connected still get
-    accountability. It is gated on the same `follow_ups` plan flag.
+    anyone without Google Calendar connected still gets accountability.
     """
     try:
-        from db.client import (
-            get_upcoming_unreminded_commitments, mark_reminder_sent,
-            PLAN_CONFIG, get_effective_plan,
-        )
+        from db.client import get_upcoming_unreminded_commitments, mark_reminder_sent
         from services.notifier import send_deadline_reminder
         from slack_sdk.web.async_client import AsyncWebClient
         from supabase import create_client
@@ -210,14 +174,9 @@ async def _send_deadline_reminders() -> None:
 
             if org_id not in org_cache:
                 res = db.table("organizations").select(
-                    "bot_token, plan, plan_status, plan_expires_at"
+                    "bot_token"
                 ).eq("id", org_id).single().execute()
-                if res.data and PLAN_CONFIG.get(
-                    get_effective_plan(res.data), {}
-                ).get("follow_ups", False):
-                    org_cache[org_id] = res.data.get("bot_token", "")
-                else:
-                    org_cache[org_id] = ""
+                org_cache[org_id] = (res.data or {}).get("bot_token", "")
 
             bot_token = org_cache.get(org_id, "")
             if not bot_token:
@@ -248,68 +207,6 @@ async def _send_deadline_reminders() -> None:
         logfire.error("Deadline reminder job failed", error=str(exc))
 
 
-async def _downgrade_expired_plans() -> None:
-    """
-    Check every org whose paid plan has expired and downgrade them to sandbox.
-    Then DM the Slack admin so they know their plan lapsed.
-    """
-    try:
-        from db.client import downgrade_expired_orgs, get_org_by_team_id
-        from config import settings
-        from supabase import create_client
-        from slack_sdk.web.async_client import AsyncWebClient
-
-        downgraded_ids = await downgrade_expired_orgs()
-        if not downgraded_ids:
-            return
-
-        logfire.info("Plan expiry check", downgraded=len(downgraded_ids))
-
-        # Fetch the full org record to get bot_token, admin Slack user ID, and admin email
-        from services.emailer import send_plan_expiry_email
-        db = create_client(settings.supabase_url, settings.supabase_service_key)
-        for org_id in downgraded_ids:
-            try:
-                res = db.table("organizations").select(
-                    "bot_token, admin_slack_user_id, slack_team_name, admin_email"
-                ).eq("id", org_id).single().execute()
-                org = res.data
-                if not org:
-                    continue
-                bot_token  = org.get("bot_token", "")
-                admin_id   = org.get("admin_slack_user_id", "")
-                admin_email = org.get("admin_email", "")
-                name       = org.get("slack_team_name", "your workspace")
-                renew_url  = f"{settings.app_base_url}/auth?mode=signup"
-
-                # Slack DM (existing)
-                if bot_token and admin_id:
-                    client = AsyncWebClient(token=bot_token)
-                    await client.chat_postMessage(
-                        channel=admin_id,
-                        text=(
-                            f"⚠️ *Your Commitment Crawler plan for {name} has expired.*\n\n"
-                            f"Your workspace has been moved back to the Sandbox plan "
-                            f"(3 users · 50 commitments/month · no calendar blocking).\n\n"
-                            f"To restore full access, renew your plan: <{renew_url}|Re-activate →>"
-                        ),
-                    )
-
-                # Email notification (new — catches admins who don't check Slack)
-                if admin_email:
-                    await send_plan_expiry_email(
-                        to=admin_email,
-                        workspace_name=name,
-                        renew_url=renew_url,
-                    )
-
-            except Exception as exc:
-                logfire.error("Expiry notification failed", org_id=org_id, error=str(exc))
-
-    except Exception as exc:
-        logfire.error("Plan expiry check job failed", error=str(exc))
-
-
 async def _send_sunday_digests() -> None:
     """Send weekly integrity score digests to all orgs."""
     try:
@@ -326,16 +223,6 @@ async def _send_sunday_digests() -> None:
 
     except Exception as exc:  # noqa: BLE001
         logfire.error("Sunday digest job failed", error=str(exc))
-
-
-async def _scan_reddit() -> None:
-    """Scan target subreddits for commitment-pain posts, classify with LLM, save to Supabase."""
-    try:
-        from growth.reddit.worker import scan_reddit
-        summary = await scan_reddit()
-        logfire.info("Reddit scan job complete", **summary)
-    except Exception as exc:  # noqa: BLE001
-        logfire.error("Reddit scan job failed", error=str(exc))
 
 
 async def _weekly_eval_harvest() -> None:

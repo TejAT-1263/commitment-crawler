@@ -16,10 +16,18 @@ BREVO_API  = "https://api.brevo.com/v3/smtp/email"
 # ── Base template ──────────────────────────────────────────────────────────────
 
 # n_logo.png is 2020×779 (wide horizontal) — display at 200px wide, auto height
-_LOGO_URL = "https://www.commitmentcrawler.com/static/n_logo.png"
+def _logo_url() -> str:
+    return f"{settings.app_base_url.rstrip('/')}/static/n_logo.png"
+
+
+def _site_label() -> str:
+    """Host part of APP_BASE_URL, shown as the footer link text."""
+    from urllib.parse import urlparse
+    return urlparse(settings.app_base_url).netloc or settings.app_base_url
+
 
 def _wrap(body_html: str, preview_text: str = "") -> str:
-    """Wrap content matching the commitmentcrawler.com light theme exactly."""
+    """Wrap content in the light theme used by the web app."""
     preview = (
         f'<div style="display:none;max-height:0;overflow:hidden;mso-hide:all;'
         f'font-size:1px;color:#ffffff;line-height:1px">{preview_text}&nbsp;</div>'
@@ -46,7 +54,7 @@ def _wrap(body_html: str, preview_text: str = "") -> str:
       <!-- Logo -->
       <tr><td style="padding-bottom:32px;text-align:center">
         <a href="{settings.app_base_url}" style="text-decoration:none;display:inline-block">
-          <img src="{_LOGO_URL}" alt="Commitment Crawler"
+          <img src="{_logo_url()}" alt="Commitment Crawler"
                width="200" height="77"
                style="display:block;margin:0 auto;border:0"/>
         </a>
@@ -69,7 +77,7 @@ def _wrap(body_html: str, preview_text: str = "") -> str:
         Accountability built into Slack &middot;
         <a href="{settings.app_base_url}"
            style="color:#4f46e5;text-decoration:none;font-weight:500">
-          commitmentcrawler.com</a><br/>
+          {_site_label()}</a><br/>
         <span style="font-size:.7rem;color:#cbd5e1">
           You're receiving this because you have a Commitment Crawler account.
         </span>
@@ -232,66 +240,6 @@ async def send_verification_email(to: str, full_name: str, verify_url: str) -> b
         to=to,
         subject="Confirm your Commitment Crawler email",
         html=_wrap(body, preview_text="Confirm your email to finish setting up Commitment Crawler"),
-    )
-
-
-async def send_waitlist_confirmation(to: str) -> bool:
-    body = (
-        _h1("You're on the list ✅") +
-        _p("Thanks for signing up! You're now on the Commitment Crawler early access list.") +
-        _p("We're onboarding teams in small batches to make sure every workspace gets a "
-           "great experience. We'll email you the moment your spot is ready — "
-           "usually within a few days.") +
-        _divider() +
-        _p("In the meantime, if you have questions or want to skip the queue, "
-           'reply to this email and say hi.')
-    )
-    return await send_email(
-        to=to,
-        subject="You're on the Commitment Crawler waitlist",
-        html=_wrap(body, preview_text="You're in — we'll reach out when your spot is ready"),
-    )
-
-
-async def send_plan_upgrade_email(to: str, plan_name: str, workspace_name: str) -> bool:
-    body = (
-        _h1(f"You're on {plan_name} 🎉") +
-        _p(f"Your workspace <strong>{workspace_name}</strong> has been upgraded to the "
-           f"<strong>{plan_name}</strong> plan.") +
-        _p("All features are now active for your team. "
-           "Your calendar blocking, accountability loops, and integrity scores are live.") +
-        _btn(f"{settings.app_base_url}/app", "Go to Dashboard") +
-        _divider() +
-        _p("Thank you for supporting Commitment Crawler. "
-           "If you ever have questions about your plan, just reply to this email.")
-    )
-    return await send_email(
-        to=to,
-        subject=f"You're now on the {plan_name} plan",
-        html=_wrap(body, preview_text=f"Your upgrade to {plan_name} is confirmed"),
-    )
-
-
-async def send_plan_expiry_email(
-    to: str,
-    workspace_name: str,
-    renew_url: str,
-) -> bool:
-    body = (
-        _h1("Your plan has expired") +
-        _p(f"Your Commitment Crawler plan for <strong>{workspace_name}</strong> has expired.") +
-        _p("Your workspace has been moved to the <strong>Sandbox plan</strong> "
-           "(1 user · 10 commitments/month · no calendar blocking).") +
-        _p("To restore full access for your team, renew your plan:") +
-        _btn(renew_url, "Renew Plan") +
-        _divider() +
-        _p("All your existing commitment data is safe — nothing has been deleted. "
-           "Renewing restores access immediately.")
-    )
-    return await send_email(
-        to=to,
-        subject=f"Your Commitment Crawler plan for {workspace_name} has expired",
-        html=_wrap(body, preview_text="Your plan expired — renew to restore full access"),
     )
 
 

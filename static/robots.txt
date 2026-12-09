@@ -10,6 +10,3 @@ Disallow: /webhooks/
 Disallow: /oauth/
 Disallow: /connect-calendar
 Disallow: /connect-gmail
-Disallow: /product
-
-Sitemap: https://www.commitmentcrawler.com/sitemap.xml

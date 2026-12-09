@@ -8,7 +8,6 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet"/>
-<script src="https://cdn.paddle.com/paddle/v2/paddle.js"></script>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 html{scroll-behavior:smooth;overflow-x:hidden}
@@ -31,12 +30,6 @@ body{font-family:'Inter',system-ui,sans-serif;background:#f8faff;color:#0f172a;-
 .header-right{display:flex;align-items:center;gap:10px;min-width:0}
 .header-email{font-size:.78rem;color:var(--text-3);display:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:180px}
 @media(min-width:600px){.header-email{display:block}}
-.plan-badge{font-size:.68rem;font-weight:700;padding:3px 10px;border-radius:100px;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;flex-shrink:0}
-.plan-badge.sandbox{background:#f1f5f9;color:#64748b;border:1px solid #e2e8f0}
-.plan-badge.professional{background:#eef2ff;color:#4f46e5;border:1px solid #c7d2fe}
-.plan-badge.workspace{background:#f5f3ff;color:#7c3aed;border:1px solid #ddd6fe}
-.plan-badge.growth{background:#f0fdf4;color:#059669;border:1px solid #bbf7d0}
-.plan-badge.enterprise{background:#fffbeb;color:#d97706;border:1px solid #fde68a}
 .sign-out-btn{padding:6px 12px;background:#fff;border:1.5px solid var(--border-hi);border-radius:7px;color:var(--text-3);font-size:.78rem;cursor:pointer;font-family:inherit;transition:all .15s;white-space:nowrap;flex-shrink:0}
 .sign-out-btn:hover{border-color:var(--primary);color:var(--primary)}
 @media(max-width:640px){
@@ -66,34 +59,6 @@ body{font-family:'Inter',system-ui,sans-serif;background:#f8faff;color:#0f172a;-
 .card-value{font-size:2.2rem;font-weight:900;color:var(--text);letter-spacing:-.04em;line-height:1}
 .card-sub{font-size:.82rem;color:var(--text-3);margin-top:6px}
 
-/* ── PLAN CARD ── */
-.plan-card{background:#fff;border:1.5px solid #c7d2fe;border-radius:var(--radius);padding:28px;box-shadow:var(--shadow)}
-.plan-card.workspace-card{border-color:#ddd6fe}
-.plan-card-header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:20px}
-.plan-card-name{font-size:1.1rem;font-weight:800;color:var(--text);letter-spacing:-.02em}
-.plan-card-price{font-size:.88rem;color:var(--text-2)}
-.plan-upgrade-btn{padding:8px 18px;background:var(--primary);color:#fff;border:none;border-radius:8px;font-size:.82rem;font-weight:700;cursor:pointer;font-family:inherit;white-space:nowrap;transition:background .2s}
-.plan-upgrade-btn:hover{background:#4338ca}
-.plan-feature-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-@media(max-width:480px){.plan-feature-grid{grid-template-columns:1fr}}
-.plan-feat{display:flex;align-items:center;gap:7px;font-size:.83rem}
-.plan-feat-icon{width:18px;height:18px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:9px;font-weight:700}
-.plan-feat-icon.on{background:#dcfce7;color:var(--emerald);border:1px solid #bbf7d0}
-.plan-feat-icon.off{background:#f1f5f9;color:var(--text-3);border:1px solid var(--border)}
-.plan-feat.on .plan-feat-label{color:var(--text-2)}
-.plan-feat.off .plan-feat-label{color:var(--text-3)}
-
-/* Usage meter */
-.usage-wrap{margin-bottom:18px}
-.usage-label{display:flex;justify-content:space-between;font-size:.8rem;margin-bottom:6px}
-.usage-label span:first-child{color:var(--text-2)}
-.usage-label span:last-child{color:var(--text-3)}
-.usage-bar{height:5px;background:#e2e8f0;border-radius:3px;overflow:hidden}
-.usage-fill{height:100%;border-radius:3px;transition:width .8s cubic-bezier(.23,1,.32,1)}
-.usage-fill.ok{background:var(--primary)}
-.usage-fill.warn{background:var(--amber)}
-.usage-fill.over{background:var(--red)}
-
 /* ── SLACK CONNECT CARD ── */
 .connect-card{border-radius:var(--radius);padding:28px;text-align:center;box-shadow:var(--shadow)}
 .connect-card.connected{background:#f0fdf4;border:1.5px solid #bbf7d0}
@@ -110,55 +75,9 @@ body{font-family:'Inter',system-ui,sans-serif;background:#f8faff;color:#0f172a;-
 .connected-dot{width:6px;height:6px;border-radius:50%;background:var(--emerald);animation:blink 2s infinite}
 @keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
 
-/* ── UPGRADE PLANS SECTION ── */
+/* ── SECTION TITLES ── */
 .section-title{font-size:.82rem;font-weight:700;color:var(--text-3);margin-bottom:16px;display:flex;align-items:center;gap:8px;text-transform:uppercase;letter-spacing:.08em}
 .section-title::before{content:'';width:16px;height:1.5px;background:var(--primary)}
-.plans-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
-@media(max-width:1100px){.plans-grid{grid-template-columns:repeat(2,1fr)}}
-@media(max-width:600px){.plans-grid{grid-template-columns:1fr}}
-.plan-option{background:#fff;border:1.5px solid var(--border);border-radius:var(--radius);padding:22px;position:relative;transition:border-color .2s,transform .15s,box-shadow .2s;box-shadow:var(--shadow)}
-.plan-option:hover{border-color:#c7d2fe;transform:translateY(-2px);box-shadow:var(--shadow-md)}
-.plan-option.featured{border-color:var(--primary);background:#eef2ff}
-.plan-option-badge{position:absolute;top:-10px;left:50%;transform:translateX(-50%);background:var(--primary);color:#fff;font-size:.62rem;font-weight:700;padding:3px 12px;border-radius:100px;letter-spacing:.07em;text-transform:uppercase;white-space:nowrap}
-.po-tier{font-size:.68rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--text-3);margin-bottom:6px}
-.po-price{font-size:1.7rem;font-weight:900;color:var(--text);letter-spacing:-.04em;line-height:1.1;margin-bottom:4px}
-.po-price sub{font-size:.85rem;font-weight:400;color:var(--text-3);letter-spacing:0}
-.po-desc{font-size:.82rem;color:var(--text-2);margin-bottom:16px;line-height:1.55}
-.po-features{list-style:none;margin-bottom:18px;display:flex;flex-direction:column;gap:5px}
-.po-features li{font-size:.8rem;color:var(--text-2);display:flex;gap:6px;align-items:flex-start}
-.po-features li::before{content:'✓';color:var(--emerald);font-weight:700;flex-shrink:0;font-size:.78rem}
-.po-features li.off::before{content:'-';color:var(--text-3)}
-.po-features li.off{color:var(--text-3)}
-.po-cta{width:100%;padding:9px;border:1.5px solid #c7d2fe;background:#eef2ff;color:var(--primary);border-radius:8px;font-size:.83rem;font-weight:700;cursor:pointer;font-family:inherit;transition:all .18s}
-.po-cta:hover{background:#e0e7ff;border-color:var(--primary)}
-.po-cta.primary{background:var(--primary);color:#fff;border-color:transparent;box-shadow:0 2px 8px rgba(79,70,229,.3)}
-.po-cta.primary:hover{background:#4338ca}
-
-/* ── UPGRADE MODAL ── */
-.modal-overlay{position:fixed;inset:0;z-index:500;background:rgba(15,23,42,.5);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:24px;opacity:0;pointer-events:none;transition:opacity .3s}
-.modal-overlay.open{opacity:1;pointer-events:all}
-.modal{background:#fff;border:1px solid var(--border);border-radius:20px;padding:36px;max-width:500px;width:100%;position:relative;transform:translateY(16px);transition:transform .3s;box-shadow:0 20px 60px rgba(0,0,0,.15)}
-.modal-overlay.open .modal{transform:translateY(0)}
-.modal-close{position:absolute;top:16px;right:16px;background:#f1f5f9;border:1px solid var(--border);border-radius:7px;color:var(--text-3);padding:4px 10px;font-size:.8rem;cursor:pointer;font-family:inherit;transition:all .15s}
-.modal-close:hover{background:#e2e8f0;color:var(--text)}
-.modal-icon{width:48px;height:48px;border-radius:12px;background:#eef2ff;border:1px solid #c7d2fe;display:flex;align-items:center;justify-content:center;margin-bottom:18px}
-.modal-icon svg{width:22px;height:22px;stroke:var(--primary);stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}
-.modal-title{font-size:1.35rem;font-weight:800;letter-spacing:-.03em;color:var(--text);margin-bottom:8px}
-.modal-sub{font-size:.9rem;color:var(--text-2);line-height:1.65;margin-bottom:20px}
-.modal-features{background:#f8faff;border:1px solid var(--border);border-radius:var(--radius-sm);padding:14px 18px;margin-bottom:20px;display:flex;flex-direction:column;gap:7px}
-.modal-feat{display:flex;align-items:center;gap:9px;font-size:.85rem;color:var(--text-2)}
-.modal-feat::before{content:'✓';color:var(--emerald);font-weight:700;font-size:.82rem;flex-shrink:0}
-.modal-price{font-size:1.1rem;font-weight:800;color:var(--text);margin-bottom:5px}
-.modal-price-note{font-size:.78rem;color:var(--text-3);margin-bottom:20px;line-height:1.5}
-.modal-waitlist-form{display:flex;gap:8px;flex-wrap:wrap}
-.modal-input{flex:1;min-width:160px;padding:11px 14px;background:#fff;border:1.5px solid var(--border-hi);border-radius:var(--radius-sm);color:var(--text);font-size:.88rem;font-family:inherit;outline:none;transition:border-color .2s}
-.modal-input:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(79,70,229,.1)}
-.modal-input::placeholder{color:var(--text-3)}
-.modal-submit{padding:11px 20px;background:var(--primary);color:#fff;border:none;border-radius:var(--radius-sm);font-size:.88rem;font-weight:700;cursor:pointer;font-family:inherit;white-space:nowrap;transition:background .2s}
-.modal-submit:hover{background:#4338ca}
-.modal-submit:disabled{opacity:.5;cursor:not-allowed}
-.modal-success{font-size:.82rem;color:var(--emerald);margin-top:8px;display:none}
-.modal-tag{display:inline-block;font-size:.65rem;font-weight:700;padding:2px 8px;border-radius:100px;letter-spacing:.07em;text-transform:uppercase;background:#eef2ff;color:var(--primary);border:1px solid #c7d2fe;margin-bottom:18px}
 
 /* ── WORKSPACE EMAILS ── */
 .members-table{width:100%;border-collapse:collapse}
@@ -205,31 +124,11 @@ body{font-family:'Inter',system-ui,sans-serif;background:#f8faff;color:#0f172a;-
 </head>
 <body>
 
-<!-- UPGRADE MODAL -->
-<div class="modal-overlay" id="upgrade-modal">
-  <div class="modal">
-    <button class="modal-close" data-click="closeUpgradeModal">✕ Close</button>
-    <div class="modal-icon"><svg viewBox="0 0 24 24"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg></div>
-    <div class="modal-tag" id="modal-plan-tag">Workspace plan</div>
-    <div class="modal-title" id="modal-title">Upgrade to Workspace</div>
-    <div class="modal-sub" id="modal-sub">Everything your team needs, billed monthly. Cancel any time.</div>
-    <div class="modal-features" id="modal-features"></div>
-    <div class="modal-price" id="modal-price">$49 / month</div>
-    <div class="modal-price-note">Billed monthly. Cancel any time. Secured by Paddle - we never see your card details.</div>
-    <button class="modal-submit" id="modal-submit" data-click="doPaddleCheckout" style="width:100%;margin-top:4px;padding:14px 20px;font-size:.95rem">
-      Pay securely →
-    </button>
-    <div class="modal-success" id="modal-success" style="text-align:center;margin-top:10px">✓ Payment confirmed! Refreshing your dashboard…</div>
-    <div id="modal-error" style="font-size:.82rem;color:#ef4444;margin-top:8px;display:none"></div>
-  </div>
-</div>
-
 <!-- HEADER -->
 <header class="header">
   <a class="header-logo" href="/"><img src="/static/logo.png" alt="Commitment Crawler"/></a>
   <div class="header-right">
     <span class="header-email" id="h-email">loading…</span>
-    <span class="plan-badge sandbox" id="h-plan-badge">Sandbox</span>
     <button class="sign-out-btn" data-click="signOut">Sign out</button>
   </div>
 </header>
@@ -259,7 +158,7 @@ body{font-family:'Inter',system-ui,sans-serif;background:#f8faff;color:#0f172a;-
   <div id="dashboard-content" style="display:none">
 
     <!-- Stats row -->
-    <div class="dash-grid-3">
+    <div class="dash-grid">
       <div class="card">
         <div class="card-label">Commitments this month</div>
         <div class="card-value" id="stat-commitments">-</div>
@@ -270,67 +169,10 @@ body{font-family:'Inter',system-ui,sans-serif;background:#f8faff;color:#0f172a;-
         <div class="card-value" id="stat-users">-</div>
         <div class="card-sub" id="stat-users-sub">Loading…</div>
       </div>
-      <div class="card">
-        <div class="card-label">Current plan</div>
-        <div class="card-value" id="stat-plan-name" style="font-size:1.5rem">-</div>
-        <div class="card-sub" id="stat-plan-sub">Loading…</div>
-      </div>
     </div>
 
-    <!-- Plan + Slack row -->
-    <div class="dash-grid" id="billing">
-
-      <!-- Current Plan Card -->
-      <div id="plan-card" class="plan-card">
-        <div class="plan-card-header">
-          <div>
-            <div class="plan-card-name" id="pc-name">Sandbox</div>
-            <div class="plan-card-price" id="pc-price">Free</div>
-          </div>
-          <button class="plan-upgrade-btn" id="pc-upgrade-btn" style="display:none" data-click="scrollToPlans">
-            Upgrade plan ↓
-          </button>
-        </div>
-
-        <!-- Usage meters (sandbox only) -->
-        <div id="pc-usage-wrap">
-          <div class="usage-wrap" id="pc-commit-usage" style="display:none">
-            <div class="usage-label">
-              <span>Commitments this month</span>
-              <span id="commit-usage-text">0 / 10</span>
-            </div>
-            <div class="usage-bar"><div class="usage-fill ok" id="commit-usage-fill" style="width:0%"></div></div>
-          </div>
-          <div class="usage-wrap" id="pc-user-usage" style="display:none">
-            <div class="usage-label">
-              <span>Team members using bot</span>
-              <span id="user-usage-text">0 / 1</span>
-            </div>
-            <div class="usage-bar"><div class="usage-fill ok" id="user-usage-fill" style="width:0%"></div></div>
-          </div>
-        </div>
-
-        <!-- Manage seats (per-seat plans with an active subscription) -->
-        <div id="pc-seats-wrap" style="display:none;margin-top:18px;padding-top:18px;border-top:1px solid var(--border)">
-          <div style="font-size:.84rem;font-weight:700;color:var(--text);margin-bottom:4px">Manage seats</div>
-          <div style="font-size:.8rem;color:var(--text-2);margin-bottom:12px">
-            You're paying for <span id="seats-current" style="font-weight:700;color:var(--text)">-</span> seats ·
-            <span id="seats-active">-</span> active users
-          </div>
-          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-            <input id="seats-input" type="number" min="1" step="1"
-                   style="width:90px;padding:8px 12px;border:1.5px solid var(--border);border-radius:8px;font-size:.88rem;font-family:inherit"/>
-            <button class="plan-upgrade-btn" id="seats-submit-btn" data-click="submitSeatChange">Update seats</button>
-            <span id="seats-status" style="font-size:.8rem;color:var(--text-2)"></span>
-          </div>
-          <div style="font-size:.74rem;color:var(--text-3);margin-top:8px">
-            Paddle prorates the charge for the rest of this billing period, then bills the new total from your next renewal.
-          </div>
-        </div>
-
-        <!-- Feature list -->
-        <div class="plan-feature-grid" id="pc-features"></div>
-      </div>
+    <!-- Slack row -->
+    <div style="margin-bottom:20px">
 
       <!-- Slack connection card -->
       <div class="connect-card" id="slack-card">
@@ -380,12 +222,6 @@ body{font-family:'Inter',system-ui,sans-serif;background:#f8faff;color:#0f172a;-
       <p style="font-size:.75rem;color:var(--text-3);margin-top:8px">
         "Send test" delivers a verification email via your configured provider (Brevo / Resend) so you can confirm delivery works before a real accountability nudge goes out.
       </p>
-    </div>
-
-    <!-- Upgrade plans (shown for non-max plans) -->
-    <div id="upgrade-section" style="display:none">
-      <div class="section-title">Upgrade your plan</div>
-      <div class="plans-grid" id="plans-grid"></div>
     </div>
 
   </div>

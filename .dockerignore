@@ -16,7 +16,5 @@ __pycache__/
 # Not needed at runtime (and some contain private data)
 output/
 evals/results/
-social_cards/
-*.mp4
 *.pdf
 tests/

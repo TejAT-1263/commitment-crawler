@@ -1,39 +1,26 @@
+# Secrets / local config
 .env
+.env.*
+!.env.example
+.claude/
+
+# Python
 .venv/
+venv/
 __pycache__/
 *.pyc
 *.pyo
-.pytest_cache/
-pytest-cache-files-*/
 *.egg-info/
 dist/
-.DS_Store
-*.mp4
-
-# ── Private / local-only (do not publish) ────────────────────────
-.env.*
-!.env.example
-.claude/settings.local.json
-.claude/settings.json
-output/prospecting/
 .build/
-.claude/
+.pytest_cache/
+pytest-cache-files-*/
+
+# Local output
 output/
-# Internal / confidential documents (kept locally, never published)
-AUDIT_REPORT.md
-CLAIMS_AUDIT.md
-BD_PLAYBOOK.md
-GTM_*.md
-PLANS_INTERNAL.md
-CC_HighDistress_Prospects.html
-CC_Prospect_Outreach.html
-outreach-drafts-for-review.md
-Commitment_Crawler_Brutal_Assessment*.pdf
-marketing/targeted-acquisition-playbook.md
-scripts/generate_decision_memo_pdf.py
-scripts/generate_market_entry_scope_pdf.py
 evals/results/*
 !evals/results/README.md
 
-# Local git backups (contain the pre-cleanup history)
+# OS / misc
+.DS_Store
 *.bundle

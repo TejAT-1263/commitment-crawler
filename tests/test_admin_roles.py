@@ -24,6 +24,6 @@ def test_superadmin_emails_override_legacy_admin_emails():
 
 
 def test_superadmin_emails_fall_back_to_legacy_admin_emails():
-    settings = Settings(_env_file=None, admin_emails="founder@example.com")
+    settings = Settings(_env_file=None, admin_emails="founder@example.com", superadmin_emails="")
 
     assert settings.superadmin_email_set == {"founder@example.com"}

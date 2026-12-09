@@ -192,14 +192,6 @@ class Settings(BaseSettings):
     gmail_client_id: str = ""
     gmail_client_secret: str = ""
 
-    # ── Reddit API (growth / opportunity scanner) ──────────────────────────────
-    # Register at https://www.reddit.com/prefs/apps → "script" app type.
-    # Set REDDIT_USERNAME + REDDIT_PASSWORD to your bot account credentials.
-    reddit_client_id: str = ""
-    reddit_client_secret: str = ""
-    reddit_username: str = ""
-    reddit_password: str = ""
-
     # ── Logfire ────────────────────────────────────────────────────────────────
     logfire_token: str = ""
 
@@ -212,21 +204,11 @@ class Settings(BaseSettings):
     jwt_algorithm: str = "HS256"
     jwt_expiry_days: int = 7   # session cookie lifetime
 
-    # ── Paddle Billing ────────────────────────────────────────────────────────
-    paddle_api_key: str = ""               # from Paddle dashboard → Developer → Authentication
-    paddle_client_token: str = ""          # from Paddle dashboard → Developer → Client-side token (safe for frontend)
-    paddle_webhook_secret: str = ""        # from Paddle dashboard → Notifications → secret key
-    paddle_environment: str = "sandbox"    # "sandbox" or "production"
-    # Price IDs — create these in Paddle dashboard → Catalog → Prices
-    paddle_price_professional: str = ""    # $9/mo flat — 1 user
-    paddle_price_workspace: str = ""       # $7/user/mo (per-seat) — 2-20 users
-    paddle_price_growth: str = ""          # $5/user/mo (per-seat) — 20-100 users
-
     # ── Email ──────────────────────────────────────────────────────────────────
     resend_api_key: str = ""
     brevo_api_key: str = ""
-    from_email: str = "Commitment Crawler <noreply@commitmentcrawler.com>"
-    brevo_from_email: str = "commitmentcrawler@gmail.com"
+    from_email: str = "Commitment Crawler <noreply@example.com>"   # Resend sender (must be a verified domain)
+    brevo_from_email: str = ""                                     # Brevo sender address (verified in Brevo)
     brevo_from_name: str = "Commitment Crawler"
 
     # ── App ────────────────────────────────────────────────────────────────────
@@ -234,8 +216,6 @@ class Settings(BaseSettings):
     app_base_url: str = "http://localhost:8000"
     admin_emails: str = ""   # Legacy alias for SUPERADMIN_EMAILS
     superadmin_emails: str = ""   # Comma-separated emails allowed to access /admin
-    indexnow_key: str = ""
-    indexnow_auto_submit: bool = False
 
     @field_validator("app_base_url")
     @classmethod

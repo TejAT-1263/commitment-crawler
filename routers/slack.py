@@ -24,7 +24,7 @@ from slack_sdk.web.async_client import AsyncWebClient
 # These eliminate redundant Supabase + Slack API round-trips for data that
 # barely changes (org config, user display names, timezones, channel names).
 # Each entry: (timestamp_stored, value).  TTL = 5 minutes.
-_CACHE_TTL = 60   # seconds (kept short so plan/seat changes apply within 1 minute)
+_CACHE_TTL = 60   # seconds (kept short so org changes apply within 1 minute)
 
 _org_cache:      dict[str, tuple[float, dict]]  = {}   # team_id   → org row
 _name_cache:     dict[str, tuple[float, str]]   = {}   # user_id   → display_name
@@ -110,13 +110,6 @@ from db.client import (
     get_open_commitments_for_user,
     insert_commitment,
     delete_user_commitments,
-    get_org_user_count,
-    get_org_monthly_commitment_count,
-    get_plan_notified_at,
-    set_plan_notified_now,
-    get_effective_plan,
-    PLAN_CONFIG,
-    count_calendar_blocks_this_month,
     get_google_tokens,
     delete_google_tokens,
     delete_user_record,
@@ -470,42 +463,9 @@ async def _run_pipeline(
                 return
         # ─────────────────────────────────────────────────────────────────────
 
-        # ── Plan enforcement ──────────────────────────────────────────────────
-        # get_effective_plan checks plan_status AND plan_expires_at so a
-        # cancelled or lapsed subscription is automatically treated as sandbox.
-        plan_key = get_effective_plan(org)
-        plan_cfg = PLAN_CONFIG.get(plan_key, PLAN_CONFIG["sandbox"])
-        print(f"[pipeline] plan={plan_key}")
-
         user = await get_user(user_id, org_id)
         is_new_user = user is None
         print(f"[pipeline] user lookup done is_new={is_new_user}")
-
-        # User-limit check: only block NEW users when org is at capacity.
-        # paid_seats (from LS quantity) is the real limit — it reflects exactly
-        # how many seats the admin purchased. Falls back to plan_cfg["user_limit"]
-        # (the plan maximum) if the org was activated before per-seat billing.
-        paid_seats    = org.get("paid_seats")
-        plan_max      = plan_cfg["user_limit"]
-        effective_cap = paid_seats if paid_seats else plan_max
-        if is_new_user and effective_cap is not None:
-            user_count = await get_org_user_count(org_id)
-            if user_count >= effective_cap:
-                print(f"[pipeline] SEAT LIMIT user_count={user_count} paid_seats={paid_seats} plan_max={plan_max}")
-                await _notify_plan_limit(org, bot_token, "user_limit", plan_cfg)
-                return
-
-        # Monthly commitment-limit check
-        if plan_cfg["monthly_commitment_limit"] is not None:
-            monthly = await get_org_monthly_commitment_count(org_id)
-            if monthly >= plan_cfg["monthly_commitment_limit"]:
-                print(f"[pipeline] PLAN LIMIT monthly={monthly} limit={plan_cfg['monthly_commitment_limit']}")
-                await _notify_commitment_limit_user(
-                    user_id=user_id, channel_id=channel_id,
-                    bot_token=bot_token, plan_cfg=plan_cfg,
-                )
-                return
-        # ─────────────────────────────────────────────────────────────────────
 
         # ② Resolve real name, channel name, and user timezone in parallel.
         print(f"[pipeline] resolving name/channel/tz for user={user_id} channel={channel_id}")
@@ -520,15 +480,6 @@ async def _run_pipeline(
         if is_new_user:
             await upsert_user(slack_user_id=user_id, org_id=org_id, display_name=display_name)
             user = await get_user(user_id, org_id)
-
-            # Re-check seat count AFTER upsert to close the race condition window:
-            # two concurrent requests could both pass the pre-check then both insert.
-            if effective_cap is not None:
-                recheck = await get_org_user_count(org_id)
-                if recheck > effective_cap:
-                    print(f"[pipeline] RACE-CONDITION seat overflow recheck={recheck} cap={effective_cap} — blocking")
-                    await _notify_plan_limit(org, bot_token, "user_limit", plan_cfg)
-                    return
 
         # ③b Admin-blocked user check.
         # If an admin has blocked this user from being tracked, skip silently.
@@ -650,7 +601,7 @@ async def _run_pipeline(
                 notify_user_id, extraction, record_id,
                 channel_id=channel_id,
                 slack_client=client,
-                calendar_available=plan_cfg["calendar_blocking"],
+                calendar_available=True,
                 thread_ts=thread_ts,
                 user_tz=user_tz,
                 is_new_user=(is_new_user or notify_user_id != user_id),
@@ -819,7 +770,7 @@ async def slack_interact(request: Request):
     # Map action → response text and DB update to run in background
     ACTION_MAP = {
         "confirm_commitment":      "Confirmed. I'll block time on your calendar and follow up if it's not done.",
-        "confirm_commitment_free": "Got it — commitment saved. Upgrade to a paid plan to auto-block your calendar.",
+        "confirm_commitment_free": "Got it — commitment saved.",
         "dismiss_commitment":      "Dismissed. I won't track this one.",
         "mark_completed":          "Marked complete. Well done.",
         "delay_commitment":        "Pushed to tomorrow morning. I'll remind you then.",
@@ -975,10 +926,9 @@ async def slack_commands(request: Request):
                     "text": {
                         "type": "mrkdwn",
                         "text": (
-                            "📋 `/cc status` — open commitments + calendar usage\n"
+                            "📋 `/cc status` — your open commitments\n"
                             "📊 `/cc week` — your integrity score this week\n"
                             "📅 `/cc connect` — connect Google Calendar\n"
-                            "⬆️ `/cc upgrade` — plan options and pricing\n"
                             "🚫 `/cc block @user` — stop tracking a user _(admin only)_\n"
                             "✅ `/cc unblock @user` — re-enable tracking _(admin only)_\n"
                             "❓ `/cc help` — all features explained"
@@ -989,10 +939,6 @@ async def slack_commands(request: Request):
         }
 
     if text in ("status", "open"):
-        _FREE_CALENDAR_BLOCKS = 10
-        plan_key = get_effective_plan(org)
-        plan_cfg = PLAN_CONFIG.get(plan_key, PLAN_CONFIG["sandbox"])
-
         commitments = await get_open_commitments_for_user(user_id, org_id)
 
         if not commitments:
@@ -1005,36 +951,12 @@ async def slack_commands(request: Request):
             )
             lines_text = f"📋 *Your open commitments ({len(commitments)}):*\n{lines}"
 
-        # Show seat usage so admin knows when they're close to their limit
-        if plan_cfg["user_limit"] is not None or org.get("paid_seats"):
-            active_users = await get_org_user_count(org_id)
-            paid_seats   = org.get("paid_seats")
-            seat_cap     = paid_seats if paid_seats else plan_cfg["user_limit"]
-            if seat_cap:
-                remaining = seat_cap - active_users
-                if remaining <= 2:
-                    seats_url = f"{settings.app_base_url}/app#billing" if (paid_seats and org.get("subscription_id")) else f"{settings.app_base_url}/app"
-                    lines_text += f"\n\n⚠️ *Seats:* {active_users}/{seat_cap} used — <{seats_url}|add more seats>"
-                else:
-                    lines_text += f"\n\n👥 *Seats:* {active_users}/{seat_cap} active"
-
-        if not plan_cfg["calendar_blocking"]:
-            blocks_used = await count_calendar_blocks_this_month(user_id, org_id)
-            remaining = _FREE_CALENDAR_BLOCKS - blocks_used
-            if remaining > 0:
-                usage_line = f"\n\n📅 *Calendar blocks:* {blocks_used}/{_FREE_CALENDAR_BLOCKS} used this month ({remaining} remaining)"
-            else:
-                upgrade_url = f"{settings.app_base_url}/app"
-                usage_line = f"\n\n📅 *Calendar blocks:* {_FREE_CALENDAR_BLOCKS}/{_FREE_CALENDAR_BLOCKS} used — <{upgrade_url}|upgrade to get unlimited>"
-            lines_text += usage_line
-
         return {
             "response_type": "ephemeral",
             "text": lines_text,
         }
 
     elif text in ("week", "score", "stats"):
-        plan_cfg = PLAN_CONFIG.get(get_effective_plan(org), PLAN_CONFIG["sandbox"])
         stats = await get_weekly_stats(user_id, org_id)
         total     = stats["total"]
         completed = stats["completed"]
@@ -1049,13 +971,6 @@ async def slack_commands(request: Request):
         if open_list:
             msg += "\n*Still open:*\n" + "\n".join(f"• {t}" for t in open_list[:5])
 
-        if not plan_cfg["integrity_scores"]:
-            upgrade_url = f"{settings.app_base_url}/app"
-            msg += (
-                f"\n\n_You're on the free Sandbox plan. Upgrade to get automatic Sunday "
-                f"integrity digests, team-wide scores, and accountability follow-ups._\n"
-                f"<{upgrade_url}|Upgrade from your dashboard →>"
-            )
         return {"response_type": "ephemeral", "text": msg}
 
     elif text == "connect":
@@ -1108,36 +1023,6 @@ async def slack_commands(request: Request):
             ),
         }
 
-    elif text in ("upgrade", "plans", "pricing"):
-        current_plan_key = get_effective_plan(org)
-        current_cfg = PLAN_CONFIG.get(current_plan_key, PLAN_CONFIG["sandbox"])
-        dashboard_url = f"{settings.app_base_url}/app"
-
-        if current_plan_key in ("workspace", "growth"):
-            return {
-                "response_type": "ephemeral",
-                "text": (
-                    f"✅ You're on the *{current_cfg['display_name']}* plan — you already have all features.\n"
-                    f"Manage your account: <{dashboard_url}|Dashboard →>"
-                ),
-            }
-
-        sandbox_note = (
-            f"_You're on the free plan: 1 user, {current_cfg['monthly_commitment_limit']} commitments/month, no calendar blocking._\n"
-            if current_plan_key == "sandbox" else ""
-        )
-        lines = [
-            f"*Your current plan: {current_cfg['display_name']}* ({current_cfg['price_display']})",
-            sandbox_note,
-            "*Plans:*",
-            f"• *Professional* — $9 / mo flat  ·  1 user  ·  Calendar · Follow-ups · Weekly score",
-            f"• *Workspace* — $7 / user / mo  ·  2–20 users  ·  Everything + Admin dashboard  ⭐",
-            f"• *Growth* — $5 / user / mo  ·  20–100 users  ·  Everything",
-            "",
-            f"<{dashboard_url}|View plans and upgrade →>",
-        ]
-        return {"response_type": "ephemeral", "text": "\n".join(lines)}
-
     elif text == "help":
         return {
             "response_type": "ephemeral",
@@ -1149,11 +1034,10 @@ async def slack_commands(request: Request):
                 "🔔 *Follow up* — After each deadline I check in: _\"Did you get this done?\"_\n"
                 "🔒 *Private* — Only you see your commitments. Nothing is shared with your team.\n\n"
                 "*Commands:*\n"
-                "• `/cc status` — your open commitments + calendar blocks used this month\n"
+                "• `/cc status` — your open commitments\n"
                 "• `/cc week` — your weekly integrity score\n"
                 "• `/cc connect` — connect your Google Calendar\n"
                 "• `/cc disconnect` — disconnect your Google Calendar\n"
-                "• `/cc upgrade` — plan options and pricing\n"
                 "• `/cc privacy` — exactly what data we store\n"
                 "• `/cc delete` — permanently delete all your data\n"
                 "• `/cc help` — this message"
@@ -1316,22 +1200,6 @@ async def _handle_confirm(record_id: str, user_id: str, team_id: str, channel_id
             return
 
         # ── Step 3: Calendar — all feedback updates the same ephemeral ────────
-        plan_key = get_effective_plan(org)
-        plan_cfg = PLAN_CONFIG.get(plan_key, PLAN_CONFIG["sandbox"])
-        print(f"[confirm] plan={plan_key} calendar_blocking={plan_cfg['calendar_blocking']}")
-
-        _FREE = 10
-        if not plan_cfg["calendar_blocking"]:
-            blocks_used = await count_calendar_blocks_this_month(user_id, org["id"])
-            print(f"[confirm] sandbox blocks_used={blocks_used}/{_FREE}")
-            if blocks_used >= _FREE:
-                await _push_notify(
-                    response_url, channel_id, user_id, bot_token,
-                    f"{base}  ·  📅 _{blocks_used}/{_FREE} free calendar blocks used this month_",
-                    button=("Upgrade for unlimited →", f"{settings.app_base_url}/app", "open_upgrade", "primary"),
-                )
-                return
-
         user_rec = await get_user(user_id, org["id"])
         calendar_connected = user_rec.get("calendar_connected") if user_rec else False
         print(f"[confirm] calendar_connected={calendar_connected}")
@@ -1399,85 +1267,6 @@ async def _handle_delay(record_id: str, user_id: str, team_id: str) -> None:
         return
     bot_token = org.get("bot_token", "")
     await reschedule_to_tomorrow(record, user_id, bot_token=bot_token)
-
-
-async def _notify_commitment_limit_user(
-    user_id: str,
-    channel_id: str,
-    bot_token: str,
-    plan_cfg: dict,
-) -> None:
-    """Send an ephemeral in-channel nudge to the user who hit the monthly commitment limit."""
-    limit_val = plan_cfg["monthly_commitment_limit"]
-    upgrade_url = f"{settings.app_base_url}/app"
-    text = (
-        f"📊 You've used all *{limit_val} commitment slots* for this month on the free plan.\n"
-        f"New commitments won't be tracked until next month — or <{upgrade_url}|upgrade for unlimited tracking>."
-    )
-    try:
-        client = AsyncWebClient(token=bot_token)
-        await client.chat_postEphemeral(channel=channel_id, user=user_id, text=text)
-    except Exception as exc:
-        print(f"[plan-limit] ephemeral failed: {exc}")
-
-
-async def _notify_plan_limit(org: dict, bot_token: str, limit_type: str, plan_cfg: dict) -> None:
-    """
-    DM the workspace admin when the org hits a plan limit.
-    Throttled to once every 24 hours so the admin isn't spammed.
-    """
-    from datetime import timedelta
-    org_id = org["id"]
-    admin_slack_id = org.get("admin_slack_user_id", "")
-
-    if not admin_slack_id or not bot_token:
-        return
-
-    # Throttle — only DM once every 24 hours
-    last = await get_plan_notified_at(org_id)
-    if last and (datetime.now(timezone.utc) - last) < timedelta(hours=24):
-        return
-
-    await set_plan_notified_now(org_id)
-
-    plan_name = plan_cfg.get("display_name", "Sandbox")
-    upgrade_url = f"{settings.app_base_url}/auth?mode=signup"
-    manage_seats_url = f"{settings.app_base_url}/app#billing"
-
-    if limit_type == "user_limit":
-        limit_val = plan_cfg["user_limit"]
-
-        # Orgs already on a per-seat plan with an active subscription can add
-        # seats directly (prorated) instead of going through checkout again.
-        if org.get("subscription_id") and plan_cfg.get("user_min") is not None:
-            text = (
-                f"📊 *Your workspace has reached its purchased seat limit ({limit_val} users on {plan_name}).*\n\n"
-                f"New team members are being silently skipped until you add seats.\n"
-                f"Add more seats (prorated for the rest of this billing period) → <{manage_seats_url}|Manage seats>"
-            )
-        else:
-            workspace_cfg = PLAN_CONFIG["workspace"]
-            growth_cfg    = PLAN_CONFIG["growth"]
-            text = (
-                f"📊 *Your workspace has reached the {plan_name} plan user limit ({limit_val} users).*\n\n"
-                f"New team members are being silently skipped until you upgrade or add seats.\n"
-                f"Upgrade to {workspace_cfg['display_name']} ({workspace_cfg['price_display']}, up to {workspace_cfg['user_limit']} users) "
-                f"or {growth_cfg['display_name']} ({growth_cfg['price_display']}, up to {growth_cfg['user_limit']} users) → <{upgrade_url}|View plans>"
-            )
-    else:
-        limit_val = plan_cfg["monthly_commitment_limit"]
-        text = (
-            f"📊 *Your workspace has hit the {plan_name} commitment limit ({limit_val}/month).*\n\n"
-            f"New commitments are being silently skipped until you upgrade or next month begins.\n"
-            f"Upgrade to Professional or Workspace for unlimited tracking → <{upgrade_url}|Get access>"
-        )
-
-    try:
-        client = AsyncWebClient(token=bot_token)
-        await client.chat_postMessage(channel=admin_slack_id, text=text)
-        print(f"[plan-limit] DM'd admin {admin_slack_id} about {limit_type}")
-    except Exception as exc:
-        print(f"[plan-limit] Failed to DM admin: {exc}")
 
 
 async def _replace_ephemeral(response_url: str, text: str, blocks: list | None = None) -> None:

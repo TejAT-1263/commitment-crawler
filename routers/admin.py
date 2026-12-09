@@ -3,8 +3,9 @@ routers/admin.py — Unified admin dashboard.
 
 GET  /admin/login          — owner login form (email + password)
 POST /admin/login          — verify credentials, set HttpOnly session cookie
-GET  /admin                — traffic + waitlist overview (cookie auth)
-GET  /admin/users          — all workspaces + users + plan breakdown (cookie auth)
+GET  /admin                — traffic overview (cookie auth)
+GET  /admin/monitor        — app-wide operating metrics (cookie auth)
+GET  /admin/users          — all workspaces + users (cookie auth)
 GET  /admin/logout         — clear session cookie
 
 Platform owner access is controlled by SUPERADMIN_EMAILS. ADMIN_EMAILS
@@ -65,18 +66,13 @@ def _set_admin_cookie(response: Response, email: str) -> None:
 
 from db.client import (
     get_page_view_stats,
-    get_waitlist_signups,
     get_referrer_breakdown,
     get_all_organizations_admin,
     get_all_slack_users_admin,
     get_commitment_counts_by_org,
     get_commitment_funnel_by_org,
     get_commitment_activity_admin,
-    get_effective_plan,
     get_analytics_summary,
-    create_promo_code,
-    get_all_promo_codes,
-    PLAN_CONFIG,
 )
 from config import settings
 
@@ -159,10 +155,8 @@ def _build_monitor_metrics(
             followups_30d += 1
             active_orgs_30d.add(oid)
 
-    plan_counts: dict[str, int] = {"sandbox": 0, "professional": 0, "workspace": 0, "growth": 0}
     total_installs_7d = 0
     total_installs_30d = 0
-    paid_orgs = 0
     calendar_connected_orgs = 0
     calendar_connected_users = 0
     captured_orgs = 0
@@ -172,11 +166,6 @@ def _build_monitor_metrics(
 
     for org in orgs:
         oid = str(org.get("id") or "")
-        plan_key = get_effective_plan(org)
-        plan_counts[plan_key] = plan_counts.get(plan_key, 0) + 1
-        if plan_key != "sandbox":
-            paid_orgs += 1
-
         installed_at = _parse_iso_dt(org.get("created_at"))
         if installed_at and installed_at >= since_7d:
             total_installs_7d += 1
@@ -210,9 +199,6 @@ def _build_monitor_metrics(
         "total_orgs": total_orgs,
         "total_users": total_users,
         "total_commitments": len(commitments),
-        "paid_orgs": paid_orgs,
-        "paid_org_pct": int((paid_orgs / total_orgs) * 100) if total_orgs else 0,
-        "plan_counts": plan_counts,
         "calendar_connected_orgs": calendar_connected_orgs,
         "calendar_connected_users": calendar_connected_users,
         "calendar_org_pct": int((calendar_connected_orgs / total_orgs) * 100) if total_orgs else 0,
@@ -335,7 +321,6 @@ async def admin_dashboard(request: Request):
         return RedirectResponse(url="/admin/login", status_code=303)
 
     stats    = await get_page_view_stats()
-    signups  = await get_waitlist_signups()
     referrers = await get_referrer_breakdown()
     engagement = await get_analytics_summary(days=14)
 
@@ -343,19 +328,6 @@ async def admin_dashboard(request: Request):
     today_views = stats["today"]
     week_views  = stats["week"]
     daily       = stats["daily"]  # dict {date: count}
-
-    total_signups = len(signups)
-    today_signups = sum(
-        1 for s in signups
-        if s.get("created_at", "")[:10] == datetime.now(timezone.utc).strftime("%Y-%m-%d")
-    )
-    conversion = f"{(total_signups / total_views * 100):.1f}%" if total_views else "—"
-
-    # Source breakdown
-    src_counts: dict[str, int] = {}
-    for s in signups:
-        k = s.get("source", "unknown")
-        src_counts[k] = src_counts.get(k, 0) + 1
 
     # Bar chart — last 14 days (sorted oldest → newest)
     sorted_days = sorted(daily.items())
@@ -375,22 +347,6 @@ async def admin_dashboard(request: Request):
         f'<span class="bar-label">{d[5:]}</span>'  # MM-DD
         for d, _ in sorted_days[::3]               # every 3rd label to avoid clutter
     )
-
-    def src_badge(src: str) -> str:
-        palette = {"hero": "#6366f1", "mid": "#7c3aed", "bottom": "#06b6d4", "landing": "#10b981"}
-        safe_src = _html.escape(str(src or ""))   # always escape, regardless of call-site
-        c = palette.get(safe_src, "#475569")
-        return (f'<span style="background:{c}22;color:{c};border:1px solid {c}44;'
-                f'padding:2px 10px;border-radius:100px;font-size:.72rem;font-weight:700">{safe_src}</span>')
-
-    signups_rows = "".join(
-        f'<tr>'
-        f'<td class="td">{_h(s.get("email",""))}</td>'
-        f'<td class="td">{src_badge(_h(s.get("source","")))}</td>'
-        f'<td class="td tgray">{(s.get("created_at","")[:19] or "").replace("T"," ")}</td>'
-        f'</tr>'
-        for s in signups
-    ) or '<tr><td class="td" colspan="3" style="text-align:center;color:#475569">No signups yet.</td></tr>'
 
     html = f"""<!DOCTYPE html>
 <html lang="en">
@@ -461,13 +417,12 @@ tr:hover .td{{background:rgba(255,255,255,.015)}}
   <div class="hd">
     <div class="hd-left">
       <h1>CommitmentCrawler Admin</h1>
-      <p>commitmentcrawler.com · Last refreshed {datetime.now(timezone.utc).strftime("%d %b %Y, %H:%M")} UTC</p>
+      <p>Last refreshed {datetime.now(timezone.utc).strftime("%d %b %Y, %H:%M")} UTC</p>
     </div>
     <div class="hd-right">
       <a class="btn-sm" href="/admin">Refresh</a>
       <a class="btn-sm" href="/admin/monitor">Monitor</a>
       <a class="btn-sm" href="/admin/users">Users</a>
-      <a class="btn-sm" href="/admin/waitlist/csv">Export CSV</a>
     </div>
   </div>
 
@@ -484,14 +439,9 @@ tr:hover .td{{background:rgba(255,255,255,.015)}}
       <div class="stat-sub">since midnight UTC</div>
     </div>
     <div class="stat">
-      <div class="stat-label">Waitlist signups</div>
-      <div class="stat-val c-green">{total_signups:,}</div>
-      <div class="stat-sub">{today_signups} today</div>
-    </div>
-    <div class="stat">
-      <div class="stat-label">Conversion rate</div>
-      <div class="stat-val c-amber">{conversion}</div>
-      <div class="stat-sub">visits → signups</div>
+      <div class="stat-label">Views this week</div>
+      <div class="stat-val c-green">{week_views:,}</div>
+      <div class="stat-sub">last 7 days</div>
     </div>
   </div>
 
@@ -529,12 +479,6 @@ tr:hover .td{{background:rgba(255,255,255,.015)}}
     <div class="chart">{bars_html}</div>
     <div class="bar-labels">{bar_labels}</div>
   </div>
-
-  <!-- Signup source breakdown -->
-  {'<div class="sources">' + ''.join(
-      f'<div class="source-pill"><strong>{v}</strong>{k} signups</div>'
-      for k, v in src_counts.items()
-  ) + '</div>' if src_counts else ''}
 
   <hr class="divider"/>
 
@@ -574,26 +518,7 @@ tr:hover .td{{background:rgba(255,255,255,.015)}}
 
   <hr class="divider"/>
 
-  <!-- Waitlist table -->
-  <div class="table-card">
-    <div class="table-head">
-      <span>Waitlist signups</span>
-      <span class="count">{total_signups} total</span>
-    </div>
-    <table>
-      <thead>
-        <tr>
-          <th>Email</th>
-          <th>Source</th>
-          <th>Signed up</th>
-        </tr>
-      </thead>
-      <tbody>{signups_rows}</tbody>
-    </table>
-  </div>
-
   <div class="export">
-    <a href="/admin/waitlist/csv">Download CSV</a>
     <a href="/admin/monitor" style="background:rgba(16,185,129,.12);border-color:rgba(16,185,129,.28);color:#34d399">View app monitor →</a>
     <a href="/admin/users" style="background:rgba(99,102,241,.12);border-color:rgba(99,102,241,.3);color:#818cf8">View installs & users →</a>
   </div>
@@ -611,9 +536,8 @@ async def admin_monitor(request: Request):
     if not _check_admin_cookie(request):
         return RedirectResponse(url="/admin/login", status_code=303)
 
-    stats, signups, referrers, engagement, orgs, users, commitments = (
+    stats, referrers, engagement, orgs, users, commitments = (
         await get_page_view_stats(),
-        await get_waitlist_signups(),
         await get_referrer_breakdown(),
         await get_analytics_summary(days=14),
         await get_all_organizations_admin(),
@@ -625,15 +549,7 @@ async def admin_monitor(request: Request):
 
     total_views = stats["total"]
     week_views = stats["week"]
-    total_signups = len(signups)
-    conversion = f"{(total_signups / total_views * 100):.1f}%" if total_views else "—"
     now_str = now.strftime("%d %b %Y, %H:%M UTC")
-
-    plan_pills = "".join(
-        f'<div class="pill"><strong>{count}</strong>{_h(PLAN_CONFIG.get(plan_key, PLAN_CONFIG["sandbox"])["display_name"])}</div>'
-        for plan_key, count in monitor["plan_counts"].items()
-        if count
-    )
 
     referrer_rows = "".join(
         f'<tr>'
@@ -702,7 +618,6 @@ tr:last-child .td{{border-bottom:none}}
       <a class="btn-sm" href="/admin/monitor">Refresh</a>
       <a class="btn-sm" href="/admin">Traffic</a>
       <a class="btn-sm" href="/admin/users">Users</a>
-      <a class="btn-sm" href="/admin/promo">Promo</a>
     </div>
   </div>
 
@@ -715,9 +630,9 @@ tr:last-child .td{{border-bottom:none}}
         <div class="stat-sub">{monitor["installs_30d"]} installs in the last 30 days</div>
       </div>
       <div class="stat">
-        <div class="stat-label">Paid workspaces</div>
-        <div class="stat-val c-green">{monitor["paid_orgs"]}</div>
-        <div class="stat-sub">{monitor["paid_org_pct"]}% of all workspaces are on paid plans</div>
+        <div class="stat-label">Calendar users</div>
+        <div class="stat-val c-green">{monitor["calendar_connected_users"]}</div>
+        <div class="stat-sub">across {monitor["calendar_connected_orgs"]} workspaces</div>
       </div>
       <div class="stat">
         <div class="stat-label">Slack users</div>
@@ -809,9 +724,9 @@ tr:last-child .td{{border-bottom:none}}
           <div class="stat-sub">share of tracked sessions that clicked a CTA</div>
         </div>
         <div class="stat">
-          <div class="stat-label">Legacy waitlist conv.</div>
-          <div class="stat-val c-amber">{conversion}</div>
-          <div class="stat-sub">{total_signups} historical waitlist signups from {total_views:,} page views</div>
+          <div class="stat-label">Avg session</div>
+          <div class="stat-val c-amber">{engagement["avg_session_sec"]}s</div>
+          <div class="stat-sub">time on page, last 14 days</div>
         </div>
       </div>
       <div class="pill-row">
@@ -820,9 +735,7 @@ tr:last-child .td{{border-bottom:none}}
     </div>
 
     <div class="card">
-      <div class="section-title">Plan Mix</div>
-      <div class="pill-row">{plan_pills or '<div class="note">No installed workspaces yet.</div>'}</div>
-      <div class="section-title" style="margin-top:18px">Connected Calendars</div>
+      <div class="section-title">Connected Calendars</div>
       <div class="note">{monitor["calendar_connected_users"]} Slack users currently have Google Calendar connected across {monitor["calendar_connected_orgs"]} workspaces.</div>
       <div class="section-title" style="margin-top:18px">Retention Definition</div>
       <div class="note">A retained org is one installed at least 14 days ago that still shows commitment activity on or after day 14. Eligible pool: {monitor["retention_eligible_orgs"]} orgs.</div>
@@ -845,230 +758,7 @@ tr:last-child .td{{border-bottom:none}}
     return HTMLResponse(html)
 
 
-# ── Promo code admin endpoints ─────────────────────────────────────────────────
-
-@router.post("/admin/api/promo/generate")
-async def admin_generate_promo(request: Request):
-    """
-    Generate a new promo code.
-    Body: { code?, description?, max_uses?, trial_days?, expires_in_days? }
-    Returns the created row as JSON.
-    """
-    from fastapi.responses import JSONResponse as _JSONResponse
-    import secrets as _secrets
-
-    if not _check_admin_cookie(request):
-        return _JSONResponse({"error": "Unauthorized"}, status_code=401)
-
-    try:
-        body = await request.json()
-    except Exception:
-        return _JSONResponse({"error": "Invalid JSON"}, status_code=400)
-
-    # Auto-generate a code if not provided
-    raw_code = (body.get("code") or "").strip().upper()
-    if not raw_code:
-        # e.g. "CC-A3F7B2"
-        raw_code = "CC-" + _secrets.token_hex(3).upper()
-
-    description   = (body.get("description") or "").strip()[:200]
-    max_uses_raw  = body.get("max_uses")
-    trial_days    = int(body.get("trial_days") or 30)
-    expires_days  = body.get("expires_in_days")
-
-    max_uses: int | None = None
-    if max_uses_raw is not None:
-        try:
-            max_uses = int(max_uses_raw)
-        except (TypeError, ValueError):
-            return _JSONResponse({"error": "max_uses must be an integer."}, status_code=400)
-
-    expires_at = None
-    if expires_days:
-        try:
-            expires_at = datetime.now(timezone.utc) + timedelta(days=int(expires_days))
-        except (TypeError, ValueError):
-            return _JSONResponse({"error": "expires_in_days must be an integer."}, status_code=400)
-
-    # Determine which admin is generating this (from cookie → email match)
-    admin_email = "admin"
-    for email in settings.superadmin_email_set:
-        if _hmac.compare_digest(
-            request.cookies.get(_ADMIN_COOKIE, ""),
-            _make_session_value(email),
-        ):
-            admin_email = email
-            break
-
-    row = await create_promo_code(
-        code=raw_code,
-        created_by=admin_email,
-        description=description,
-        max_uses=max_uses,
-        trial_days=trial_days,
-        expires_at=expires_at,
-    )
-    if row is None:
-        return _JSONResponse({"error": f"Code '{raw_code}' already exists."}, status_code=409)
-
-    return _JSONResponse({"ok": True, "promo_code": row})
-
-
-@router.get("/admin/api/promo/codes")
-async def admin_list_promo_codes(request: Request):
-    """Return all promo codes as JSON. Cookie-auth required."""
-    from fastapi.responses import JSONResponse as _JSONResponse
-
-    if not _check_admin_cookie(request):
-        return _JSONResponse({"error": "Unauthorized"}, status_code=401)
-
-    codes = await get_all_promo_codes()
-    return _JSONResponse({"codes": codes})
-
-
-@router.get("/admin/promo", include_in_schema=False)
-async def admin_promo_page(request: Request):
-    """Simple HTML page for managing promo codes."""
-    if not _check_admin_cookie(request):
-        return RedirectResponse(url="/admin/login", status_code=303)
-
-    codes = await get_all_promo_codes()
-
-    def _fmt(v):
-        return _h(str(v)) if v is not None else "—"
-
-    rows_html = ""
-    for c in codes:
-        uses = c.get("uses_count", 0)
-        mx   = c.get("max_uses")
-        uses_str = f"{uses} / {mx}" if mx is not None else f"{uses} / ∞"
-        active_badge = (
-            '<span style="color:#34d399;font-weight:700">✓ active</span>'
-            if c.get("is_active") else
-            '<span style="color:#f87171;font-weight:600">inactive</span>'
-        )
-        rows_html += f"""<tr>
-          <td class="td" style="font-family:monospace;color:#818cf8;font-weight:700">{_fmt(c.get('code'))}</td>
-          <td class="td">{_fmt(c.get('description'))}</td>
-          <td class="td" style="color:#a78bfa">{_fmt(c.get('trial_days'))}d</td>
-          <td class="td">{uses_str}</td>
-          <td class="td">{(c.get('expires_at') or '—')[:10]}</td>
-          <td class="td">{active_badge}</td>
-          <td class="td tgray" style="font-size:.75rem">{_fmt(c.get('created_by'))}</td>
-          <td class="td tgray" style="font-size:.75rem">{(c.get('created_at') or '')[:10]}</td>
-        </tr>"""
-
-    now_str = datetime.now(timezone.utc).strftime("%d %b %Y, %H:%M UTC")
-
-    html = f"""<!DOCTYPE html>
-<html lang="en"><head>
-<meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
-<title>Promo Codes — CC Admin</title>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
-<style>
-*{{box-sizing:border-box;margin:0;padding:0}}
-body{{background:#05050f;color:#f8fafc;font-family:'Inter',sans-serif;min-height:100vh;-webkit-font-smoothing:antialiased}}
-.page{{max-width:1100px;margin:0 auto;padding:40px 32px}}
-.hd{{display:flex;align-items:center;justify-content:space-between;margin-bottom:32px;flex-wrap:wrap;gap:16px}}
-.hd h1{{font-size:1.5rem;font-weight:800;letter-spacing:-.03em}}
-.hd p{{font-size:.82rem;color:#475569;margin-top:3px}}
-.btn-sm{{padding:7px 16px;border-radius:8px;font-size:.78rem;font-weight:600;text-decoration:none;border:1px solid rgba(255,255,255,.1);color:#94a3b8;background:rgba(255,255,255,.04);cursor:pointer}}
-.btn-sm:hover{{background:rgba(255,255,255,.08)}}
-.card{{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.07);border-radius:14px;overflow:hidden;margin-bottom:28px}}
-.card-head{{padding:16px 20px;border-bottom:1px solid rgba(255,255,255,.06);display:flex;align-items:center;justify-content:space-between}}
-.card-head span{{font-size:.8rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:#475569}}
-table{{width:100%;border-collapse:collapse}}
-th{{padding:10px 16px;text-align:left;font-size:.68rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#334155;border-bottom:1px solid rgba(255,255,255,.05)}}
-.td{{padding:12px 16px;font-size:.85rem;border-bottom:1px solid rgba(255,255,255,.04)}}
-tr:last-child .td{{border-bottom:none}}
-.tgray{{color:#475569}}
-.gen-form{{padding:20px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}}
-@media(max-width:700px){{.gen-form{{grid-template-columns:1fr}}}}
-label{{display:block;font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#475569;margin-bottom:5px}}
-input,select{{width:100%;padding:10px 13px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:9px;color:#f8fafc;font-size:.9rem;font-family:'Inter',sans-serif;outline:none}}
-input:focus,select:focus{{border-color:#6366f1;background:rgba(99,102,241,.07)}}
-input::placeholder{{color:#334155}}
-.gen-submit{{grid-column:1/-1;display:flex;gap:10px;align-items:center}}
-.btn-primary{{padding:11px 24px;background:linear-gradient(135deg,#6366f1,#7c3aed);color:#fff;border:none;border-radius:10px;font-size:.9rem;font-weight:700;cursor:pointer;font-family:'Inter',sans-serif}}
-.btn-primary:hover{{opacity:.9}}
-.msg{{font-size:.85rem;padding:8px 14px;border-radius:8px;display:none}}
-.msg.ok{{background:rgba(52,211,153,.1);color:#34d399;border:1px solid rgba(52,211,153,.2)}}
-.msg.err{{background:rgba(248,113,113,.1);color:#f87171;border:1px solid rgba(248,113,113,.2)}}
-</style></head>
-<body>
-<div class="page">
-  <div class="hd">
-    <div>
-      <h1>Promo Codes</h1>
-      <p>CommitmentCrawler · {now_str}</p>
-    </div>
-    <div style="display:flex;gap:10px">
-      <a class="btn-sm" href="/admin/promo">Refresh</a>
-      <a class="btn-sm" href="/admin">← Traffic</a>
-      <a class="btn-sm" href="/admin/monitor">Monitor</a>
-      <a class="btn-sm" href="/admin/users">Users</a>
-    </div>
-  </div>
-
-  <!-- Generate form -->
-  <div class="card">
-    <div class="card-head"><span>Generate New Code</span></div>
-    <div class="gen-form">
-      <div>
-        <label for="code">Code (blank = auto)</label>
-        <input type="text" id="code" placeholder="e.g. BETACC01" style="text-transform:uppercase"/>
-      </div>
-      <div>
-        <label for="desc">Description (internal)</label>
-        <input type="text" id="desc" placeholder="e.g. YC W26 founders"/>
-      </div>
-      <div>
-        <label for="trial_days">Trial days</label>
-        <input type="number" id="trial_days" value="30" min="1" max="365"/>
-      </div>
-      <div>
-        <label for="max_uses">Max uses (blank = unlimited)</label>
-        <input type="number" id="max_uses" placeholder="1" min="1"/>
-      </div>
-      <div>
-        <label for="expires_days">Code expires in days (blank = never)</label>
-        <input type="number" id="expires_days" placeholder="30" min="1"/>
-      </div>
-      <div class="gen-submit">
-        <button class="btn-primary" data-click="generatePromo">Generate Code</button>
-        <div class="msg" id="gen-msg"></div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Codes table -->
-  <div class="card">
-    <div class="card-head">
-      <span>All Codes</span>
-      <span style="background:rgba(99,102,241,.15);color:#818cf8;font-size:.75rem;font-weight:700;padding:3px 10px;border-radius:100px;border:1px solid rgba(99,102,241,.2)">{len(codes)}</span>
-    </div>
-    <table>
-      <thead>
-        <tr>
-          <th>Code</th><th>Description</th><th>Trial</th><th>Uses</th>
-          <th>Expires</th><th>Status</th><th>Created by</th><th>Date</th>
-        </tr>
-      </thead>
-      <tbody>
-        {rows_html if rows_html else '<tr><td colspan="8" class="td tgray">No codes yet — generate one above.</td></tr>'}
-      </tbody>
-    </table>
-  </div>
-</div>
-
-<script src="/static/js/actions.js"></script>
-<script src="/static/js/admin-promo.js"></script>
-</body></html>"""
-
-    return HTMLResponse(html)
-
-
-# ── /admin/users — all workspaces + users + plan breakdown ────────────────────
+# ── /admin/users — all workspaces + users ─────────────────────────────────────
 
 @router.get("/admin/users", include_in_schema=False)
 async def admin_users(request: Request):
@@ -1087,12 +777,6 @@ async def admin_users(request: Request):
     for u in users:
         oid = str(u.get("org_id") or "")
         users_by_org.setdefault(oid, []).append(u)
-
-    # Plan breakdown counts
-    plan_counts: dict[str, int] = {"sandbox": 0, "professional": 0, "workspace": 0, "growth": 0}
-    for o in orgs:
-        pk = get_effective_plan(o)
-        plan_counts[pk] = plan_counts.get(pk, 0) + 1
 
     total_orgs  = len(orgs)
     total_users = len(users)
@@ -1131,36 +815,6 @@ async def admin_users(request: Request):
             if latest_commitment_at and latest_commitment_at >= (installed_at + timedelta(days=14)):
                 retained_orgs += 1
 
-    PLAN_COLORS = {
-        "sandbox":      ("#475569", "#1e293b", "#334155"),   # (text, bg, border)
-        "professional": ("#60a5fa", "#1e3a5f", "#2563eb"),
-        "workspace":    ("#a78bfa", "#2d1b69", "#7c3aed"),
-        "growth":       ("#34d399", "#052e16", "#059669"),
-    }
-    STATUS_COLORS = {
-        "active":    ("#34d399", "#052e16"),
-        "canceled":  ("#f87171", "#2d0a0a"),
-        "past_due":  ("#fbbf24", "#2d1b00"),
-        "trialing":  ("#60a5fa", "#1e3a5f"),
-    }
-
-    def plan_badge(plan_key: str) -> str:
-        cfg = PLAN_CONFIG.get(plan_key, PLAN_CONFIG["sandbox"])
-        tc, bg, bd = PLAN_COLORS.get(plan_key, PLAN_COLORS["sandbox"])
-        return (
-            f'<span style="background:{bg};color:{tc};border:1px solid {bd};'
-            f'padding:2px 10px;border-radius:100px;font-size:.72rem;font-weight:700;'
-            f'white-space:nowrap">{cfg["display_name"]}</span>'
-        )
-
-    def status_badge(status: str) -> str:
-        status = (status or "active").lower()
-        tc, bg = STATUS_COLORS.get(status, ("#94a3b8", "#1e293b"))
-        return (
-            f'<span style="background:{bg};color:{tc};border:1px solid {tc}44;'
-            f'padding:2px 9px;border-radius:100px;font-size:.7rem;font-weight:600">{status}</span>'
-        )
-
     def cal_badge(connected: bool) -> str:
         if connected:
             return '<span style="color:#34d399;font-size:.75rem;font-weight:600">✓ connected</span>'
@@ -1177,8 +831,6 @@ async def admin_users(request: Request):
     for idx, o in enumerate(orgs):
         oid        = str(o.get("id") or "")
         name       = o.get("slack_team_name") or o.get("slack_team_id") or "Unknown"
-        plan_key   = get_effective_plan(o)
-        status     = o.get("plan_status") or "active"
         admin_em   = o.get("admin_email") or "—"
         created    = fmt_date(o.get("created_at", ""))
         user_list  = users_by_org.get(oid, [])
@@ -1211,8 +863,6 @@ async def admin_users(request: Request):
             <strong style="color:#f8fafc">{_h(name)}</strong>
             <span style="color:#334155;font-size:.72rem;margin-left:6px">{_h(o.get('slack_team_id',''))}</span>
           </td>
-          <td class="td">{plan_badge(plan_key)}</td>
-          <td class="td">{status_badge(status)}</td>
           <td class="td"><strong style="color:#f8fafc">{ucount}</strong>
             {'<span style="color:#34d399;font-size:.75rem;margin-left:4px">(' + str(cal_count) + ' cal)</span>' if cal_count else ''}
           </td>
@@ -1221,7 +871,7 @@ async def admin_users(request: Request):
           <td class="td tgray" style="font-size:.8rem">{created}</td>
         </tr>
         <tr id="{toggle_id}" style="display:none">
-          <td colspan="7" style="padding:0;border-bottom:1px solid rgba(255,255,255,.06)">
+          <td colspan="5" style="padding:0;border-bottom:1px solid rgba(255,255,255,.06)">
             <table style="width:100%;border-collapse:collapse">
               <thead>
                 <tr style="background:rgba(255,255,255,.02)">
@@ -1260,7 +910,7 @@ body{{background:#05050f;color:#f8fafc;font-family:'Inter',sans-serif;min-height
 .hd-right{{display:flex;gap:10px}}
 .btn-sm{{padding:7px 16px;border-radius:8px;font-size:.78rem;font-weight:600;text-decoration:none;border:1px solid rgba(255,255,255,.1);color:#94a3b8;background:rgba(255,255,255,.04)}}
 .btn-sm:hover{{background:rgba(255,255,255,.08)}}
-.stats{{display:grid;grid-template-columns:repeat(7,1fr);gap:12px;margin-bottom:32px}}
+.stats{{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:32px}}
 @media(max-width:900px){{.stats{{grid-template-columns:repeat(3,1fr)}}}}
 @media(max-width:500px){{.stats{{grid-template-columns:repeat(2,1fr)}}}}
 .stat{{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.07);border-radius:12px;padding:18px 16px}}
@@ -1297,7 +947,7 @@ tr:last-child .td{{border-bottom:none}}
   <div class="hd">
     <div class="hd-left">
       <h1>Installs &amp; Users</h1>
-      <p>CommitmentCrawler · {now_str}</p>
+      <p>{now_str}</p>
     </div>
     <div class="hd-right">
       <a class="btn-sm" href="/admin/users">Refresh</a>
@@ -1322,26 +972,6 @@ tr:last-child .td{{border-bottom:none}}
       <div class="stat-label">Commitments</div>
       <div class="stat-val c-violet">{total_commits:,}</div>
       <div class="stat-sub">all time</div>
-    </div>
-    <div class="stat">
-      <div class="stat-label">Sandbox</div>
-      <div class="stat-val c-slate">{plan_counts.get('sandbox', 0)}</div>
-      <div class="stat-sub">workspaces</div>
-    </div>
-    <div class="stat">
-      <div class="stat-label">Professional</div>
-      <div class="stat-val c-sky">{plan_counts.get('professional', 0)}</div>
-      <div class="stat-sub">workspaces</div>
-    </div>
-    <div class="stat">
-      <div class="stat-label">Workspace</div>
-      <div class="stat-val c-violet">{plan_counts.get('workspace', 0)}</div>
-      <div class="stat-sub">workspaces</div>
-    </div>
-    <div class="stat">
-      <div class="stat-label">Growth</div>
-      <div class="stat-val c-emerald">{plan_counts.get('growth', 0)}</div>
-      <div class="stat-sub">workspaces</div>
     </div>
   </div>
 
@@ -1380,14 +1010,12 @@ tr:last-child .td{{border-bottom:none}}
       <span class="count">{total_orgs} total</span>
     </div>
     <div class="search-row">
-      <input id="search" type="text" placeholder="Search workspace name, email, plan…" data-input="filterRows"/>
+      <input id="search" type="text" placeholder="Search workspace name or email…" data-input="filterRows"/>
     </div>
     <table id="orgs-table">
       <thead>
         <tr>
           <th>Workspace</th>
-          <th>Plan</th>
-          <th>Status</th>
           <th>Users</th>
           <th>Commits</th>
           <th>Admin email</th>
@@ -1395,7 +1023,7 @@ tr:last-child .td{{border-bottom:none}}
         </tr>
       </thead>
       <tbody id="orgs-tbody">
-        {org_rows_html if org_rows_html else '<tr><td class="td" colspan="7" style="text-align:center;color:#475569;padding:40px">No workspaces yet.</td></tr>'}
+        {org_rows_html if org_rows_html else '<tr><td class="td" colspan="5" style="text-align:center;color:#475569;padding:40px">No workspaces yet.</td></tr>'}
       </tbody>
     </table>
   </div>
