@@ -24,3 +24,6 @@ evals/results/*
 # OS / misc
 .DS_Store
 *.bundle
+
+# Static website build output (built by GitHub Actions)
+_site/
