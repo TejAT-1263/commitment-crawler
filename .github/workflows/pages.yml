@@ -1,5 +1,5 @@
 # Builds the read-only marketing site from static/ (scripts/build_static_site.py)
-# and publishes it to GitHub Pages at https://www.commitmentcrawler.com
+# and publishes it to GitHub Pages
 name: Deploy website to GitHub Pages
 
 on:
@@ -34,12 +34,15 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Setup Pages
+        id: pages
+        uses: actions/configure-pages@v5
       - name: Build static site
+        env:
+          PAGES_BASE_URL: ${{ steps.pages.outputs.base_url }}
         run: |
           pip install beautifulsoup4
           python scripts/build_static_site.py
-      - name: Setup Pages
-        uses: actions/configure-pages@v5
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:

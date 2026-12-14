@@ -19,6 +19,7 @@ Deps: beautifulsoup4
 from __future__ import annotations
 
 import ast
+import os
 import re
 import shutil
 import sys
@@ -32,7 +33,8 @@ ROOT = Path(__file__).resolve().parent.parent
 STATIC = ROOT / "static"
 OUT = ROOT / "_site"
 DOMAIN = "www.commitmentcrawler.com"
-BASE_URL = f"https://{DOMAIN}"
+BASE_URL = os.environ.get("PAGES_BASE_URL", f"https://{DOMAIN}").rstrip("/")
+BASE_PATH = urlparse(BASE_URL).path
 
 # Links to anything under these paths are removed from every page.
 BLOCKED_PREFIXES = (
@@ -174,7 +176,10 @@ def check_links(out: Path) -> list[str]:
                 url = urlparse(el[attr])
                 if url.scheme or url.netloc or not url.path.startswith("/"):
                     continue
-                p = url.path.rstrip("/")
+                if BASE_PATH and not url.path.startswith(BASE_PATH + "/"):
+                    problems.append(f"{page.relative_to(out)}: outside site: {el[attr]}")
+                    continue
+                p = url.path[len(BASE_PATH):].rstrip("/")
                 candidates = [out / "index.html"] if p == "" else [
                     out / p.lstrip("/"), out / (p.lstrip("/") + ".html"),
                     out / p.lstrip("/") / "index.html"]
@@ -222,7 +227,17 @@ def main() -> int:
 
     (OUT / "sitemap.xml").write_text(sitemap(indexed), encoding="utf-8")
     (OUT / "404.html").write_text(NOT_FOUND, encoding="utf-8")
-    (OUT / "CNAME").write_text(DOMAIN + "\n", encoding="utf-8")
+    if urlparse(BASE_URL).hostname == DOMAIN:
+        (OUT / "CNAME").write_text(DOMAIN + "\n", encoding="utf-8")
+    if BASE_PATH:
+        for page in OUT.rglob("*.html"):
+            soup = BeautifulSoup(page.read_text(encoding="utf-8"), "html.parser")
+            for attr in ("href", "src"):
+                for tag in soup.find_all(attrs={attr: True}):
+                    value = tag[attr]
+                    if value.startswith("/") and not value.startswith("//"):
+                        tag[attr] = BASE_PATH + value
+            page.write_text(str(soup), encoding="utf-8")
     (OUT / ".nojekyll").write_text("", encoding="utf-8")
 
     problems = check_links(OUT)
@@ -230,7 +245,7 @@ def main() -> int:
     print(f"Built {pages} pages into {OUT}")
     for p in problems:
         print("  broken:", p)
-    return 1 if any("sign-in link" in p for p in problems) else 0
+    return 1 if problems else 0
 
 
 if __name__ == "__main__":
